@@ -929,6 +929,10 @@ export function mountVisualizer(container, hit, options = {}) {
   explain.setAttribute('aria-live', 'polite')
   const progress = document.createElement('span')
   progress.className = 'viz-count'
+  const notice = document.createElement('p')
+  notice.className = 'viz-notice'
+  notice.setAttribute('role', 'status')
+  notice.hidden = true
 
   const controls = document.createElement('div')
   controls.className = 'viz-controls'
@@ -978,7 +982,7 @@ export function mountVisualizer(container, hit, options = {}) {
 
   const panel = document.createElement('div')
   panel.className = 'viz-panel'
-  panel.append(explain, readout, timing)
+  panel.append(explain, notice, readout, timing)
 
   container.append(picture, ...(options.panelSiblings ?? []), panel)
 
@@ -997,8 +1001,24 @@ export function mountVisualizer(container, hit, options = {}) {
     typed.spellcheck = false
     label.htmlFor = typed.id = 'viz-typed-' + Math.random().toString(36).slice(2, 8)
     const apply = button('Update', 'viz-apply', 'Rebuild from the typed input')
+    // Returns true when the text parses to something usable; an unusable value still
+    // renders the stored preset, but the learner sees why instead of a silent fallback.
+    const usableTyped = () => {
+      try {
+        const parsed = hit.parse(typed.value)
+        return parsed !== null && parsed !== undefined
+      } catch {
+        return false
+      }
+    }
+    const showNotice = (text) => {
+      notice.textContent = text ?? ''
+      notice.hidden = !text
+    }
     const applyTyped = () => {
-      if (!typed.value.trim()) return
+      if (!typed.value.trim()) { showNotice(); return }
+      const usable = usableTyped()
+      showNotice(usable ? '' : 'Input not usable — showing the default preset.')
       presetSelect.value = '-1'
       restart(0, typed.value)
     }
@@ -1097,6 +1117,7 @@ export function mountVisualizer(container, hit, options = {}) {
   speed.onchange = () => { if (state.playing) { clearTimeout(state.timer); tick() } }
   // A stored preset wins over whatever text is still in the box.
   presetSelect.onchange = () => {
+    if (typed) { notice.textContent = ''; notice.hidden = true }
     state.presets = Math.max(0, Number(presetSelect.value))
     restart(state.presets, '')
   }
@@ -1104,6 +1125,8 @@ export function mountVisualizer(container, hit, options = {}) {
   stage.insertAdjacentText('beforeend', '')
   for (const [key, target] of [['ArrowRight', next], ['ArrowLeft', back], ['Home', first], ['End', () => go(result.frames.length - 1)], [' ', play]]) {
     stage.addEventListener('keydown', event => {
+      // Controls inside the stage keep their own keys (Tab, Enter, select arrows); only the stage itself plays.
+      if (event.target !== stage) return
       if (event.key !== key) return
       event.preventDefault()
       if (typeof target === 'function') target()
@@ -1111,7 +1134,7 @@ export function mountVisualizer(container, hit, options = {}) {
     })
   }
   stage.tabIndex = 0
-  stage.setAttribute('role', 'application')
+  stage.setAttribute('role', 'region')
   stage.setAttribute('aria-label', hit.title + ' (arrow keys step, space plays)')
 
   restart(0)

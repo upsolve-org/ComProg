@@ -44,13 +44,26 @@ export function languageBadge(language) {
   return { python: 'PYTHON', cpp: 'C++' }[language] ?? 'CODE'
 }
 
-function rawTokens(source) {
+const DIRECTIVE = /#[A-Za-z_][A-Za-z0-9_]*/y
+
+function rawTokens(source, language) {
+  const table = LANGUAGES[language]
   const tokens = []
   const text = String(source ?? '')
   let index = 0
   const push = (type, value) => tokens.push({ type, text: value })
   while (index < text.length) {
     const char = text[index]
+    // C++ preprocessor lines: only the directive word is a keyword, the rest of the line tokenizes normally.
+    if (char === '#' && language === 'cpp') {
+      DIRECTIVE.lastIndex = index
+      const directive = DIRECTIVE.exec(text)
+      if (directive) {
+        push('keyword', directive[0])
+        index += directive[0].length
+        continue
+      }
+    }
     if (char === '#') {
       const stop = text.indexOf('\n', index)
       push('comment', text.slice(index, stop < 0 ? text.length : stop))
@@ -70,7 +83,7 @@ function rawTokens(source) {
       continue
     }
     if (char === '"' || char === "'") {
-      const triple = text.slice(index, index + 3) === char.repeat(3)
+      const triple = Boolean(table?.tripleQuotes) && text.slice(index, index + 3) === char.repeat(3)
       const stop = triple ? char.repeat(3) : char
       let end = index + stop.length
       while (end < text.length) {
@@ -104,7 +117,7 @@ function rawTokens(source) {
 
 export function highlight(source, language = 'code') {
   const table = LANGUAGES[language]
-  const tokens = rawTokens(source)
+  const tokens = rawTokens(source, language)
   if (!table) return tokens
   const keyword = new Set(table.keywords)
   const builtin = new Set(table.builtins)
