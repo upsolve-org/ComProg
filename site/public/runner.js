@@ -17,7 +17,7 @@ const workerSource = function () {
       'import io, sys, traceback',
       'class Output(io.StringIO):',
       '    def write(self, text):',
-      '        if self.tell() + len(text) > 12000:',
+      '        if self.tell() + len(text) > 128000:',
       '            raise RuntimeError("Output limit exceeded")',
       '        return super().write(text)',
       '_out, _err = Output(), Output()',
@@ -63,9 +63,12 @@ window.addEventListener('message', event => {
     parent.postMessage({ type: 'python-result', id, ...result }, event.origin)
   }
   worker = new Worker(blob)
-  worker.onerror = () => respond({ error: 'The Python runtime could not start.' })
+  let ready = false
+  worker.onerror = () =>
+    respond({ error: ready ? 'Execution failed or exceeded browser memory limit.' : 'The Python runtime could not start.' })
   worker.onmessage = ({ data }) => {
     if (data.ready) {
+      ready = true
       clearTimeout(timer)
       timer = setTimeout(() => respond({ error: 'Execution timed out. Check your loop or input size.' }), 5000)
     } else {

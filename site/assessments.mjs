@@ -73,7 +73,23 @@ int main() {
         'Don’t forget n = 2 is even, yet 2 = 1 + 1 is NOT two even numbers!'
       ],
       pythonStarter: pyBase + 't = int(input())\nfor _ in range(t):\n    n = int(input())\n    # Print YES or NO\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int t;
+    cin >> t;
+    while (t--) {
+        long long n;
+        cin >> n;
+        // Print YES or NO
+    }
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -98,7 +114,25 @@ int main() {
         'Use 64-bit integers (long long in C++) for the prefix array.'
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, q;
+    cin >> n >> q;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+    
+    while (q--) {
+        int l, r;
+        cin >> l >> r;
+    }
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '01-diff-array',
@@ -120,7 +154,24 @@ int main() {
         'Take a running prefix sum of diff[1..n] to reconstruct the final array.'
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\ndiff = [0] * (n + 2)\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, q;
+    cin >> n >> q;
+    vector<long long> diff(n + 2, 0);
+    
+    while (q--) {
+        int l, r, v;
+        cin >> l >> r >> v;
+    }
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '01-kadane',
@@ -144,7 +195,20 @@ int main() {
         'Use long long in C++.'
       ],
       pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -170,7 +234,25 @@ int main() {
         'If lo == n at the end, print -1.'
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\na = list(map(int, input().split()))\nqueries = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, q;
+    cin >> n >> q;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+    
+    while (q--) {
+        long long x;
+        cin >> x;
+    }
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '02-bs-answer',
@@ -192,7 +274,21 @@ int main() {
         'Handle L = 0 cleanly by setting lo = 0, hi = max(a) and checking mid = (lo + hi + 1) // 2.'
       ],
       pythonStarter: pyBase + 'n, k = map(int, input().split())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    long long k;
+    cin >> n >> k;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '02-ternary-peak',
@@ -214,7 +310,20 @@ int main() {
         'Shrink until hi - lo <= 2, then take the argmax of the remaining 2–3 indices.'
       ],
       pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -239,7 +348,21 @@ int main() {
         'When a[L] + a[R] == target, print L + 1 and R + 1 immediately.'
       ],
       pythonStarter: pyBase + 'n, target = map(int, input().split())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    long long target;
+    cin >> n >> target;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '03-fixed-window',
@@ -262,7 +385,20 @@ int main() {
         'Track the maximum window sum across all positions.'
       ],
       pythonStarter: pyBase + 'n, k = map(int, input().split())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, k;
+    cin >> n >> k;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '03-var-window',
@@ -284,7 +420,21 @@ int main() {
         'Update ans = max(ans, R - L + 1).'
       ],
       pythonStarter: pyBase + 'n, T = map(int, input().split())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    long long T;
+    cin >> n >> T;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -309,7 +459,20 @@ int main() {
         'In C++, use sort + unique + lower_bound.'
       ],
       pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '04-events',
@@ -332,7 +495,20 @@ int main() {
         'By the exchange argument, finishing earlier never reduces future options.'
       ],
       pythonStarter: pyBase + 'n = int(input())\nevents = [tuple(map(int, input().split())) for _ in range(n)]\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+    vector<pair<long long, long long>> events(n);
+    for (auto &[s, e] : events) cin >> s >> e;
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -358,7 +534,23 @@ int main() {
         'Only decrement components when find(u) != find(v).'
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, q;
+    cin >> n >> q;
+    
+    while (q--) {
+        int u, v;
+        cin >> u >> v;
+    }
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '05-bit-sum',
@@ -380,7 +572,33 @@ int main() {
         'Initialize the BIT by adding each initial a[i] at index i.'
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, q;
+    cin >> n >> q;
+    vector<long long> a(n + 1);
+    for (int i = 1; i <= n; i++) cin >> a[i];
+    
+    while (q--) {
+        int type;
+        cin >> type;
+        if (type == 1) {
+            int i;
+            long long v;
+            cin >> i >> v;
+        } else {
+            int l, r;
+            cin >> l >> r;
+        }
+    }
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '05-mono-nge',
@@ -402,7 +620,20 @@ int main() {
         'Every index is pushed once and popped at most once -> O(n).'
       ],
       pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -427,7 +658,20 @@ int main() {
         'Transition: dp[cap] = max(dp[cap], dp[cap - w] + v).'
       ],
       pythonStarter: pyBase + 'n, W = map(int, input().split())\nitems = [tuple(map(int, input().split())) for _ in range(n)]\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, W;
+    cin >> n >> W;
+    vector<pair<int, int>> items(n);
+    for (auto &[w, v] : items) cin >> w >> v;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '06-grid-paths',
@@ -450,7 +694,21 @@ int main() {
         'Set dp[r][c] = 0 whenever grid[r][c] == "#".'
       ],
       pythonStarter: pyBase + 'MOD = 10**9 + 7\nh, w = map(int, input().split())\ngrid = [input().strip() for _ in range(h)]\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    const long long MOD = 1000000007;
+    int h, w;
+    cin >> h >> w;
+    vector<string> grid(h);
+    for (string &row : grid) cin >> row;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '06-lis',
@@ -472,7 +730,20 @@ int main() {
         'If idx == len(tails), append x; else set tails[idx] = x.'
       ],
       pythonStarter: pyBase + 'from bisect import bisect_left\nn = int(input())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -498,7 +769,26 @@ int main() {
         'Print dist[n].'
       ],
       pythonStarter: pyBase + 'from collections import deque\nn, m = map(int, input().split())\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, m;
+    cin >> n >> m;
+    vector<vector<int>> adj(n + 1);
+    
+    while (m--) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '07-topo-sort',
@@ -520,7 +810,27 @@ int main() {
         'If len(order) < n at the end, there is a cycle -> print -1.'
       ],
       pythonStarter: pyBase + 'import heapq\nn, m = map(int, input().split())\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, m;
+    cin >> n >> m;
+    vector<vector<int>> adj(n + 1);
+    vector<int> indegree(n + 1, 0);
+    
+    while (m--) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        indegree[v]++;
+    }
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '07-dijkstra',
@@ -542,7 +852,26 @@ int main() {
         'Use 64-bit INF (e.g. 10**18) for distances.'
       ],
       pythonStarter: pyBase + 'import heapq\nn, m = map(int, input().split())\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, m;
+    cin >> n >> m;
+    vector<vector<pair<int, long long>>> adj(n + 1);
+    
+    while (m--) {
+        int u, v;
+        long long w;
+        cin >> u >> v >> w;
+        adj[u].push_back({v, w});
+    }
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -568,7 +897,24 @@ int main() {
         'Iterative traversal avoids recursion-depth errors on chains of length 200,000.'
       ],
       pythonStarter: pyBase + 'n = int(input())\nparents = list(map(int, input().split())) if n > 1 else []\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+    vector<int> parents;
+    for (int i = 2; i <= n; i++) {
+        int p;
+        cin >> p;
+        parents.push_back(p);
+    }
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '08-kth-ancestor',
@@ -590,7 +936,29 @@ int main() {
         'If u becomes 0, return -1.'
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\nparents = list(map(int, input().split())) if n > 1 else []\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n, q;
+    cin >> n >> q;
+    vector<int> parents;
+    for (int i = 2; i <= n; i++) {
+        int p;
+        cin >> p;
+        parents.push_back(p);
+    }
+    
+    while (q--) {
+        int u, k;
+        cin >> u >> k;
+    }
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -616,7 +984,21 @@ int main() {
         'gcd(1, k) is always 1.'
       ],
       pythonStarter: pyBase + 'from math import gcd\nn, k = map(int, input().split())\na = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    long long k;
+    cin >> n >> k;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '09-sieve',
@@ -638,7 +1020,18 @@ int main() {
         'Sum is_prime.'
       ],
       pythonStarter: pyBase + 'n = int(input())\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '09-modpow',
@@ -660,7 +1053,24 @@ int main() {
         'Python’s built-in pow(a, b, MOD) implements binary exponentiation natively in C.'
       ],
       pythonStarter: pyBase + 'MOD = 10**9 + 7\nt = int(input())\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    const long long MOD = 1000000007;
+    int t;
+    cin >> t;
+    
+    while (t--) {
+        long long a, b;
+        cin >> a >> b;
+    }
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -686,7 +1096,18 @@ int main() {
         'Because "#" never appears in lowercase letters, pi[i] never exceeds len(P).'
       ],
       pythonStarter: pyBase + 'text = input().strip()\npattern = input().strip()\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    string text, pattern;
+    cin >> text >> pattern;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '10-z-borders',
@@ -708,7 +1129,18 @@ int main() {
         'Both KMP and Z-algorithm run in O(n).'
       ],
       pythonStarter: pyBase + 's = input().strip()\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    string s;
+    cin >> s;
+        // Write your solution here.
+    }
+    `
     }
   ],
 
@@ -725,7 +1157,9 @@ int main() {
         tc('n = 1 (trivial)', '1', '1'),
         tc('n = 2 (impossible)', '2', 'NO SOLUTION'),
         tc('n = 3 (impossible)', '3', 'NO SOLUTION'),
-        tc('n = 6 (evens then odds)', '6', '2 4 6 1 3 5')
+        tc('n = 6 (evens then odds)', '6', '2 4 6 1 3 5'),
+        tc('n = 7 (evens then odds)', '7', '2 4 6 1 3 5 7'),
+        tc('n = 8 (evens then odds)', '8', '2 4 6 8 1 3 5 7')
       ],
       hints: [
         'For n = 2 or n = 3, no valid permutation exists.',
@@ -733,7 +1167,18 @@ int main() {
         'For n >= 4, printing 2, 4, ..., then 1, 3, ... guarantees every adjacent gap is ≥ 2!'
       ],
       pythonStarter: pyBase + 'n = int(input())\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+        // Write your solution here.
+    }
+    `
     },
     {
       id: '11-nim',
@@ -756,7 +1201,20 @@ int main() {
         'Zero piles do not affect the XOR sum.'
       ],
       pythonStarter: pyBase + 'n = int(input())\npiles = list(map(int, input().split()))\n',
-      cppStarter: cppBase
+      cppStarter: `#include <bits/stdc++.h>
+    using namespace std;
+    
+    int main() {
+        ios::sync_with_stdio(false);
+        cin.tie(nullptr);
+    
+    int n;
+    cin >> n;
+    vector<long long> piles(n);
+    for (long long &x : piles) cin >> x;
+        // Write your solution here.
+    }
+    `
     }
   ]
 }
