@@ -330,8 +330,56 @@ async function loadCodeforcesData(forceRefresh = false) {
 }
 
 function isTrainingRoute() {
-  const raw = location.hash.slice(1)
+  const raw = location.hash.slice(1).split('?')[0]
   return raw === 'training' || raw === 'python/training' || raw === 'cpp/training'
+}
+
+// Training Arena filters live in the hash query string so a filtered view is
+// shareable and survives reloads: "#training?tag=dp&sort=rating-asc&page=2".
+const TRAINING_SORTS = new Set(['rating-asc', 'rating-desc', 'solved-desc', 'solved-asc', 'contest-desc', 'contest-asc'])
+
+function readTrainingState() {
+  const query = location.hash.slice(1).split('?')[1] ?? ''
+  const params = new URLSearchParams(query)
+  const tag = params.get('tag')
+  const sort = params.get('sort')
+  const min = Number(params.get('min'))
+  const max = Number(params.get('max'))
+  const page = Number(params.get('page'))
+  cfState.tags = tag ? [tag] : []
+  cfState.sort = TRAINING_SORTS.has(sort) ? sort : 'rating-asc'
+  cfState.minRating = Number.isFinite(min) && min > 0 ? min : 0
+  cfState.maxRating = Number.isFinite(max) && max > 0 ? max : 9999
+  cfState.search = params.get('q') ?? ''
+  cfState.page = Number.isInteger(page) && page > 0 ? page : 1
+}
+
+function writeTrainingState() {
+  if (!isTrainingRoute()) return
+  const params = new URLSearchParams()
+  if (cfState.tags[0]) params.set('tag', cfState.tags[0])
+  if (cfState.sort !== 'rating-asc') params.set('sort', cfState.sort)
+  if (cfState.minRating > 0) params.set('min', String(cfState.minRating))
+  if (cfState.maxRating < 9999) params.set('max', String(cfState.maxRating))
+  if (cfState.search.trim()) params.set('q', cfState.search.trim())
+  if (cfState.page > 1) params.set('page', String(cfState.page))
+  const query = params.toString()
+  const next = '#training' + (query ? '?' + query : '')
+  if (location.hash === next) return
+  history.replaceState(null, '', next)
+  lastRoute = next
+}
+
+// Remember the exact chapter step the learner leaves from, then enter the arena.
+function openTraining(tag) {
+  if (!isTrainingRoute() && lesson) storage.set('train:from', location.hash)
+  cfState.spotlight = null
+  cfState.page = 1
+  cfState.search = ''
+  cfState.tags = tag ? [tag] : []
+  const next = '#training' + (tag ? '?tag=' + encodeURIComponent(tag) : '')
+  if (location.hash === next) render()
+  else location.hash = next
 }
 
 // "#cpp/<chapter>/<step>" or "#python/<chapter>/<step>". A bare "#<chapter>/<step>"
@@ -359,8 +407,17 @@ function renderQuizBlock(chapter, indices, inline = false) {
 
   const metaWrap = node('div', '', 'quiz-meta')
   const scoreBadge = node('span', '', 'quiz-score')
+  scoreBadge.setAttribute('aria-live', 'polite')
   const updateScoreBadge = () => {
     const solved = quizScore(chapter)
+    if (inline) {
+      // A checkpoint shows just this card's concept check state.
+      const card = indices[0]
+      const done = solved > 0 && quizAnswer(chapter.id, card) === allQuizzes[card]?.answer
+      scoreBadge.textContent = done ? 'Checkpoint · Solved ✓' : 'Checkpoint'
+      scoreBadge.classList.toggle('is-complete', done)
+      return
+    }
     scoreBadge.textContent = solved + ' / ' + allQuizzes.length + ' Mastered'
     scoreBadge.classList.toggle('is-complete', solved === allQuizzes.length)
   }
@@ -391,6 +448,8 @@ function renderQuizBlock(chapter, indices, inline = false) {
     const optionsGrid = node('div', '', 'quiz-options')
     const feedback = node('div', '', 'quiz-feedback')
     feedback.hidden = true
+    feedback.setAttribute('role', 'status')
+    feedback.setAttribute('aria-atomic', 'true')
 
     const applyState = () => {
       const chosen = quizAnswer(chapter.id, qIndex)
@@ -441,12 +500,18 @@ function renderQuizBlock(chapter, indices, inline = false) {
   return wrapper
 }
 
+const realChapters = () => course.filter(item => item.lab)
+
 function renderProgress() {
   const totalDrills = course.reduce((sum, item) => sum + chapterTotalDrills(item), 0)
   const solvedDrills = course.reduce((sum, item) => sum + chapterSolvedCount(item), 0)
   $('progress').max = Math.max(1, totalDrills)
   $('progress').value = solvedDrills
-  $('progress-label').textContent = solvedDrills + ' of ' + totalDrills + ' drills passed'
+  const chapterDone = chapterSolvedCount(lesson)
+  const chapterTotal = chapterTotalDrills(lesson)
+  $('progress-label').textContent = lesson?.lab
+    ? `${chapterDone}/${chapterTotal} in chapter · ${solvedDrills}/${totalDrills} total`
+    : `${solvedDrills}/${totalDrills} drills passed`
   const onTraining = isTrainingRoute()
   for (const button of document.querySelectorAll('.course-switch button')) {
     const active = !onTraining && button.dataset.course === courseKey
@@ -522,8 +587,10 @@ function renderTraining() {
   document.title = 'Codeforces Training Arena | ComProg'
   $('title').textContent = 'Codeforces Training Arena'
   $('position').textContent = 'Training // Problemset Filter & Rating Explorer'
+  // Return to the exact chapter and step the learner came from when we know it.
+  const backURL = storage.get('train:from') || lessonURL(lesson.id, firstStep(lesson))
   $('tabs').replaceChildren(
-    link('← Back to Course Lessons', lessonURL(lesson.id, firstStep(lesson)), 'assignment-jump')
+    link('← Back to Course Lessons', backURL, 'assignment-jump')
   )
   $('workspace').hidden = true
   $('tutor').hidden = true
@@ -543,19 +610,30 @@ function renderTraining() {
   if (!cfDataset) {
     const loadingBox = node('div', 'Loading 11,500+ Codeforces problems, tags, and ratings…', 'cf-loading')
     container.append(loadingBox)
-    if (!cfLoading) {
+    const showRetry = () => {
+      cfLoading = false
+      loadingBox.replaceChildren(
+        node('p', 'Could not load the Codeforces problemset. Check your connection, then try again.', 'cf-load-error'),
+        node('button', 'Retry ↻', 'primary cf-retry-btn')
+      )
+      loadingBox.querySelector('.cf-retry-btn').onclick = () => {
+        loadingBox.replaceChildren(node('p', 'Loading 11,500+ Codeforces problems, tags, and ratings…'))
+        void load()
+      }
+    }
+    const load = () => {
+      if (cfLoading) return
       cfLoading = true
       loadCodeforcesData().then(() => {
         cfLoading = false
         if (isTrainingRoute()) renderTraining()
-      }).catch(err => {
-        cfLoading = false
-        loadingBox.textContent = err.message || 'Could not load Codeforces problemset.'
-      })
+      }).catch(showRetry)
     }
+    if (!cfLoading) load()
     return
   }
 
+  readTrainingState()
   const { problems, tags, tagCounts } = cfDataset
   const solvedIds = getSolvedProblems()
 
@@ -580,11 +658,19 @@ function renderTraining() {
   const syncBtn = node('button', 'Sync Codeforces ↻', 'cf-sync-btn')
   syncBtn.type = 'button'
   syncBtn.onclick = async () => {
+    if (syncBtn.disabled) return
     syncBtn.disabled = true
     syncBtn.textContent = 'Syncing…'
     try {
+      // Refresh the problemset and, when a handle is linked, its solved list together.
+      const currentHandle = getLinkedAccount()?.handle
+      await linkCodeforcesHandle(currentHandle)
       await loadCodeforcesData(true)
-      renderTraining()
+      if (isTrainingRoute()) renderTraining()
+      else {
+        syncBtn.textContent = 'Synced ✓'
+        setTimeout(() => { syncBtn.textContent = 'Sync Codeforces ↻'; syncBtn.disabled = false }, 1800)
+      }
     } catch {
       syncBtn.textContent = 'Sync Failed'
       setTimeout(() => { syncBtn.textContent = 'Sync Codeforces ↻'; syncBtn.disabled = false }, 1800)
@@ -601,8 +687,11 @@ function renderTraining() {
   accountCard.setAttribute('aria-label', 'Link Codeforces Account')
   const linked = getLinkedAccount()
 
-  function renderAccountCard(errorMsg = '') {
+  let linking = false
+
+  function renderAccountCard(errorMsg = '', pendingHandle = '') {
     accountCard.replaceChildren()
+    const solvedIds = getSolvedProblems()
     const currentLinked = getLinkedAccount()
     const head = node('div', '', 'cf-section-head')
     head.append(
@@ -652,23 +741,32 @@ function renderTraining() {
       input.id = 'cf-handle-input'
       input.type = 'text'
       input.required = true
+      input.minLength = 3
       input.maxLength = 24
       input.placeholder = 'Codeforces handle (e.g. tourist)'
       input.setAttribute('aria-label', 'Codeforces handle')
+      input.value = pendingHandle
       const submitBtn = node('button', 'Link Account', 'primary cf-link-btn')
       submitBtn.type = 'submit'
       form.append(input, submitBtn)
       form.onsubmit = async event => {
         event.preventDefault()
+        if (linking) return
         const handle = input.value.trim()
-        if (!handle) return
+        if (!/^[A-Za-z0-9_.-]{3,24}$/.test(handle)) {
+          renderAccountCard('Codeforces handles are 3–24 letters, digits, "_", "." or "-".', handle)
+          return
+        }
+        linking = true
         submitBtn.disabled = true
         submitBtn.textContent = 'Linking…'
         try {
           await linkCodeforcesHandle(handle)
           renderTraining()
         } catch (err) {
-          renderAccountCard(err.message || 'Could not link handle.')
+          renderAccountCard(err.message || 'Could not link handle.', handle)
+        } finally {
+          linking = false
         }
       }
       accountCard.append(desc, form)
@@ -721,7 +819,9 @@ function renderTraining() {
     const thead = node('thead')
     const htr = node('tr')
     for (const col of ['Rank', 'Coder Handle', 'Rating & Tier', 'Max Rating', 'Problems Solved']) {
-      htr.append(node('th', col))
+      const th = node('th', col)
+      th.scope = 'col'
+      htr.append(th)
     }
     thead.append(htr)
 
@@ -1003,6 +1103,7 @@ function renderTraining() {
 
     matchStatVal.textContent = filtered.length.toLocaleString()
     solvedStatVal.textContent = solvedIds.size.toLocaleString()
+    writeTrainingState()
 
     randomBtn.onclick = () => {
       if (!filtered.length) return
@@ -1045,7 +1146,9 @@ function renderTraining() {
     const thead = node('thead')
     const htr = node('tr')
     for (const h of ['Status', 'ID', 'Problem', 'Topic Tags', 'Rating', 'Solved']) {
-      htr.append(node('th', h))
+      const th = node('th', h)
+      th.scope = 'col'
+      htr.append(th)
     }
     thead.append(htr)
 
@@ -1139,10 +1242,14 @@ function renderTraining() {
     pagerWrap.append(prevBtn, pageInfo, nextBtn)
   }
 
+  let searchTimer
   searchInput.oninput = () => {
-    cfState.search = searchInput.value
-    cfState.page = 1
-    refreshTable()
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => {
+      cfState.search = searchInput.value
+      cfState.page = 1
+      refreshTable()
+    }, 150)
   }
   tagSelect.onchange = () => {
     cfState.tags = tagSelect.value ? [tagSelect.value] : []
@@ -1194,11 +1301,7 @@ function renderRecommendedBlock(chapter, compact = false) {
   )
   const arenaBtn = node('button', `More "${rec.cfTag}" in Training Arena →`, 'cf-mini-btn rec-arena-btn')
   arenaBtn.type = 'button'
-  arenaBtn.onclick = () => {
-    cfState.tags = [rec.cfTag]
-    cfState.page = 1
-    window.location.hash = '#training'
-  }
+  arenaBtn.onclick = () => openTraining(rec.cfTag)
   head.append(titleWrap, arenaBtn)
   wrap.append(head)
   if (!compact && rec.subtitle) wrap.append(node('p', rec.subtitle, 'rec-subtitle'))
@@ -1208,7 +1311,9 @@ function renderRecommendedBlock(chapter, compact = false) {
   const thead = node('thead')
   const htr = node('tr')
   for (const col of ['Done', 'Problem', 'Topic & Tier', 'Rating', 'Why Practice This']) {
-    htr.append(node('th', col))
+    const th = node('th', col)
+    th.scope = 'col'
+    htr.append(th)
   }
   thead.append(htr)
   const tbody = node('tbody')
@@ -1354,7 +1459,7 @@ function render() {
   storage.set('step:' + lesson.id, tab)
   document.title = (drill?.title ?? note?.title ?? section.title) + ' | ' + lesson.title + ' | ComProg'
   $('title').textContent = lesson.title
-  $('position').textContent = lesson.lab ? 'Chapter ' + (index + 1) + ' / ' + (course.length - 1) : 'Reference'
+  $('position').textContent = lesson.lab ? 'Chapter ' + (index + 1) + ' / ' + realChapters().length : 'Reference'
   // Reading, video and quiz steps never show the editor; the next coding drill is one click away.
   const nextDrill = drills.find(d => !accepted(d.id)) ?? capstoneDrill
   const jumpTarget = nextDrill ? 'drill:' + nextDrill.id : (lesson.lab ? 'practice' : null)
@@ -1372,12 +1477,18 @@ function render() {
     option.value = item.id
     select.append(option)
   }
+  // Each untaught note is its own option so the dropdown names the active one.
+  for (const extra of lesson.notes.filter(n => !n.taught)) {
+    const extraOption = node('option', 'Extra: ' + extra.title)
+    extraOption.value = extra.name
+    select.append(extraOption)
+  }
   if (lesson.notes.some(n => !n.taught)) {
-    const notesOption = node('option', 'Extra notes')
+    const notesOption = node('option', 'All extra notes')
     notesOption.value = 'notes'
     select.append(notesOption)
   }
-  select.value = tab === 'notes' || (note && !note.taught) ? 'notes' : section.id
+  select.value = note && !note.taught ? note.name : tab === 'notes' ? 'notes' : section.id
   select.onchange = () => { location.hash = lessonURL(lesson.id, select.value) }
   $('tabs').replaceChildren(label, ...(jump ? [jump] : []), select)
 
@@ -1580,7 +1691,8 @@ function renderTestReport(id) {
   box.hidden = false
   box.replaceChildren()
   const passed = report.filter(r => r.pass).length
-  const summary = node('div', `${passed} / ${report.length} TESTS PASSED` + (passed === report.length ? ' — ACCEPTED ✓' : ''), 'test-summary' + (passed === report.length ? ' is-all-pass' : ' is-has-fail'))
+  const allPass = passed === report.length
+  const summary = node('div', `${allPass ? '✓ ' : '✗ '}${passed} / ${report.length} TESTS PASSED` + (allPass ? ' — ACCEPTED ✓' : ''), 'test-summary' + (allPass ? ' is-all-pass' : ' is-has-fail'))
   box.append(summary)
   const list = node('div', '', 'test-list')
   for (const [i, item] of report.entries()) {
@@ -1883,6 +1995,10 @@ try {
       $('main').focus({ preventScroll: true })
     }
   }
+  // Record where the learner leaves from so the arena can offer a precise way back.
+  $('training-nav')?.addEventListener('click', () => {
+    if (!isTrainingRoute() && lesson) storage.set('train:from', location.hash)
+  })
   document.querySelector('.course-switch')?.classList.add('is-ready')
   render()
 } catch {
