@@ -340,6 +340,24 @@ progress::-webkit-progress-value {
   border-color: var(--brand-green-bright);
 }
 
+/* Quiet disclosure chevron: points right when collapsed, down when open. */
+.sidebar > summary::after {
+  content: '▸';
+  float: right;
+  margin-left: 0.5rem;
+  font-size: 0.7rem;
+  opacity: 0.65;
+  transition: opacity 0.15s var(--ease-out);
+}
+
+.sidebar[open] > summary::after {
+  content: '▾';
+}
+
+.sidebar > summary:hover::after {
+  opacity: 1;
+}
+
 .sidebar nav {
   display: grid;
   gap: 0.25rem;
@@ -860,6 +878,20 @@ pre {
   margin: 0;
   font-size: 0.85rem;
   color: var(--quiet);
+}
+
+/* Supporting notice line inside a visualizer panel. */
+.viz-notice {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--quiet);
+  background: var(--hermes-dark-well);
+  border: 1px solid var(--hermes-stroke);
+  border-left: 2px solid var(--brand-green-bright);
 }
 
 .viz-picture {
@@ -1718,6 +1750,8 @@ textarea {
 .skip:focus {
   position: fixed;
   z-index: 50;
+  top: 0.5rem;
+  left: 0.5rem;
   background: var(--hermes-dark-well);
   color: var(--brand-green-bright);
   border: 1px solid var(--brand-green-bright);
@@ -1799,6 +1833,10 @@ textarea {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* Hover lifts are decorative; pin hovered controls in place. */
+  :hover {
+    transform: none !important;
   }
 }
 
@@ -2494,6 +2532,7 @@ textarea {
 
 .test-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.55rem;
   padding: 0.42rem 0.75rem;
