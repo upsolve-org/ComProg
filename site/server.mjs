@@ -36,6 +36,7 @@ let inFlight = 0
 let judgeInFlight = 0
 let judgeBudget = { until: 0, count: 0 }
 let runBudget = { until: 0, count: 0 }
+let runInFlight = 0
 let cfCache = null
 let cfLastRefresh = 0
 let cfRefreshPromise = null
@@ -104,14 +105,40 @@ async function readJSON(req, limit) {
   let bytes = 0
   for await (const chunk of req) {
     bytes += chunk.length
-    if (bytes > limit) return null
+    if (bytes > limit) return { __tooLarge: true }
     chunks.push(chunk)
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
+const tooLarge = body => body?.__tooLarge === true
+
+// Behind a reverse proxy the socket address is the proxy, so the first hop of
+// the forwarded chain is the real client used for per-client budgeting.
+function clientIp(req) {
+  const forwarded = req.headers['x-forwarded-for']
+  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim()
+  return first || req.socket.remoteAddress || 'unknown'
+}
+
+function originMismatch(req) {
+  const origin = req.headers.origin
+  const host = req.headers.host
+  if (!origin || !host || origin === 'null') return !!origin
+  try {
+    return new URL(origin).host !== host
+  } catch {
+    return true
+  }
+}
+
 function refused(req) {
-  if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') return 'origin'
+  const site = req.headers['sec-fetch-site']
+  if (site) {
+    if (site !== 'same-origin') return 'origin'
+  } else if (originMismatch(req)) {
+    return 'origin'
+  }
   if (!req.headers['content-type']?.startsWith('application/json')) return 'type'
   return ''
 }
@@ -162,6 +189,7 @@ createServer(async (req, res) => {
     if (why === 'type') return json(res, 415, { error: 'Send a JSON request.' })
     let body
     try { body = await readJSON(req, 4_000) } catch { return json(res, 400, { error: 'Invalid request.' }) }
+    if (tooLarge(body)) return json(res, 413, { error: 'That handle is too long.' })
     const handle = validateHandle(body?.handle)
     if (!handle) {
       return json(res, 400, { error: 'Enter a valid Codeforces handle (3–24 characters).' })
@@ -184,7 +212,11 @@ createServer(async (req, res) => {
         leaderboard: cfLeaderboard
       })
     } catch (err) {
-      return json(res, 404, { error: err?.message || `Could not link Codeforces handle "${handle}".` })
+      if (err?.code === 'NOT_FOUND') {
+        return json(res, 404, { error: `Codeforces handle "${handle}" was not found.` })
+      }
+      console.error('codeforces link failed:', handle, err)
+      return json(res, 502, { error: 'Could not reach Codeforces right now. Try again shortly.' })
     }
   }
   if (path === '/api/submit' && req.method === 'POST') {
@@ -193,6 +225,7 @@ createServer(async (req, res) => {
     if (why === 'type') return json(res, 415, { error: 'Send a JSON request.' })
     let body
     try { body = await readJSON(req, 200_000) } catch { return json(res, 400, { error: 'Invalid submission.' }) }
+    if (tooLarge(body)) return json(res, 413, { error: 'Submission is too large.' })
     const language = body?.course === 'cpp' ? 'cpp' : 'python'
     const index = judgeIndices.get(body?.lesson)
     const known = language === 'cpp' ? cppExercises.has(body?.lesson) : index !== undefined
@@ -215,6 +248,7 @@ createServer(async (req, res) => {
         : await judgeSubmission(index, labs[index], body.code)
       return json(res, result.status === 'unavailable' ? 503 : 200, result)
     } catch {
+      console.error('judge failed:', body.lesson, language)
       return json(res, 503, { status: 'unavailable' })
     } finally {
       judgeInFlight--
@@ -226,6 +260,7 @@ createServer(async (req, res) => {
     if (why === 'type') return json(res, 415, { error: 'Send a JSON request.' })
     let body
     try { body = await readJSON(req, 60_000) } catch { return json(res, 400, { error: 'Invalid program.' }) }
+    if (tooLarge(body)) return json(res, 413, { error: 'Program is too large.' })
     const lab = cppExercises.get(body?.lesson)
     if (!lab || typeof body.code !== 'string' || !body.code.trim() || body.code.length > 30_000) {
       return json(res, 400, { error: 'Enter C++ code of up to 30,000 characters.' })
@@ -233,15 +268,19 @@ createServer(async (req, res) => {
     if (!process.env.CPP_JUDGE_IMAGE) return json(res, 503, { status: 'unavailable' })
     const now = Date.now()
     if (now >= runBudget.until) runBudget = { until: now + 60_000, count: 0 }
-    if (runBudget.count >= 8) {
+    if (runInFlight >= 2 || runBudget.count >= 20) {
       return json(res, 429, { error: 'Too many runs. Try again in a minute.' })
     }
     runBudget.count++
+    runInFlight++
     try {
       const result = await runCpp(body.code, sampleInput(lab, body.sample))
       return json(res, result.status === 'unavailable' ? 503 : 200, result)
-    } catch {
+    } catch (err) {
+      console.error('run failed:', body.lesson, err)
       return json(res, 503, { status: 'unavailable' })
+    } finally {
+      runInFlight--
     }
   }
   if (path === '/api/tutor' && req.method === 'POST') {
@@ -265,7 +304,7 @@ createServer(async (req, res) => {
           !Array.isArray(previous) || previous.length > 3 || previous.some(hint => !lab.hints.includes(hint))) {
         return json(res, 400, { error: 'Enter a question of up to 1,600 characters.' })
       }
-      if (!allowance(req.socket.remoteAddress)) {
+      if (!allowance(clientIp(req))) {
         return json(res, 429, { error: 'The tutor is busy. Try again in a minute.' })
       }
       inFlight++

@@ -169,6 +169,62 @@ test('fetchCodeforcesAccount and leaderboard sorting rank users by problems solv
   ])
 })
 
+test('fetchCodeforcesAccount marks an unknown handle as NOT_FOUND', async () => {
+  const failed = async () => ({
+    ok: true,
+    json: async () => ({ status: 'FAILED', comment: 'handles: User with handle nosuchuser123 not found' })
+  })
+  await assert.rejects(fetchCodeforcesAccount('nosuchuser123', { fetchImpl: failed }), err => {
+    assert.equal(err.code, 'NOT_FOUND')
+    assert.match(err.message, /not found/i)
+    return true
+  })
+
+  // An OK response with an empty result list is also a definitive "not found".
+  const empty = async () => ({ ok: true, json: async () => ({ status: 'OK', result: [] }) })
+  await assert.rejects(fetchCodeforcesAccount('nosuchuser123', { fetchImpl: empty }), err => {
+    assert.equal(err.code, 'NOT_FOUND')
+    return true
+  })
+})
+
+test('fetchCodeforcesAccount leaves upstream failures without NOT_FOUND and passes an abort signal', async () => {
+  const signals = []
+  const unreachable = async (url, options) => {
+    signals.push(options?.signal)
+    throw new Error('fetch failed')
+  }
+  await assert.rejects(fetchCodeforcesAccount('tourist', { fetchImpl: unreachable }), err => {
+    assert.notEqual(err.code, 'NOT_FOUND')
+    return true
+  })
+  assert.equal(signals.length, 2)
+  assert.ok(signals.every(signal => signal instanceof AbortSignal))
+
+  const serverError = async () => ({
+    ok: false,
+    status: 503,
+    json: async () => null
+  })
+  await assert.rejects(fetchCodeforcesAccount('tourist', { fetchImpl: serverError }), err => {
+    assert.notEqual(err.code, 'NOT_FOUND')
+    return true
+  })
+})
+
+test('scrapeCodeforcesProblems passes an abort signal to the fetch implementation', async () => {
+  let signal
+  await scrapeCodeforcesProblems({
+    apiKey: 'key',
+    apiSecret: 'secret',
+    fetchImpl: async (_url, options) => {
+      signal = options?.signal
+      return { ok: true, json: async () => ({ status: 'OK', result: { problems: [] } }) }
+    }
+  })
+  assert.ok(signal instanceof AbortSignal)
+})
+
 test('every chapter has multiple coding assessments with >= 6 test cases and verified Codeforces recommendations', () => {
   const packed = JSON.parse(fs.readFileSync(new URL('./public/codeforces-problems.json', import.meta.url), 'utf8'))
   const byId = new Map(unpackProblems(packed).problems.map(p => [p.id, p]))
