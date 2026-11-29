@@ -76,7 +76,8 @@ export async function scrapeCodeforcesProblems({
     headers: {
       'user-agent': 'ComProg-Training-Scraper/1.0 (+https://comprog.upsolve.study)',
       accept: 'application/json'
-    }
+    },
+    signal: AbortSignal.timeout(15_000)
   })
   if (!response.ok) {
     throw new Error(`Codeforces HTTP ${response.status}`)
@@ -264,14 +265,22 @@ export async function fetchCodeforcesAccount(handle, {
     'user-agent': 'ComProg-Training-Scraper/1.0 (+https://comprog.upsolve.study)',
     accept: 'application/json'
   }
+  const signal = AbortSignal.timeout(15_000)
   const [infoRes, statusRes] = await Promise.all([
-    fetchImpl(infoUrl, { headers }),
-    fetchImpl(statusUrl, { headers })
+    fetchImpl(infoUrl, { headers, signal }),
+    fetchImpl(statusUrl, { headers, signal })
   ])
 
   const infoPayload = await infoRes.json().catch(() => null)
+  // An unknown handle is definitive: the API answers FAILED with a comment. Anything
+  // else is an upstream/transport problem and must not be reported as "not found".
+  if (infoPayload?.status === 'FAILED' || (infoRes.ok && infoPayload?.status === 'OK' && !infoPayload?.result?.[0])) {
+    const notFound = new Error(infoPayload?.comment || `Codeforces user "${cleanHandle}" was not found.`)
+    notFound.code = 'NOT_FOUND'
+    throw notFound
+  }
   if (!infoRes.ok || infoPayload?.status !== 'OK' || !infoPayload?.result?.[0]) {
-    throw new Error(infoPayload?.comment || `Codeforces user "${cleanHandle}" was not found.`)
+    throw new Error(infoPayload?.comment || `Could not load Codeforces user "${cleanHandle}".`)
   }
   const statusPayload = await statusRes.json().catch(() => null)
   if (!statusRes.ok || statusPayload?.status !== 'OK' || !Array.isArray(statusPayload?.result)) {
