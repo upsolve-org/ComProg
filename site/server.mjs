@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { createReadStream } from 'node:fs'
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import { readFile, readdir, stat } from 'node:fs/promises'
 import { labs } from './labs.mjs'
 import { cppLabs } from './labs-cpp.mjs'
 import { tutorReply } from './tutor.mjs'
@@ -9,10 +9,22 @@ import {
   fetchCodeforcesAccount,
   packProblems,
   scrapeCodeforcesProblems,
-  sortLeaderboard,
-  upsertLeaderboardEntry,
   validateHandle
 } from './codeforces.mjs'
+import {
+  PERIODS,
+  challengeSatisfied,
+  checkDeviceToken,
+  createChallenge,
+  fetchRecentSubmissions,
+  getUser,
+  issueDeviceToken,
+  loadStore,
+  rankBoard,
+  removeUser,
+  saveStore,
+  upsertUser
+} from './leaderboard.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
 const dataDir = new URL('../data/', import.meta.url)
@@ -40,7 +52,6 @@ let runInFlight = 0
 let cfCache = null
 let cfLastRefresh = 0
 let cfRefreshPromise = null
-let cfLeaderboard = []
 let cfLinkBudget = { until: 0, count: 0 }
 const cdn = 'https://cdn.jsdelivr.net'
 
@@ -49,19 +60,75 @@ try {
   cfLastRefresh = Date.now()
 } catch { /* Will scrape on first request if missing */ }
 
-try {
-  const rawBoard = await readFile(leaderboardFile, 'utf8')
-  cfLeaderboard = sortLeaderboard(JSON.parse(rawBoard))
-} catch {
-  cfLeaderboard = []
+const cfStore = await loadStore(leaderboardFile)
+const cfChallenges = new Map()
+const cfSyncedAt = new Map()
+const cfOffsetHours = Number(process.env.LEADERBOARD_UTC_OFFSET ?? 8)
+const cfRefreshMs = Math.max(2, Number(process.env.LEADERBOARD_REFRESH_MINUTES ?? 10)) * 60_000
+const cfApi = () => ({ apiKey: process.env.CF_API_KEY, apiSecret: process.env.CF_API_SECRET })
+let cfBoardRefresh = { lastAt: 0, nextAt: Date.now() + 15_000, running: false }
+let cfSaveChain = Promise.resolve()
+
+// Saves are chained so two writers never interleave on the same file.
+function saveLeaderboard() {
+  cfSaveChain = cfSaveChain
+    .then(() => saveStore(leaderboardFile, cfStore))
+    .catch(err => console.error('leaderboard save failed:', err?.message ?? err))
+  return cfSaveChain
 }
 
-async function saveLeaderboard() {
-  try {
-    await mkdir(dataDir, { recursive: true })
-    await writeFile(leaderboardFile, JSON.stringify(cfLeaderboard, null, 2), 'utf8')
-  } catch { /* Non-fatal if read-only fs */ }
+function boardPayload(period) {
+  return {
+    period,
+    entries: rankBoard(cfStore, period, Date.now(), cfOffsetHours),
+    totalUsers: Object.keys(cfStore.users).length,
+    lastRefreshAt: cfBoardRefresh.lastAt ? new Date(cfBoardRefresh.lastAt).toISOString() : null,
+    nextRefreshAt: new Date(cfBoardRefresh.nextAt).toISOString(),
+    refreshing: cfBoardRefresh.running
+  }
 }
+
+function publicProfile(user, extra = {}) {
+  return {
+    handle: user.handle,
+    rating: user.rating,
+    maxRating: user.maxRating,
+    rank: user.rank,
+    maxRank: user.maxRank,
+    avatar: user.avatar,
+    solvedCount: user.solvedCount,
+    updatedAt: user.updatedAt,
+    ...extra
+  }
+}
+
+// Re-sync every linked account on a timer, one at a time with a gap between users,
+// so standings move without anyone pressing a button.
+async function refreshAllLinkedUsers() {
+  if (cfBoardRefresh.running) return
+  cfBoardRefresh.running = true
+  try {
+    for (const user of Object.values(cfStore.users)) {
+      if (Date.now() - (cfSyncedAt.get(user.handle.toLowerCase()) ?? 0) < 60_000) continue
+      try {
+        const profile = await fetchCodeforcesAccount(user.handle, cfApi())
+        if (getUser(cfStore, user.handle)) upsertUser(cfStore, profile)
+        cfSyncedAt.set(user.handle.toLowerCase(), Date.now())
+      } catch (err) {
+        if (err?.code === 'NOT_FOUND') console.warn('leaderboard: handle vanished:', user.handle)
+        else console.warn('leaderboard refresh failed:', user.handle, err?.message ?? err)
+      }
+      await new Promise(resolve => setTimeout(resolve, 2_500))
+    }
+    await saveLeaderboard()
+  } finally {
+    cfBoardRefresh = { lastAt: Date.now(), nextAt: Date.now() + cfRefreshMs, running: false }
+  }
+}
+
+setTimeout(function tick() {
+  refreshAllLinkedUsers().finally(() => setTimeout(tick, cfRefreshMs).unref())
+}, 15_000).unref()
 
 async function refreshCodeforcesCache() {
   if (cfRefreshPromise) return cfRefreshPromise
@@ -178,18 +245,25 @@ createServer(async (req, res) => {
     }
   }
   if (path === '/api/codeforces/leaderboard' && ['GET', 'HEAD'].includes(req.method)) {
-    return json(res, 200, {
-      entries: sortLeaderboard(cfLeaderboard),
-      totalUsers: cfLeaderboard.length
-    })
+    const period = new URL(req.url, 'http://x').searchParams.get('period')
+    return json(res, 200, boardPayload(PERIODS.includes(period) ? period : 'all'))
   }
-  if (path === '/api/codeforces/link' && req.method === 'POST') {
+  if (path === '/api/codeforces/leaderboard' && req.method === 'DELETE') {
+    // Moderation: remove a handle. Disabled unless ADMIN_TOKEN is configured.
+    const admin = process.env.ADMIN_TOKEN
+    if (!admin || req.headers.authorization !== `Bearer ${admin}`) return json(res, 403, { error: 'Forbidden.' })
+    const handle = validateHandle(new URL(req.url, 'http://x').searchParams.get('handle'))
+    if (!handle || !removeUser(cfStore, handle)) return json(res, 404, { error: 'No such handle on the board.' })
+    await saveLeaderboard()
+    return json(res, 200, { removed: handle })
+  }
+  if (['/api/codeforces/link', '/api/codeforces/verify', '/api/codeforces/leave'].includes(path) && req.method === 'POST') {
     const why = refused(req)
     if (why === 'origin') return json(res, 403, { error: 'Link your account from the Training Arena.' })
     if (why === 'type') return json(res, 415, { error: 'Send a JSON request.' })
     let body
     try { body = await readJSON(req, 4_000) } catch { return json(res, 400, { error: 'Invalid request.' }) }
-    if (tooLarge(body)) return json(res, 413, { error: 'That handle is too long.' })
+    if (tooLarge(body)) return json(res, 413, { error: 'That request is too long.' })
     const handle = validateHandle(body?.handle)
     if (!handle) {
       return json(res, 400, { error: 'Enter a valid Codeforces handle (3–24 characters).' })
@@ -197,25 +271,60 @@ createServer(async (req, res) => {
     const now = Date.now()
     if (now >= cfLinkBudget.until) cfLinkBudget = { until: now + 60_000, count: 0 }
     if (cfLinkBudget.count >= 20) {
-      return json(res, 429, { error: 'Too many account sync requests. Try again in a minute.' })
+      return json(res, 429, { error: 'Too many account requests. Try again in a minute.' })
     }
     cfLinkBudget.count++
+    const lower = handle.toLowerCase()
+    const trusted = checkDeviceToken(cfStore, handle, body?.token)
+
+    if (path === '/api/codeforces/leave') {
+      if (!trusted) return json(res, 403, { error: 'Only the device that linked this handle can remove it.' })
+      removeUser(cfStore, handle)
+      await saveLeaderboard()
+      return json(res, 200, { removed: handle })
+    }
+
     try {
-      const profile = await fetchCodeforcesAccount(handle, {
-        apiKey: process.env.CF_API_KEY,
-        apiSecret: process.env.CF_API_SECRET
-      })
-      cfLeaderboard = upsertLeaderboardEntry(cfLeaderboard, profile)
+      if (path === '/api/codeforces/link' && !trusted) {
+        // New handle, or a known handle from a new device: prove ownership first.
+        await fetchRecentSubmissions(handle, { ...cfApi(), count: 1 })
+        const challenge = createChallenge(handle, now)
+        cfChallenges.set(lower, challenge)
+        for (const [k, c] of cfChallenges) if (c.expiresAt < now) cfChallenges.delete(k)
+        return json(res, 202, { challenge })
+      }
+      if (path === '/api/codeforces/verify') {
+        const challenge = cfChallenges.get(lower)
+        if (!challenge || challenge.id !== body?.challengeId || challenge.expiresAt < now) {
+          return json(res, 410, { error: 'That verification expired. Start linking again.' })
+        }
+        const recent = await fetchRecentSubmissions(handle, { ...cfApi(), count: 20 })
+        if (!challengeSatisfied(challenge, recent)) {
+          return json(res, 409, {
+            error: `No compilation error on ${challenge.problem.contestId}${challenge.problem.index} from ${handle} yet. Codeforces can take a few seconds to show it.`
+          })
+        }
+        cfChallenges.delete(lower)
+      } else if (now - (cfSyncedAt.get(lower) ?? 0) < 30_000 && getUser(cfStore, handle)) {
+        // Trusted re-sync pressed twice in a row: answer from the store.
+        const user = getUser(cfStore, handle)
+        return json(res, 200, { profile: publicProfile(user, { solvedIds: Object.keys(user.solves ?? {}).filter(k => !k.startsWith('name:')) }), leaderboard: boardPayload('all').entries })
+      }
+      const profile = await fetchCodeforcesAccount(handle, cfApi())
+      const user = upsertUser(cfStore, profile)
+      cfSyncedAt.set(lower, Date.now())
+      const token = path === '/api/codeforces/verify' ? issueDeviceToken(cfStore, handle) : undefined
       await saveLeaderboard()
       return json(res, 200, {
-        profile,
-        leaderboard: cfLeaderboard
+        profile: publicProfile(user, { solvedIds: profile.solvedIds }),
+        token,
+        leaderboard: boardPayload('all').entries
       })
     } catch (err) {
       if (err?.code === 'NOT_FOUND') {
         return json(res, 404, { error: `Codeforces handle "${handle}" was not found.` })
       }
-      console.error('codeforces link failed:', handle, err)
+      console.error('codeforces account request failed:', path, handle, err?.message ?? err)
       return json(res, 502, { error: 'Could not reach Codeforces right now. Try again shortly.' })
     }
   }
