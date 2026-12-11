@@ -232,6 +232,9 @@ let lastRoute
 let cfDataset = null
 let cfLoading = false
 let cfLeaderboardData = null
+let cfLeaderboardMeta = null
+let cfChallenge = null
+let cfLeaderboardRerender = null
 const cfState = {
   tags: [],
   tagMode: 'all',
@@ -243,6 +246,7 @@ const cfState = {
   onlySolved: 'all',
   showAllTags: false,
   showLeaderboard: true,
+  lbPeriod: 'all',
   page: 1,
   pageSize: 50,
   spotlight: null
@@ -281,33 +285,76 @@ function saveLinkedAccount(profile) {
 
 async function fetchLeaderboard() {
   try {
-    const res = await fetch('/api/codeforces/leaderboard')
+    const res = await fetch('/api/codeforces/leaderboard?period=' + encodeURIComponent(cfState.lbPeriod))
     if (!res.ok) return cfLeaderboardData ?? []
     const data = await res.json()
     cfLeaderboardData = Array.isArray(data?.entries) ? data.entries : []
+    cfLeaderboardMeta = { ...data, fetchedAt: Date.now() }
     return cfLeaderboardData
   } catch {
     return cfLeaderboardData ?? []
   }
 }
 
-async function linkCodeforcesHandle(handle) {
-  const res = await fetch('/api/codeforces/link', {
+// The board updates itself: the server re-syncs every linked account on a timer and
+// open Training pages poll for the new standings.
+setInterval(() => {
+  if (!cfLeaderboardRerender || !isTrainingRoute() || document.visibilityState !== 'visible') return
+  fetchLeaderboard().then(() => cfLeaderboardRerender?.())
+}, 60_000)
+
+function timeAgo(iso) {
+  const at = iso ? Date.parse(iso) : NaN
+  if (!Number.isFinite(at)) return 'never'
+  const s = Math.max(0, Math.round((Date.now() - at) / 1000))
+  if (s < 60) return 'just now'
+  if (s < 3600) return Math.round(s / 60) + 'm ago'
+  if (s < 86400) return Math.round(s / 3600) + 'h ago'
+  return Math.round(s / 86400) + 'd ago'
+}
+
+async function postAccount(path, payload) {
+  const res = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ handle })
+    body: JSON.stringify(payload)
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data?.profile) {
-    throw new Error(data?.error || 'Could not link Codeforces account.')
-  }
+  if (!res.ok) throw new Error(data?.error || 'Could not reach the leaderboard.')
+  return { status: res.status, data }
+}
+
+function storeLinkedProfile(data, token) {
   const solved = getSolvedProblems()
   for (const id of data.profile.solvedIds ?? []) solved.add(id)
   saveSolvedProblems(solved)
   const { solvedIds: _omit, ...summaryProfile } = data.profile
-  saveLinkedAccount(summaryProfile)
-  if (Array.isArray(data.leaderboard)) cfLeaderboardData = data.leaderboard
-  return data
+  saveLinkedAccount({ ...summaryProfile, token })
+  cfChallenge = null
+}
+
+// Returns 'linked' when the account synced, or 'challenge' when ownership must be
+// proven first (new handle, or a known handle from a new device).
+async function linkCodeforcesHandle(handle) {
+  const current = getLinkedAccount()
+  const token = current && current.handle.toLowerCase() === handle.toLowerCase() ? current.token : undefined
+  const { status, data } = await postAccount('/api/codeforces/link', { handle, token })
+  if (status === 202 && data?.challenge) {
+    cfChallenge = data.challenge
+    return 'challenge'
+  }
+  if (!data?.profile) throw new Error('Could not link Codeforces account.')
+  storeLinkedProfile(data, token)
+  await fetchLeaderboard()
+  return 'linked'
+}
+
+async function verifyCodeforcesHandle() {
+  if (!cfChallenge) throw new Error('Start linking again.')
+  const { data } = await postAccount('/api/codeforces/verify', { handle: cfChallenge.handle, challengeId: cfChallenge.id })
+  if (!data?.profile || !data?.token) throw new Error('Verification did not complete.')
+  storeLinkedProfile(data, data.token)
+  await fetchLeaderboard()
 }
 
 async function loadCodeforcesData(forceRefresh = false) {
@@ -700,6 +747,44 @@ function renderTraining() {
     )
     accountCard.append(head)
 
+    if (cfChallenge && cfChallenge.expiresAt > Date.now()) {
+      const c = cfChallenge
+      const problemId = `${c.problem.contestId}${c.problem.index}`
+      const panel = node('div', '', 'cf-challenge')
+      panel.append(node('p', `Prove you own ${c.handle} so nobody else can claim it:`, 'cf-account-desc'))
+      const steps = node('ol', '', 'cf-challenge-steps')
+      const step1 = node('li')
+      const pLink = link(`Problem ${problemId} · ${c.problem.name} ↗`, `https://codeforces.com/problemset/problem/${c.problem.contestId}/${c.problem.index}`, 'cf-problem-link')
+      pLink.target = '_blank'
+      pLink.rel = 'noopener noreferrer'
+      step1.append(document.createTextNode('Open '), pLink, document.createTextNode(` while logged in as ${c.handle}.`))
+      const step2 = node('li')
+      step2.append(document.createTextNode('Submit any code that fails to compile, for example '), node('code', 'compile error'), document.createTextNode('.'))
+      const minutes = Math.max(1, Math.round((c.expiresAt - Date.now()) / 60000))
+      steps.append(step1, step2, node('li', `Press Verify within ${minutes} min.`))
+      const actions = node('div', '', 'cf-linked-actions')
+      const verifyBtn = node('button', 'Verify', 'primary cf-link-btn')
+      verifyBtn.type = 'button'
+      verifyBtn.onclick = async () => {
+        verifyBtn.disabled = true
+        verifyBtn.textContent = 'Checking…'
+        try {
+          await verifyCodeforcesHandle()
+          renderTraining()
+        } catch (err) {
+          renderAccountCard(err.message || 'Verification failed.')
+        }
+      }
+      const cancelBtn = node('button', 'Cancel', 'cf-mini-btn')
+      cancelBtn.type = 'button'
+      cancelBtn.onclick = () => { cfChallenge = null; renderAccountCard() }
+      actions.append(verifyBtn, cancelBtn)
+      panel.append(steps, actions)
+      accountCard.append(panel)
+      if (errorMsg) accountCard.append(node('p', errorMsg, 'cf-account-error'))
+      return
+    }
+
     if (currentLinked) {
       const profileRow = node('div', '', 'cf-linked-profile')
       const tier = ratingTier(currentLinked.rating)
@@ -718,24 +803,43 @@ function renderTraining() {
         resyncBtn.disabled = true
         resyncBtn.textContent = 'Syncing…'
         try {
-          await linkCodeforcesHandle(currentLinked.handle)
-          renderTraining()
+          const outcome = await linkCodeforcesHandle(currentLinked.handle)
+          if (outcome === 'challenge') renderAccountCard()
+          else renderTraining()
         } catch (err) {
           renderAccountCard(err.message || 'Sync failed.')
         }
       }
-      const unlinkBtn = node('button', 'Unlink', 'cf-mini-btn')
+      const unlinkBtn = node('button', 'Unlink device', 'cf-mini-btn')
       unlinkBtn.type = 'button'
+      unlinkBtn.title = 'Forget this handle in this browser. You stay on the leaderboard.'
       unlinkBtn.onclick = () => {
         saveLinkedAccount(null)
         renderAccountCard()
         renderLeaderboardCard()
       }
       btnRow.append(resyncBtn, unlinkBtn)
+      if (currentLinked.token) {
+        const leaveBtn = node('button', 'Leave board', 'cf-mini-btn')
+        leaveBtn.type = 'button'
+        leaveBtn.onclick = async () => {
+          if (!confirm(`Remove ${currentLinked.handle} from the leaderboard?`)) return
+          try {
+            await postAccount('/api/codeforces/leave', { handle: currentLinked.handle, token: currentLinked.token })
+            saveLinkedAccount(null)
+            await fetchLeaderboard()
+            renderAccountCard()
+            renderLeaderboardCard()
+          } catch (err) {
+            renderAccountCard(err.message || 'Could not leave the leaderboard.')
+          }
+        }
+        btnRow.append(leaveBtn)
+      }
       profileRow.append(handleWrap, btnRow)
       accountCard.append(profileRow)
     } else {
-      const desc = node('p', 'Link your Codeforces handle to import all your accepted (OK) problems and join the ComProgSolved Leaderboard.', 'cf-account-desc')
+      const desc = node('p', 'Link your Codeforces handle to import your accepted problems and join the live leaderboard. You verify ownership once with a quick compile-error submission.', 'cf-account-desc')
       const form = node('form', '', 'cf-link-form')
       const input = node('input', '', 'cf-input')
       input.id = 'cf-handle-input'
@@ -761,8 +865,9 @@ function renderTraining() {
         submitBtn.disabled = true
         submitBtn.textContent = 'Linking…'
         try {
-          await linkCodeforcesHandle(handle)
-          renderTraining()
+          const outcome = await linkCodeforcesHandle(handle)
+          if (outcome === 'challenge') renderAccountCard()
+          else renderTraining()
         } catch (err) {
           renderAccountCard(err.message || 'Could not link handle.', handle)
         } finally {
@@ -786,7 +891,8 @@ function renderTraining() {
     const currentLinked = getLinkedAccount()
 
     const head = node('div', '', 'cf-section-head')
-    const titleSpan = node('span', `🏆 LEADERBOARD // SORTED BY PROBLEMS SOLVED (${entries.length})`, 'cf-control-label')
+    const periodLabel = { all: 'ALL-TIME', month: 'THIS MONTH', week: 'THIS WEEK' }[cfState.lbPeriod]
+    const titleSpan = node('span', `🏆 LEADERBOARD // ${periodLabel} (${entries.length})`, 'cf-control-label')
     const headActions = node('div', '', 'cf-tag-cloud-actions')
     const refreshLbBtn = node('button', 'Refresh ↻', 'cf-mini-btn')
     refreshLbBtn.type = 'button'
@@ -808,17 +914,45 @@ function renderTraining() {
 
     if (!cfState.showLeaderboard) return
 
+    const bar = node('div', '', 'cf-lb-toolbar')
+    const tabs = node('div', '', 'cf-lb-tabs')
+    tabs.setAttribute('role', 'group')
+    tabs.setAttribute('aria-label', 'Leaderboard period')
+    for (const [value, label] of [['week', 'This week'], ['month', 'This month'], ['all', 'All-time']]) {
+      const tab = node('button', label, 'cf-lb-tab' + (cfState.lbPeriod === value ? ' is-active' : ''))
+      tab.type = 'button'
+      tab.setAttribute('aria-pressed', String(cfState.lbPeriod === value))
+      tab.onclick = async () => {
+        if (cfState.lbPeriod === value) return
+        cfState.lbPeriod = value
+        await fetchLeaderboard()
+        renderLeaderboardCard()
+      }
+      tabs.append(tab)
+    }
+    const meta = cfLeaderboardMeta
+    const live = node('span', meta?.refreshing
+      ? '● LIVE · syncing Codeforces now…'
+      : `● LIVE · synced ${timeAgo(meta?.lastRefreshAt)}`, 'cf-lb-live')
+    live.title = 'Every linked account re-syncs from Codeforces automatically.'
+    bar.append(tabs, live)
+    leaderboardCard.append(bar)
+
     if (!entries.length) {
-      leaderboardCard.append(node('p', 'No Codeforces accounts linked yet. Link your handle above to claim #1 on the leaderboard!', 'cf-leaderboard-empty'))
+      leaderboardCard.append(node('p', (cfLeaderboardMeta?.totalUsers ?? 0) > 0
+        ? 'Nobody has solved anything in this period yet. First AC takes #1!'
+        : 'No Codeforces accounts linked yet. Link your handle above to claim #1 on the leaderboard!', 'cf-leaderboard-empty'))
       return
     }
 
-    const topSolved = Math.max(1, ...entries.map(e => Number(e.solvedCount) || 0))
+    const scoreOf = e => cfState.lbPeriod === 'all' ? (Number(e.solvedCount) || 0) : (Number(e.periodSolved) || 0)
+    const topSolved = Math.max(1, ...entries.map(scoreOf))
     const lbWrap = node('div', '', 'cf-leaderboard-table-wrap')
     const lbTable = node('table', '', 'cf-table cf-leaderboard-table')
     const thead = node('thead')
     const htr = node('tr')
-    for (const col of ['Rank', 'Coder Handle', 'Rating & Tier', 'Max Rating', 'Problems Solved']) {
+    const solvedCol = cfState.lbPeriod === 'all' ? 'Problems Solved' : `Solved ${cfState.lbPeriod === 'week' ? 'This Week' : 'This Month'}`
+    for (const col of ['Rank', 'Coder Handle', 'Rating & Tier', 'Max Rating', solvedCol]) {
       const th = node('th', col)
       th.scope = 'col'
       htr.append(th)
@@ -848,10 +982,11 @@ function renderTraining() {
 
       const tdSolved = node('td', '', 'cf-lb-solved-cell')
       const solvedRow = node('div', '', 'cf-lb-solved-row')
-      const solvedNum = node('strong', `${(entry.solvedCount ?? 0).toLocaleString()} solved`, 'cf-lb-solved-num')
+      const solvedNum = node('strong', `${scoreOf(entry).toLocaleString()} solved`, 'cf-lb-solved-num')
+      solvedNum.title = `${(entry.solvedCount ?? 0).toLocaleString()} all-time · last AC ${timeAgo(entry.lastSolvedAt)}`
       const barTrack = node('div', '', 'cf-lb-bar-track')
       const barFill = node('div', '', 'cf-lb-bar-fill')
-      const pct = Math.max(4, Math.round(((Number(entry.solvedCount) || 0) / topSolved) * 100))
+      const pct = Math.max(4, Math.round((scoreOf(entry) / topSolved) * 100))
       barFill.style.width = `${pct}%`
       barTrack.append(barFill)
       solvedRow.append(solvedNum, barTrack)
@@ -867,6 +1002,7 @@ function renderTraining() {
 
   renderAccountCard()
   renderLeaderboardCard()
+  cfLeaderboardRerender = renderLeaderboardCard
   accountAndBoard.append(accountCard, leaderboardCard)
   if (cfLeaderboardData === null) {
     fetchLeaderboard().then(() => {

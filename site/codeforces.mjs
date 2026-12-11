@@ -265,12 +265,9 @@ export async function fetchCodeforcesAccount(handle, {
     'user-agent': 'ComProg-Training-Scraper/1.0 (+https://comprog.upsolve.study)',
     accept: 'application/json'
   }
-  const signal = AbortSignal.timeout(15_000)
-  const [infoRes, statusRes] = await Promise.all([
-    fetchImpl(infoUrl, { headers, signal }),
-    fetchImpl(statusUrl, { headers, signal })
-  ])
-
+  // Sequential on purpose: Codeforces throttles bursts from one client, and the
+  // leaderboard refresher calls this for every linked user.
+  const infoRes = await fetchImpl(infoUrl, { headers, signal: AbortSignal.timeout(15_000) })
   const infoPayload = await infoRes.json().catch(() => null)
   // An unknown handle is definitive: the API answers FAILED with a comment. Anything
   // else is an upstream/transport problem and must not be reported as "not found".
@@ -282,6 +279,7 @@ export async function fetchCodeforcesAccount(handle, {
   if (!infoRes.ok || infoPayload?.status !== 'OK' || !infoPayload?.result?.[0]) {
     throw new Error(infoPayload?.comment || `Could not load Codeforces user "${cleanHandle}".`)
   }
+  const statusRes = await fetchImpl(statusUrl, { headers, signal: AbortSignal.timeout(30_000) })
   const statusPayload = await statusRes.json().catch(() => null)
   if (!statusRes.ok || statusPayload?.status !== 'OK' || !Array.isArray(statusPayload?.result)) {
     throw new Error(statusPayload?.comment || `Could not load submissions for "${cleanHandle}".`)
@@ -290,16 +288,22 @@ export async function fetchCodeforcesAccount(handle, {
   const user = infoPayload.result[0]
   const solvedKeys = new Set()
   const solvedIds = new Set()
+  // First accepted time per solved problem, in epoch seconds, so the board can rank
+  // by solves inside a week or month and not only all-time.
+  const solves = {}
   for (const sub of statusPayload.result) {
     if (sub?.verdict !== 'OK' || !sub?.problem) continue
     const p = sub.problem
+    let key
     if (p.contestId && p.index) {
-      const id = `${p.contestId}${p.index}`
-      solvedIds.add(id)
-      solvedKeys.add(id)
+      key = `${p.contestId}${p.index}`
+      solvedIds.add(key)
     } else if (p.name) {
-      solvedKeys.add(`name:${p.name}`)
-    }
+      key = `name:${p.name}`
+    } else continue
+    solvedKeys.add(key)
+    const at = Number(sub.creationTimeSeconds) || 0
+    if (!(key in solves) || (at && at < solves[key])) solves[key] = at
   }
 
   return {
@@ -311,6 +315,7 @@ export async function fetchCodeforcesAccount(handle, {
     avatar: user.titlePhoto || user.avatar || '',
     solvedCount: solvedKeys.size,
     solvedIds: Array.from(solvedIds),
+    solves,
     updatedAt: new Date().toISOString()
   }
 }

@@ -2626,3 +2626,63 @@ textarea {
   justify-content: flex-end;
 }
 
+
+/* Live leaderboard: period tabs, live indicator, ownership challenge */
+.cf-lb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cf-lb-tabs {
+  display: inline-flex;
+  border: 1px solid var(--surface-panel-line);
+}
+
+.cf-lb-tab {
+  min-height: 30px;
+  padding: 0.25rem 0.75rem;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--surface-panel-bg);
+  color: var(--surface-panel-muted);
+  border: 0;
+  border-right: 1px solid var(--surface-panel-line);
+}
+
+.cf-lb-tab:last-child {
+  border-right: 0;
+}
+
+.cf-lb-tab.is-active {
+  background: var(--surface-panel-ink);
+  color: var(--surface-panel-bg);
+}
+
+.cf-lb-live {
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--brand-green);
+}
+
+.cf-challenge {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--brand-green);
+  background: var(--brand-green-soft);
+}
+
+.cf-challenge-steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.3rem;
+  color: var(--surface-panel-ink);
+  font-size: 0.85rem;
+}

@@ -198,7 +198,7 @@ test('fetchCodeforcesAccount leaves upstream failures without NOT_FOUND and pass
     assert.notEqual(err.code, 'NOT_FOUND')
     return true
   })
-  assert.equal(signals.length, 2)
+  assert.equal(signals.length, 1, "requests are sequential, so a dead network stops at user.info")
   assert.ok(signals.every(signal => signal instanceof AbortSignal))
 
   const serverError = async () => ({
