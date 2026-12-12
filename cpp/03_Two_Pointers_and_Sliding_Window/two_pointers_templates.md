@@ -7,14 +7,11 @@
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long target;
     cin >> n >> target;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     sort(a.begin(), a.end());
     int lo = 0, hi = n - 1;
     bool found = false;
@@ -38,17 +35,14 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long limit;
     cin >> n >> limit;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     long long run = 0;
     int best = 0, slow = 0;
-    for (int fast = 0; fast < n; ++fast) {
+    for (int fast = 0; fast < n; fast++) {
         run += a[fast];
         while (run > limit) run -= a[slow++];
         best = max(best, fast - slow + 1);
@@ -68,21 +62,18 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<long long> a(n), b(m), merged;
-    for (auto &x : a) cin >> x;
-    for (auto &x : b) cin >> x;
+    for (auto& x : a) cin >> x;
+    for (auto& x : b) cin >> x;
     merged.reserve(n + m);
     size_t i = 0, j = 0;
     while (i < a.size() && j < b.size())
         merged.push_back(a[i] <= b[j] ? a[i++] : b[j++]);
     merged.insert(merged.end(), a.begin() + i, a.end());
     merged.insert(merged.end(), b.begin() + j, b.end());
-    for (size_t k = 0; k < merged.size(); ++k) cout << merged[k] << " \n"[k + 1 == merged.size()];
+    for (size_t k = 0; k < merged.size(); k++) cout << merged[k] << " \n"[k + 1 == merged.size()];
 }
 ```
 
@@ -100,6 +91,6 @@ The leftover tail is copied wholesale — that is what keeps the merge linear.
 
 ## 5. Large Input Safety
 
-- Buffer output with `string` + `reserve`, not per-element `cout` under sync (see `fast_io_and_templates.md`).
+- Buffer output with `string` + `reserve`, not per-element `cout` (see `fast_io_and_templates.md`).
 - `int` indices are enough up to $2 \times 10^9$; use `long long` when the window length itself is a `long long`.
 - `a[slow++]` must never follow a check that can fail for the last element; append a sentinel or bound the loop.

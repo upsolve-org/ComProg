@@ -7,15 +7,12 @@
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, k;
     cin >> n >> k;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     long long run = accumulate(a.begin(), a.begin() + k, 0LL), best = run;
-    for (int i = k; i < n; ++i) {
+    for (int i = k; i < n; i++) {
         run += a[i] - a[i - k];
         best = max(best, run);
     }
@@ -34,17 +31,14 @@ The entering element `a[i]` and the leaving element `a[i - k]` cancel in one ste
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long limit;
     cin >> n >> limit;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     long long run = 0;
     int best = 0, slow = 0;
-    for (int fast = 0; fast < n; ++fast) {
+    for (int fast = 0; fast < n; fast++) {
         run += a[fast];
         while (run > limit) run -= a[slow++];
         best = max(best, fast - slow + 1);
@@ -64,16 +58,13 @@ Count windows ending at `fast` that satisfy it:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, k;
     cin >> n >> k;
     vector<int> a(n), freq(n + 1, 0);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     int distinct = 0;
     long long answer = 0;
-    for (int fast = 0, slow = 0; fast < n; ++fast) {
+    for (int fast = 0, slow = 0; fast < n; fast++) {
         if (freq[a[fast]]++ == 0) ++distinct;
         while (distinct > k)
             if (--freq[a[slow++]] == 0) --distinct;
@@ -96,15 +87,12 @@ Maximum of every window of length $k$ in $O(n)$: keep indices in decreasing valu
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, k;
     cin >> n >> k;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     deque<int> window;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < n; i++) {
         while (!window.empty() && a[window.back()] <= a[i]) window.pop_back();
         window.push_back(i);
         if (window.front() <= i - k) window.pop_front();

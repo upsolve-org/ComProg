@@ -32,9 +32,6 @@ struct DSU {
 };
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     DSU dsu(n);
@@ -86,9 +83,6 @@ struct RollbackDSU {
 };
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     RollbackDSU dsu(3);
     dsu.unite(0, 1);
     dsu.unite(1, 2);
@@ -108,9 +102,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<int> next(n + 1);

@@ -28,13 +28,10 @@ long long power(long long base, long long exponent) {
 }
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, k;
     cin >> n >> k;
     vector<long long> factorial(n + 1, 1);
-    for (int i = 1; i <= n; ++i) factorial[i] = factorial[i - 1] * i % MOD;
+    for (int i = 1; i <= n; i++) factorial[i] = factorial[i - 1] * i % MOD;
     auto choose = [&](int a, int b) {
         if (b < 0 || b > a) return 0LL;
         return factorial[a] * power(factorial[b], MOD - 2) % MOD * power(factorial[a - b], MOD - 2) % MOD;

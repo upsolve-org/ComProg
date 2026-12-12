@@ -11,13 +11,10 @@ A monotonic stack keeps a subsequence of indices in increasing value order, so e
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n), answer(n, -1);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     vector<int> stack;
     stack.reserve(n);
     for (int i = n; i-- > 0;) {
@@ -43,16 +40,13 @@ The stack holds a non-decreasing run of heights; a shorter bar ends every run ta
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> h(n + 1, 0);                          // sentinel ends the last run
-    for (int i = 0; i < n; ++i) cin >> h[i];
+    for (int i = 0; i < n; i++) cin >> h[i];
     vector<int> stack;
     long long best = 0;
-    for (int i = 0; i <= n; ++i) {
+    for (int i = 0; i <= n; i++) {
         while (!stack.empty() && h[stack.back()] >= h[i]) {
             long long top = h[stack.back()];
             stack.pop_back();
@@ -76,15 +70,12 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, k;
     cin >> n >> k;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     deque<int> window;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < n; i++) {
         while (!window.empty() && a[window.back()] <= a[i]) window.pop_back();
         window.push_back(i);
         if (window.front() <= i - k) window.pop_front();

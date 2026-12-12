@@ -11,13 +11,10 @@ Every binary search below carries an invariant. State it, keep it, and the loop 
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     sort(a.begin(), a.end());
     while (q--) {
         long long x;
@@ -42,13 +39,10 @@ Invariant: `[begin, lo)` satisfy `P`, `[hi, end)` do not.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     long long limit;
     cin >> limit;
     int count = partition_point(a.begin(), a.end(),
@@ -68,9 +62,6 @@ Note `x * x` must stay inside `long long`; guard the input bound or use `__int12
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     long long n;
     cin >> n;
     // Largest b with b * b <= n. lo is known false, hi known true.

@@ -12,7 +12,7 @@ using namespace std;
 
 vector<int> prefixed(const string &s) {
     vector<int> pi(s.size(), 0);
-    for (int i = 1, k = 0; i < (int)s.size(); ++i) {
+    for (int i = 1, k = 0; i < (int)s.size(); i++) {
         while (k && s[i] != s[k]) k = pi[k - 1];
         if (s[i] == s[k]) ++k;
         pi[i] = k;
@@ -21,9 +21,6 @@ vector<int> prefixed(const string &s) {
 }
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string s;
     cin >> s;
     for (int value : prefixed(s)) cout << value << ' ';
@@ -40,19 +37,16 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string pattern, text;
     cin >> pattern >> text;
     int m = (int)pattern.size();
     vector<int> pi(m, 0);
-    for (int i = 1, k = 0; i < m; ++i) {
+    for (int i = 1, k = 0; i < m; i++) {
         while (k && pattern[i] != pattern[k]) k = pi[k - 1];
         if (pattern[i] == pattern[k]) ++k;
         pi[i] = k;
     }
-    for (int i = 0, k = 0; i < (int)text.size(); ++i) {
+    for (int i = 0, k = 0; i < (int)text.size(); i++) {
         while (k && text[i] != pattern[k]) k = pi[k - 1];
         if (text[i] == pattern[k]) ++k;
         if (k == m) { cout << i - m + 2 << '\n'; k = pi[k - 1]; }
@@ -82,8 +76,8 @@ Every prefix of length `x` that `pi` can reach appears `1 + sum` of the `pi` cha
 
 ```cpp
 vector<long long> count(n + 1, 0);
-for (int i = 0; i < n; ++i) ++count[pi[i]];
-for (int i = n - 1; i >= 1; --i) count[pi[i - 1]] += count[i];
+for (int i = 0; i < n; i++) ++count[pi[i]];
+for (int i = n - 1; i >= 1; i--) count[pi[i - 1]] += count[i];
 // count[length] is the number of occurrences of the prefix of that length
 ```
 

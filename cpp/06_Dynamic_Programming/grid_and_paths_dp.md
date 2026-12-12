@@ -11,17 +11,14 @@ Grid DP counts or optimises paths where every move goes forward (right/down). Th
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int h, w;
     cin >> h >> w;
     constexpr int MOD = 1'000'000'007;
     vector<vector<int>> ways(h, vector<int>(w, 0));
-    for (int r = 0; r < h; ++r) {
+    for (int r = 0; r < h; r++) {
         string line;
         cin >> line;
-        for (int c = 0; c < w; ++c) {
+        for (int c = 0; c < w; c++) {
             if (line[c] == '#') continue;                    // wall: ways stays 0
             if (r == 0 && c == 0) { ways[r][c] = 1; continue; }
             long long sum = 0;
@@ -47,19 +44,16 @@ Only the previous row is needed, so one row of width `w` suffices:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int h, w;
     cin >> h >> w;
     constexpr int MOD = 1'000'000'007;
     vector<long long> row(w, 0);
     vector<string> grid(h);
-    for (auto &line : grid) cin >> line;
+    for (auto& line : grid) cin >> line;
 
     row[0] = 1;
-    for (int r = 0; r < h; ++r) {
-        for (int c = 0; c < w; ++c) {
+    for (int r = 0; r < h; r++) {
+        for (int c = 0; c < w; c++) {
             if (grid[r][c] == '#' || (r == 0 && c == 0)) { if (!(r == 0 && c == 0 && grid[r][c] != '#')) row[c] = 0; continue; }
             if (c > 0) row[c] = (row[c] + row[c - 1]) % MOD;   // row[c] still holds the row above
         }
@@ -79,15 +73,12 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int h, w;
     cin >> h >> w;
     vector<vector<long long>> cost(h, vector<long long>(w));
-    for (auto &row : cost) for (auto &x : row) cin >> x;
-    for (int r = 0; r < h; ++r)
-        for (int c = 0; c < w; ++c) {
+    for (auto& row : cost) for (auto& x : row) cin >> x;
+    for (int r = 0; r < h; r++)
+        for (int c = 0; c < w; c++) {
             if (r == 0 && c == 0) continue;
             long long from = LLONG_MAX;
             if (r > 0) from = min(from, cost[r - 1][c]);

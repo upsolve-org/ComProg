@@ -11,13 +11,10 @@ Tree DP folds the answer over children during a post-order. Every node's state i
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<vector<int>> children(n);
-    for (int v = 1; v < n; ++v) { int p; cin >> p; children[p - 1].push_back(v); }
+    for (int v = 1; v < n; v++) { int p; cin >> p; children[p - 1].push_back(v); }
     vector<int> order, size(n, 1);
     size_t head = 0;
     order.push_back(0);
@@ -27,7 +24,7 @@ int main() {
     }
     for (size_t i = order.size(); i-- > 1;) {                // reverse BFS: children before parents
         int u = order[i];
-        for (int p = 0; p < n; ++p) {
+        for (int p = 0; p < n; p++) {
             if (find(children[p].begin(), children[p].end(), u) != children[p].end()) {
                 size[p] += size[u];
                 break;
@@ -50,18 +47,15 @@ The quadratic `find` here is fine for small inputs; the parent array makes it $O
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<int> parent(n, -1), order{0};
-    for (int v = 1; v < n; ++v) { cin >> parent[v]; --parent[v]; order.push_back(v); }
+    for (int v = 1; v < n; v++) { cin >> parent[v]; --parent[v]; order.push_back(v); }
     vector<int> size(n, 1), depth(n, 0);
-    for (int v = 1; v < n; ++v) depth[v] = depth[parent[v]] + 1;   // parents precede children in input
-    for (int i = n - 1; i > 0; --i) size[parent[order[i]]] += size[order[i]];
+    for (int v = 1; v < n; v++) depth[v] = depth[parent[v]] + 1;   // parents precede children in input
+    for (int i = n - 1; i > 0; i--) size[parent[order[i]]] += size[order[i]];
     int best = 0;
-    for (int v = 0; v < n; ++v) best = max(best, size[v] + depth[v]);
+    for (int v = 0; v < n; v++) best = max(best, size[v] + depth[v]);
     cout << best << '\n';
 }
 ```
@@ -79,15 +73,12 @@ The classic "maximum independent set on a tree": keep `take[u]` and `skip[u]`.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> weight(n);
-    for (auto &x : weight) cin >> x;
+    for (auto& x : weight) cin >> x;
     vector<vector<int>> children(n);
-    for (int v = 1; v < n; ++v) { int p; cin >> p; children[p - 1].push_back(v); }
+    for (int v = 1; v < n; v++) { int p; cin >> p; children[p - 1].push_back(v); }
 
     vector<array<long long, 2>> dp(n);
     function<void(int)> dfs = [&](int u) {

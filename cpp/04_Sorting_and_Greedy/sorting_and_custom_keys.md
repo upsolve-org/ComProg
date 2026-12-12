@@ -20,18 +20,15 @@ struct Player {
 };
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<Player> players(n);
-    for (auto &p : players) cin >> p.rating >> p.name;
+    for (auto& p : players) cin >> p.rating >> p.name;
     sort(players.begin(), players.end(), [](const Player &a, const Player &b) {
         if (a.rating != b.rating) return a.rating > b.rating;   // strict: >
         return a.name < b.name;
     });
-    for (const auto &p : players) cout << p.rating << ' ' << p.name << '\n';
+    for (const auto& p : players) cout << p.rating << ' ' << p.name << '\n';
 }
 ```
 
@@ -46,13 +43,10 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     auto byAbs = [](long long x, long long y) {                 // stateless, no capture
         return make_pair(llabs(x), x) < make_pair(llabs(y), y);
     };
@@ -75,14 +69,11 @@ With `std::stable_sort`, apply keys from least significant to most significant. 
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<int> group(n), score(n);
-    for (auto &x : group) cin >> x;
-    for (auto &x : score) cin >> x;
+    for (auto& x : group) cin >> x;
+    for (auto& x : score) cin >> x;
     vector<size_t> order(n);
     iota(order.begin(), order.end(), 0);
     stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return score[a] > score[b]; });
@@ -100,13 +91,10 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, k;
     cin >> n >> k;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     nth_element(a.begin(), a.begin() + k, a.end());   // a[k] is now the (k+1)-th smallest
     cout << a[k] << '\n';
 }
@@ -123,13 +111,10 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     vector<long long> values = a;
     sort(values.begin(), values.end());
     values.erase(unique(values.begin(), values.end()), values.end());

@@ -11,13 +11,10 @@ An MST connects all vertices with $n - 1$ edges of minimum total weight. Kruskal
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<tuple<long long, int, int>> edges(m);
-    for (auto &[w, u, v] : edges) { cin >> u >> v >> w; --u, --v; }
+    for (auto& [w, u, v] : edges) { cin >> u >> v >> w; --u, --v; }
     sort(edges.begin(), edges.end());                        // by weight first
 
     vector<int> parent(n), size(n, 1);
@@ -52,13 +49,10 @@ Three-way comparison on the tuple sorts by weight, then by endpoints — determi
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<pair<long long, int>>> adj(n);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         long long w;
         cin >> u >> v >> w;

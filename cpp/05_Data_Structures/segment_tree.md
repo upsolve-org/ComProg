@@ -11,15 +11,12 @@ A segment tree is an array of aggregates over a tree-shaped range decomposition.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     size_t base = 1;
     while (base < (size_t)n) base <<= 1;                     // power of two
     vector<long long> tree(2 * base, LLONG_MAX);
-    for (int i = 0; i < n; ++i) cin >> tree[base + i];
+    for (int i = 0; i < n; i++) cin >> tree[base + i];
     for (size_t i = base; i-- > 1;) tree[i] = min(tree[2 * i], tree[2 * i + 1]);
     auto query = [&](size_t l, size_t r) {                   // [l, r)
         long long best = LLONG_MAX;
@@ -48,15 +45,12 @@ The `l & 1` / `r & 1` tests climb only the nodes that actually cover the query.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> a(n), tree(4 * n, 0);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
 
-    auto build = [&](auto &&self, int node, int lo, int hi) -> void {
+    auto build = [&](auto&& self, int node, int lo, int hi) -> void {
         if (lo + 1 == hi) { tree[node] = a[lo]; return; }
         int mid = (lo + hi) / 2;
         self(self, 2 * node, lo, mid);
@@ -65,7 +59,7 @@ int main() {
     };
     build(build, 1, 0, n);
 
-    auto query = [&](auto &&self, int node, int lo, int hi, int l, int r) -> long long {
+    auto query = [&](auto&& self, int node, int lo, int hi, int l, int r) -> long long {
         if (r <= lo || hi <= l) return LLONG_MIN;
         if (l <= lo && hi <= r) return tree[node];
         int mid = (lo + hi) / 2;
@@ -80,7 +74,7 @@ int main() {
 }
 ```
 
-A recursive lambda needs `auto &&self` as its first parameter to call itself; `4 * n` nodes cover any `n` down to 1.
+A recursive lambda needs `auto&& self` as its first parameter to call itself; `4 * n` nodes cover any `n` down to 1.
 
 ---
 

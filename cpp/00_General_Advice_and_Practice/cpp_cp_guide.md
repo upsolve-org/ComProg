@@ -6,16 +6,13 @@ C++20 is the fastest language you can reasonably submit. It is also the one with
 
 ## 1. The Skeleton
 
-Every submission starts from the same three lines, so muscle memory carries them.
+Start every submission from the same short skeleton, so you never have to think about it.
 
 ```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     // ... solve ...
@@ -23,8 +20,7 @@ int main() {
 }
 ```
 
-- `ios::sync_with_stdio(false)` detaches the C++ streams from C stdio.
-- `cin.tie(nullptr)` stops `cin` from flushing `cout` before every read.
+- Plain `cin` and `cout` are fast enough for every drill in this course. The Fast I/O lesson covers the rare problem where they are not.
 - `'\n'` never forces a flush; `endl` does.
 
 ---
@@ -38,9 +34,6 @@ The optimiser assumes UB never happens. When it does, results are arbitrary and 
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int x;
     cin >> x;                       // x = 2000000000
     cout << x * 2 << '\n';          // UB: 4e9 does not fit in int
@@ -65,13 +58,10 @@ The three recurring sources: signed overflow, out-of-bounds indexing, and readin
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     long long sum = 0, sumSq = 0;
-    for (int i = 0, x; i < n; ++i) {
+    for (int i = 0, x; i < n; i++) {
         cin >> x;
         sum += x;
         sumSq += 1LL * x * x;       // 1LL lifts the multiplication to 64 bits
@@ -104,13 +94,10 @@ struct SplitMix64 {
 };
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     unordered_map<long long, int, SplitMix64> count;
     int n;
     cin >> n;
-    for (int i = 0, x; i < n; ++i) { cin >> x; ++count[x]; }
+    for (int i = 0, x; i < n; i++) { cin >> x; ++count[x]; }
     cout << count.size() << '\n';
 }
 ```
@@ -129,13 +116,10 @@ The default 8 MB stack holds roughly $10^5$ to $2 \times 10^5$ small frames. Dee
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < n - 1; ++i) {
+    for (int i = 0; i < n - 1; i++) {
         int u, v;
         cin >> u >> v;
         --u, --v;
@@ -146,7 +130,7 @@ int main() {
     order.reserve(n);
     parent[0] = -1;
     order.push_back(0);
-    for (size_t i = 0; i < order.size(); ++i) {      // BFS-style explicit growth
+    for (size_t i = 0; i < order.size(); i++) {      // BFS-style explicit growth
         int u = order[i];
         for (int v : adj[u])
             if (parent[v] == -2) { parent[v] = u; order.push_back(v); }
@@ -168,9 +152,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     vector<int> v = {1, 2, 3, 4, 5, 6};
     for (size_t i = 0; i < v.size();) {              // erase-in-place pattern
         if (v[i] % 2 == 0) v.erase(v.begin() + i);   // no iterator kept across erase
@@ -192,9 +173,6 @@ On an ordered container the member functions are the $O(\log n)$ ones. `std::low
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     set<int> s = {10, 20, 30};
     auto it = s.lower_bound(15);      // O(log n), first element >= 15
     if (it != s.end()) cout << *it << '\n';
@@ -212,9 +190,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     unsigned long long mask;
     cin >> mask;
     bitset<64> bits(mask);
@@ -234,9 +209,6 @@ When the answer is real, print with fixed precision and compare within an epsilo
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     double a, b;
     cin >> a >> b;
     cout << fixed << setprecision(10) << a / b << '\n';

@@ -20,13 +20,10 @@ Binary search finds the boundary where a predicate flips true. Modern C++ has th
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     int lo, hi;
     cin >> lo >> hi;
     // Elements are already sorted. Count values in [lo, hi] with two partition points.
@@ -49,13 +46,10 @@ When the answer is an integer in a known range and the check is monotone, search
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     long long cap, n;
     cin >> cap >> n;
     vector<long long> load(n);
-    for (auto &x : load) cin >> x;
+    for (auto& x : load) cin >> x;
 
     auto feasible = [&](long long limit) {
         long long used = 0, machines = 1;
@@ -91,13 +85,10 @@ Fixed iteration counts beat `while (hi - lo > 1e-9)` because they cannot loop fo
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     double c;
     cin >> c;
     double lo = 0, hi = max(1.0, c);
-    for (int step = 0; step < 100; ++step) {
+    for (int step = 0; step < 100; step++) {
         double mid = (lo + hi) / 2;
         (mid * mid >= c ? hi : lo) = mid;
     }
@@ -116,13 +107,10 @@ Ternary search needs a strict unimodal shape on the interval. If that is only tr
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     auto f = [&](long long i) { return -(long long)(i - 3) * (i - 3) + 5 * i; };
 
     int lo = 0, hi = n - 1;
@@ -132,7 +120,7 @@ int main() {
         if (f(m1) < f(m2)) lo = m1 + 1; else hi = m2 - 1;
     }
     long long best = LLONG_MIN;
-    for (int i = lo; i <= hi; ++i) best = max(best, f(min<long long>(i, n - 1)));
+    for (int i = lo; i <= hi; i++) best = max(best, f(min<long long>(i, n - 1)));
     cout << best << '\n';
 }
 ```

@@ -7,9 +7,6 @@ const cppBase = `#include <bits/stdc++.h>
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     // Write your solution here.
     return 0;
 }
@@ -45,8 +42,6 @@ export const chapterAssessments = {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
     long long a, b;
     cin >> a >> b;
     // Print a + b
@@ -77,9 +72,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int t;
     cin >> t;
     while (t--) {
@@ -117,9 +109,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> a(n);
@@ -156,9 +145,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> diff(n + 2, 0);
@@ -196,9 +182,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
@@ -234,9 +217,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> a(n);
@@ -273,9 +253,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long k;
     cin >> n >> k;
@@ -308,9 +285,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
@@ -345,9 +319,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long target;
     cin >> n >> target;
@@ -381,9 +352,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, k;
     cin >> n >> k;
     vector<long long> a(n);
@@ -415,9 +383,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long T;
     cin >> n >> T;
@@ -453,9 +418,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
@@ -488,13 +450,10 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<pair<long long, long long>> events(n);
-    for (auto &[s, e] : events) cin >> s >> e;
+    for (auto& [s, e] : events) cin >> s >> e;
 }
 `
     }
@@ -526,9 +485,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
 
@@ -563,9 +519,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> a(n + 1);
@@ -610,9 +563,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
@@ -647,13 +597,10 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, W;
     cin >> n >> W;
     vector<pair<int, int>> items(n);
-    for (auto &[w, v] : items) cin >> w >> v;
+    for (auto& [w, v] : items) cin >> w >> v;
 }
 `
     },
@@ -682,9 +629,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     const long long MOD = 1000000007;
     int h, w;
     cin >> h >> w;
@@ -717,9 +661,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
@@ -755,9 +696,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n + 1);
@@ -795,9 +733,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n + 1);
@@ -836,9 +771,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<pair<int, long long>>> adj(n + 1);
@@ -880,9 +812,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<int> parents;
@@ -918,9 +847,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<int> parents;
@@ -965,9 +891,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long k;
     cin >> n >> k;
@@ -1000,9 +923,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
 }
@@ -1032,9 +952,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     const long long MOD = 1000000007;
     int t;
     cin >> t;
@@ -1074,9 +991,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string text, pattern;
     cin >> text >> pattern;
 }
@@ -1106,9 +1020,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string s;
     cin >> s;
 }
@@ -1143,9 +1054,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
 }
@@ -1176,9 +1084,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> piles(n);

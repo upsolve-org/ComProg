@@ -13,19 +13,16 @@ Minimum scalar multiplications to multiply a chain:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> dim(n + 1);
-    for (auto &x : dim) cin >> x;
+    for (auto& x : dim) cin >> x;
     vector<vector<long long>> best(n, vector<long long>(n, 0));
-    for (int length = 2; length <= n; ++length)
-        for (int l = 0; l + length <= n; ++l) {
+    for (int length = 2; length <= n; length++)
+        for (int l = 0; l + length <= n; l++) {
             int r = l + length - 1;
             best[l][r] = LLONG_MAX;
-            for (int k = l; k < r; ++k)
+            for (int k = l; k < r; k++)
                 best[l][r] = min(best[l][r],
                     best[l][k] + best[k + 1][r] + dim[l] * dim[k + 1] * dim[r + 1]);
         }
@@ -46,20 +43,17 @@ Remove a whole block when the ends match, otherwise splice:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<int> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     vector<vector<int>> best(n, vector<int>(n));
-    for (int i = 0; i < n; ++i) best[i][i] = 1;
-    for (int length = 2; length <= n; ++length)
-        for (int l = 0; l + length <= n; ++l) {
+    for (int i = 0; i < n; i++) best[i][i] = 1;
+    for (int length = 2; length <= n; length++)
+        for (int l = 0; l + length <= n; l++) {
             int r = l + length - 1;
             best[l][r] = a[l] == a[r] ? best[l + 1][r - 1] : 1 + best[l + 1][r];
-            for (int k = l; k < r; ++k) best[l][r] = min(best[l][r], best[l][k] + best[k + 1][r]);
+            for (int k = l; k < r; k++) best[l][r] = min(best[l][r], best[l][k] + best[k + 1][r]);
         }
     cout << best[0][n - 1] << '\n';
 }

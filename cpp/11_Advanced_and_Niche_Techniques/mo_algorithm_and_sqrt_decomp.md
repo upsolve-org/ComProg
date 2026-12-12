@@ -11,16 +11,13 @@ Mo's algorithm answers $q$ offline range queries by ordering them so both ends m
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     struct Query { int l, r, id; };
     vector<Query> queries(q);
-    for (int i = 0; i < q; ++i) { cin >> queries[i].l >> queries[i].r; --queries[i].l; queries[i].id = i; }
+    for (int i = 0; i < q; i++) { cin >> queries[i].l >> queries[i].r; --queries[i].l; queries[i].id = i; }
 
     int block = max(1, (int)(n / sqrt(q)));
     sort(queries.begin(), queries.end(), [block](const Query &x, const Query &y) {
@@ -35,7 +32,7 @@ int main() {
     int l = 0, r = -1;
     auto add = [&](int i) { if (freq[a[i]]++ == 0) ++distinct; };
     auto remove = [&](int i) { if (--freq[a[i]] == 0) --distinct; };
-    for (const auto &query : queries) {
+    for (const auto& query : queries) {
         while (l > query.l) add(--l);
         while (r < query.r) add(++r);
         while (l < query.l) remove(l++);
@@ -70,22 +67,19 @@ The non-offline cousin: store each block's sum, and a range sum touches whole bl
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     int block = max(1, (int)sqrt(n));
     vector<long long> a(n), blockSum((n + block - 1) / block, 0);
-    for (int i = 0; i < n; ++i) { cin >> a[i]; blockSum[i / block] += a[i]; }
+    for (int i = 0; i < n; i++) { cin >> a[i]; blockSum[i / block] += a[i]; }
     while (q--) {
         int l, r;
         cin >> l >> r;
         --l;
         long long sum = 0;
-        for (; l < r && l % block; ++l) sum += a[l];        // partial head
+        for (; l < r && l % block; l++) sum += a[l];        // partial head
         for (; r - l >= block; sum += blockSum[l / block], l += block);   // whole blocks
-        for (; l < r; ++l) sum += a[l];                     // partial tail
+        for (; l < r; l++) sum += a[l];                     // partial tail
         cout << sum << '\n';
     }
 }

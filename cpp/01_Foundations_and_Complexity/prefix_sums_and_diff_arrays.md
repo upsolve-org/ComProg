@@ -11,13 +11,10 @@ Both techniques trade one $\Theta(n)$ precomputation for a family of $\Theta(1)$
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> pre(n + 1, 0);
-    for (int i = 1, x; i <= n; ++i) { cin >> x; pre[i] = pre[i - 1] + x; }
+    for (int i = 1, x; i <= n; i++) { cin >> x; pre[i] = pre[i - 1] + x; }
     while (q--) {
         int l, r;
         cin >> l >> r;
@@ -39,13 +36,10 @@ Why 1-based: `pre[l - 1]` stays valid for $l = 1$ instead of needing a branch.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<long long> diff(n + 2, 0);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int l, r;
         long long v;
         cin >> l >> r >> v;
@@ -53,7 +47,7 @@ int main() {
         diff[r + 1] -= v;                       // r + 1 is why the vector is n + 2 long
     }
     long long run = 0;
-    for (int i = 1; i <= n; ++i) {
+    for (int i = 1; i <= n; i++) {
         run += diff[i];
         cout << run << " \n"[i == n];
     }
@@ -71,14 +65,11 @@ The same scan works for any associative operator.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> preMin(n + 1), preXor(n + 1);
     preMin[0] = LLONG_MAX;
-    for (int i = 1, x; i <= n; ++i) {
+    for (int i = 1, x; i <= n; i++) {
         cin >> x;
         preMin[i] = min(preMin[i - 1], (long long)x);
         preXor[i] = preXor[i - 1] ^ x;
@@ -102,14 +93,11 @@ Inclusion–exclusion on rectangles:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int h, w;
     cin >> h >> w;
     vector<vector<long long>> pre(h + 1, vector<long long>(w + 1, 0));
-    for (int r = 1; r <= h; ++r)
-        for (int c = 1; c <= w; ++c) {
+    for (int r = 1; r <= h; r++)
+        for (int c = 1; c <= w; c++) {
             long long x;
             cin >> x;
             pre[r][c] = x + pre[r - 1][c] + pre[r][c - 1] - pre[r - 1][c - 1];

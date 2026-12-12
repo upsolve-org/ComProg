@@ -17,13 +17,10 @@ template <class T>
 using ordered_set = tree<T, null_type, less<T>, rb_tree_tag, tree_order_statistics_node_update>;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     ordered_set<long long> values;
-    for (int i = 0; i < n; ++i) { long long x; cin >> x; values.insert(x); }
+    for (int i = 0; i < n; i++) { long long x; cin >> x; values.insert(x); }
     // Number of values strictly less than x:
     long long x;
     cin >> x;
@@ -54,14 +51,11 @@ template <class T>
 using ordered_set = tree<T, null_type, less<T>, rb_tree_tag, tree_order_statistics_node_update>;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, counter = 0;
     cin >> n;
     ordered_set<pair<long long, int>> values;              // (value, insertion id)
     long long answer = 0;
-    for (int i = 0, x; i < n; ++i) {
+    for (int i = 0, x; i < n; i++) {
         cin >> x;
         answer += (long long)i - values.order_of_key({x, INT_MIN});
         values.insert({x, ++counter});

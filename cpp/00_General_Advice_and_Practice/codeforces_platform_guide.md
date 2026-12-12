@@ -46,14 +46,11 @@ struct SplitMix64 {
 };
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     unordered_map<int, int, SplitMix64> seen;   // survives an anti-hash hack
     int n;
     cin >> n;
     long long answer = 0;
-    for (int i = 0, x; i < n; ++i) {
+    for (int i = 0, x; i < n; i++) {
         cin >> x;
         answer += seen[x];
         ++seen[x];

@@ -25,15 +25,12 @@ Competitive programming is a discipline of reading precisely, choosing an approa
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     long long n;
     cin >> n;
     // The statement says n <= 2 * 10^5, so an O(n log n) plan is already viable.
     // Nothing here assumes a faster bound than the paper one.
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     sort(a.begin(), a.end());
     cout << a.front() << ' ' << a.back() << '\n';
 }
@@ -76,10 +73,10 @@ long long solveFast(const vector<long long> &a) {  // candidate
 #ifdef LOCAL
 long long solveSlow(const vector<long long> &a) {
     long long best = LLONG_MIN;
-    for (size_t i = 0; i < a.size(); ++i)
-        for (size_t j = i; j < a.size(); ++j) {
+    for (size_t i = 0; i < a.size(); i++)
+        for (size_t j = i; j < a.size(); j++) {
             long long s = 0;
-            for (size_t k = i; k <= j; ++k) s += a[k];
+            for (size_t k = i; k <= j; k++) s += a[k];
             best = max(best, s);
         }
     return best;
@@ -87,10 +84,10 @@ long long solveSlow(const vector<long long> &a) {
 
 int main() {
     mt19937_64 rng(12345);
-    for (int round = 0; round < 2000; ++round) {
+    for (int round = 0; round < 2000; round++) {
         int n = 1 + rng() % 12;
         vector<long long> a(n);
-        for (auto &x : a) x = (long long)(rng() % 21) - 10;
+        for (auto& x : a) x = (long long)(rng() % 21) - 10;
         if (solveFast(a) != solveSlow(a)) { cout << "mismatch\n"; return 1; }
     }
     cout << "stress ok\n";
@@ -112,14 +109,11 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<int> a;
     a.reserve(n);                    // one allocation instead of log(n) growth steps
-    for (int i = 0; i < n; ++i) { int x; cin >> x; a.push_back(x); }
+    for (int i = 0; i < n; i++) { int x; cin >> x; a.push_back(x); }
     long long total = 0;             // 10^5 values of 10^9 overflow 32 bits
     for (int x : a) total += x;
     cout << total << '\n';
@@ -132,7 +126,7 @@ int main() {
 
 - Undefined behaviour that happens to work locally: out-of-bounds reads, signed overflow, uninitialised variables.
 - Floating comparison where an integer answer was asked for.
-- `endl` inside loops, `cin` without `tie(nullptr)`.
+- `endl` inside loops: it flushes on every line. Use `'\n'`.
 - Recursion deeper than a few hundred thousand frames.
 
 ---
@@ -154,13 +148,10 @@ Summing $10^5$ values of $10^9$ gives $10^{14}$, which does not fit in `int`. Th
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     long long total = 0;
-    for (int i = 0, x; i < n; ++i) { cin >> x; total += x; }  // accumulate in 64 bits
+    for (int i = 0, x; i < n; i++) { cin >> x; total += x; }  // accumulate in 64 bits
     cout << total << '\n';
 }
 ```

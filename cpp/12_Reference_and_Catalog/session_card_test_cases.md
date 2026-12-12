@@ -14,13 +14,16 @@ vector<Case> cases = {
 };
 
 int main() {
-    ios::sync_with_stdio(false);
-    int main() {
     int failures = 0;
-    for (const auto &test : cases) {
-        FILE *pipe = popen("./main", "w");   // POSIX; on Windows use _popen
-        fputs(test.input.c_str(), pipe);
-        pclose(pipe);
+    for (auto& test : cases) {
+        ofstream("in.txt") << test.input;
+        system("./main < in.txt > out.txt");     // on Windows: main < in.txt > out.txt
+        string actual;
+        getline(ifstream("out.txt"), actual);
+        if (actual != test.expected) {
+            cout << "Failed on:\n" << test.input << "Got " << actual << '\n';
+            failures++;
+        }
     }
     return failures;
 }

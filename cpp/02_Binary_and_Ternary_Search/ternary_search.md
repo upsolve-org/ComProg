@@ -17,13 +17,10 @@ A sequence is unimodal if it strictly increases up to one peak and strictly decr
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
 
     int lo = 0, hi = n - 1;
     while (hi - lo > 3) {
@@ -32,7 +29,7 @@ int main() {
         if (a[m1] < a[m2]) lo = m1 + 1; else hi = m2 - 1;
     }
     long long best = LLONG_MIN;
-    for (int i = lo; i <= hi; ++i) best = max(best, a[i]);
+    for (int i = lo; i <= hi; i++) best = max(best, a[i]);
     cout << best << '\n';
 }
 ```
@@ -57,13 +54,10 @@ With `m1 = lo + (hi - lo) / 3` and `m2 = hi - (hi - lo) / 3`, a short interval c
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     double lo, hi;
     cin >> lo >> hi;
     auto f = [](double x) { return -(x - 3.0) * (x - 3.0) + 5.0 * x; };
-    for (int step = 0; step < 200; ++step) {
+    for (int step = 0; step < 200; step++) {
         double m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3;
         (f(m1) < f(m2) ? lo : hi) = m1 == m2 ? m2 : (f(m1) < f(m2) ? m1 : m2);
     }

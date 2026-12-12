@@ -11,9 +11,6 @@ A Fenwick tree stores prefix aggregates in $n$ cells where cell $i$ covers the r
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> bit(n + 1, 0);
@@ -25,7 +22,7 @@ int main() {
         for (; i > 0; i -= i & -i) sum += bit[i];
         return sum;
     };
-    for (int i = 1; i <= n; ++i) { long long x; cin >> x; add(i, x); }
+    for (int i = 1; i <= n; i++) { long long x; cin >> x; add(i, x); }
     while (q--) {
         char type;
         cin >> type;
@@ -61,13 +58,10 @@ struct Fenwick {
 };
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     Fenwick fenwick(n);
-    for (int i = 1; i <= n; ++i) { int x; cin >> x; fenwick.add(i, x); }
+    for (int i = 1; i <= n; i++) { int x; cin >> x; fenwick.add(i, x); }
     while (q--) { int k; cin >> k; cout << fenwick.kth(k) << '\n'; }
 }
 ```

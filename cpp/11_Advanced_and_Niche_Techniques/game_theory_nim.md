@@ -11,13 +11,10 @@ Normal-play impartial games reduce to the XOR of their component Grundy numbers.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     long long xorSum = 0;
-    for (int i = 0, x; i < n; ++i) { cin >> x; xorSum ^= x; }
+    for (int i = 0, x; i < n; i++) { cin >> x; xorSum ^= x; }
     cout << (xorSum ? "First" : "Second") << '\n';
 }
 ```
@@ -51,9 +48,9 @@ A pile where you may remove up to $k$ stones has Grundy $s \bmod (k + 1)$. Compu
 ```cpp
 constexpr int LIMIT = 1000;
 vector<int> grundy(LIMIT + 1, 0);
-for (int s = 1; s <= LIMIT; ++s) {
+for (int s = 1; s <= LIMIT; s++) {
     vector<char> seen(LIMIT + 2, 0);
-    for (int move = 1; move <= min(s, 3); ++move) seen[grundy[s - move]] = 1;
+    for (int move = 1; move <= min(s, 3); move++) seen[grundy[s - move]] = 1;
     while (seen[grundy[s]]) ++grundy[s];
 }
 ```

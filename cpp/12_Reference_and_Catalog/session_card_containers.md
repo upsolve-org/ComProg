@@ -17,9 +17,6 @@
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     priority_queue<int, vector<int>, greater<int>> small;   // min-heap
     small.push(4);
     small.push(1);

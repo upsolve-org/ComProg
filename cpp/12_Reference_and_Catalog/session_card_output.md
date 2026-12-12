@@ -13,14 +13,11 @@
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     string out;
     out.reserve(n * 8);
-    for (int i = 1; i <= n; ++i) { out += to_string(i); out += (i == n ? '\n' : ' '); }
+    for (int i = 1; i <= n; i++) { out += to_string(i); out += (i == n ? '\n' : ' '); }
     cout << out;
 }
 ```

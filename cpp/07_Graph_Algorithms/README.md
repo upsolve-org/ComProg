@@ -20,13 +20,10 @@ Every graph problem starts with a representation and a promise about weights. Ad
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
@@ -55,21 +52,18 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n);
     vector<int> indegree(n, 0);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
         ++indegree[v - 1];
     }
     queue<int> ready;
-    for (int v = 0; v < n; ++v) if (!indegree[v]) ready.push(v);
+    for (int v = 0; v < n; v++) if (!indegree[v]) ready.push(v);
     vector<int> order;
     while (!ready.empty()) {
         int u = ready.front();
@@ -94,13 +88,10 @@ Kahn's algorithm with a queue is BFS on the condensation; the leftover count is 
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<pair<int, long long>>> adj(n);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         long long w;
         cin >> u >> v >> w;
@@ -132,13 +123,10 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
@@ -179,13 +167,10 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<tuple<long long, int, int>> edges(m);
-    for (auto &[w, u, v] : edges) { cin >> u >> v >> w; --u, --v; }
+    for (auto& [w, u, v] : edges) { cin >> u >> v >> w; --u, --v; }
     sort(edges.begin(), edges.end());
     vector<int> parent(n);
     iota(parent.begin(), parent.end(), 0);

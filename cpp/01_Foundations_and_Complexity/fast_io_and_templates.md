@@ -1,26 +1,35 @@
 # Fast I/O and the Submission Template
 
-## 1. The Untied Streams
+## 1. Start Plain
 
 ```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<int> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     cout << accumulate(a.begin(), a.end(), 0LL) << '\n';
 }
 ```
 
-- `sync_with_stdio(false)` removes the per-operation lock between `cin` and C `stdin`.
-- `tie(nullptr)` removes the pre-read `cout` flush.
-- Together they make `cin`/`cout` competitive with `scanf`/`printf` on $10^6$ tokens.
+This is all most problems need. On our judge, plain `cin` reads $6 \times 10^5$ numbers in about 0.2 seconds.
+
+Input becomes the bottleneck only when a program reads around $10^6$ values or more, or when it reads and prints in turn hundreds of thousands of times. If a solution with the right complexity still gets Time Limit Exceeded, you have two choices:
+
+- Switch to `scanf` and `printf`.
+- Put these two lines at the top of `main`:
+
+```cpp
+ios::sync_with_stdio(false);
+cin.tie(nullptr);
+```
+
+The first line stops `cin` and `cout` from sharing buffers with C input and output, so do not mix them with `scanf` or `printf` afterwards. The second stops `cin` from flushing `cout` before every read.
+
+Use them because a problem needs them, not as a header you paste into everything.
 
 ## 2. One Output Write per Token Is Slow
 
@@ -29,14 +38,11 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string out;
     out.reserve(1 << 20);                       // one megabyte of head room
     int n;
     cin >> n;
-    for (int i = 1, x; i <= n; ++i) {
+    for (int i = 1, x; i <= n; i++) {
         cin >> x;
         out += to_string(x);
         out += (i == n ? '\n' : ' ');
@@ -56,9 +62,6 @@ If the whole input is integers, reading tokens in bulk avoids `operator>>` forma
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string data((istreambuf_iterator<char>(cin)), istreambuf_iterator<char>());
     long long sum = 0;
     bool inNumber = false, negative = false;

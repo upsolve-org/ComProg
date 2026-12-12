@@ -21,14 +21,11 @@ A window over an array is valid when its length or its aggregate obeys a rule. M
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long target;
     cin >> n >> target;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     sort(a.begin(), a.end());
 
     long long pairs = 0;
@@ -56,18 +53,15 @@ Longest window with sum at most $S$; values are non-negative.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long limit;
     cin >> n >> limit;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
 
     long long run = 0;
     int best = 0, slow = 0;
-    for (int fast = 0; fast < n; ++fast) {
+    for (int fast = 0; fast < n; fast++) {
         run += a[fast];
         while (run > limit) run -= a[slow++];   // window [slow, fast] is valid again
         best = max(best, fast - slow + 1);
@@ -89,16 +83,13 @@ A fixed length `k` needs only the entering and leaving elements:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long k;
     cin >> n >> k;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     long long run = accumulate(a.begin(), a.begin() + k, 0LL), best = run;
-    for (int i = k; i < n; ++i) {
+    for (int i = k; i < n; i++) {
         run += a[i] - a[i - k];
         best = max(best, run);
     }
@@ -117,16 +108,13 @@ The number of distinct values in the window lives in a small array when values a
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, k;
     cin >> n >> k;
     vector<int> a(n), freq(n + 1, 0);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     int distinct = 0;
     long long answer = 0;
-    for (int fast = 0, slow = 0; fast < n; ++fast) {
+    for (int fast = 0, slow = 0; fast < n; fast++) {
         if (freq[a[fast]]++ == 0) ++distinct;
         while (distinct > k)
             if (--freq[a[slow++]] == 0) --distinct;

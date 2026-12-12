@@ -29,9 +29,6 @@ This module is the lookup table: the catalog's topic map, the C++20 facilities w
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     vector<int> v{3, 1, 4, 1, 5};
     ranges::sort(v);                                 // in-place, no begin/end pair
     cout << ranges::count(v, 1) << '\n';

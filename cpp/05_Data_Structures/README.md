@@ -43,9 +43,6 @@ struct DSU {
 };
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     DSU dsu(n);
@@ -67,9 +64,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> bit(n + 1, 0);
@@ -81,7 +75,7 @@ int main() {
         for (; i > 0; i -= i & -i) sum += bit[i];
         return sum;
     };
-    for (int i = 1; i <= n; ++i) { long long x; cin >> x; add(i, x); }
+    for (int i = 1; i <= n; i++) { long long x; cin >> x; add(i, x); }
     while (q--) {
         int l, r;
         cin >> l >> r;
@@ -101,15 +95,12 @@ Store the aggregate on an iterative tree; much faster than recursion.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     size_t base = 1;
     while (base < (size_t)n) base <<= 1;
     vector<long long> tree(2 * base, 0);
-    for (int i = 0; i < n; ++i) cin >> tree[base + i];
+    for (int i = 0; i < n; i++) cin >> tree[base + i];
     for (size_t i = base; i-- > 1;) tree[i] = tree[2 * i] + tree[2 * i + 1];
     auto update = [&](int pos, long long value) {
         for (size_t i = base + pos; i > 0; i >>= 1) tree[i] += value;
@@ -135,9 +126,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     map<string, long long> balance;
@@ -148,7 +136,7 @@ int main() {
         balance[name] += delta;                    // default-constructs 0 on first use
         if (balance[name] == 0) balance.erase(name);
     }
-    for (const auto &[name, value] : balance) cout << name << ' ' << value << '\n';
+    for (const auto& [name, value] : balance) cout << name << ' ' << value << '\n';
     (void)n;
 }
 ```
@@ -164,13 +152,10 @@ Next strictly greater element in one pass:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n), answer(n, -1);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     vector<int> stack;
     for (int i = n; i-- > 0;) {
         while (!stack.empty() && a[stack.back()] <= a[i]) stack.pop_back();
