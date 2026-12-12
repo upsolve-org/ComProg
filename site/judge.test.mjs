@@ -10,7 +10,7 @@ const configured = true
 
 test('an accepted submission sends every hidden test and returns only a verdict', async () => {
   const suite = privateCases(0, labs[0])
-  assert.deepEqual(await judgeSubmission(0, labs[0], 'submitted code', {
+  assert.deepEqual(await judgeSubmission(privateCases(0, labs[0]), 'submitted code', {
     configured,
     call: async job => {
       assert.equal(job.language, 'python')
@@ -22,7 +22,7 @@ test('an accepted submission sends every hidden test and returns only a verdict'
 })
 
 test('a failure never exposes which test failed or its data', async () => {
-  assert.deepEqual(await judgeSubmission(0, labs[0], 'code', {
+  assert.deepEqual(await judgeSubmission(privateCases(0, labs[0]), 'code', {
     configured, call: async () => ({ status: 'wrong_answer', test: 3, output: 'secret' })
   }), { status: 'wrong_answer', stage: 'correctness' })
 })
@@ -32,7 +32,7 @@ test('a stress failure is reported as one, and binary search has a maximum-query
   const last = suite.length - 1
   assert.equal(suite[last].input.split('\n')[0], '200000 200000')
   assert.equal(suite[last].expected.split('\n').length, 200_000)
-  assert.deepEqual(await judgeSubmission(2, labs[2], 'code', {
+  assert.deepEqual(await judgeSubmission(suite, 'code', {
     configured, call: async () => ({ status: 'time_limit', test: last })
   }), { status: 'time_limit', stage: 'stress' })
 })
@@ -43,19 +43,19 @@ test('compile errors reach the learner for submissions and runs', async () => {
     return { status: 'compile_error', message: 'main.cpp:1:1: error: nope' }
   }
   const expected = { status: 'compile_error', message: 'main.cpp:1:1: error: nope' }
-  assert.deepEqual(await judgeSubmission(0, labs[0], 'bad', { language: 'cpp', configured, call }), expected)
-  assert.deepEqual(await runCpp('bad', '', { configured, call }), expected)
+  assert.deepEqual(await judgeSubmission(privateCases(0, labs[0]), 'bad', { language: 'cpp', configured, call }), expected)
+  assert.deepEqual(await runCpp('bad', [''], { configured, call }), expected)
 })
 
-test('a C++ run uses the learner input and returns output with diagnostics', async () => {
-  assert.deepEqual(await runCpp('code', '7', {
+test('a C++ run sends the visible inputs and returns each output', async () => {
+  const results = [{ status: 'ok', output: '49\n', stderr: '' }, { status: 'time_limit', output: '', stderr: '' }]
+  assert.deepEqual(await runCpp('code', ['7', '8'], {
     configured,
     call: async job => {
-      assert.equal(job.input, '7')
-      assert.equal(job.tests, undefined)
-      return { status: 'ok', output: '49\n', stderr: 'debug' }
+      assert.deepEqual(job, { language: 'cpp', code: 'code', inputs: ['7', '8'] })
+      return { status: 'done', results }
     }
-  }), { status: 'ok', output: '49\n\ndebug' })
+  }), { status: 'done', results })
 })
 
 test('all assignments have hidden edge cases and algorithmic assignments have stress cases', () => {
@@ -70,8 +70,8 @@ test('the judge stays unavailable until its address, token and certificate are a
   assert.equal(judgeConfigured({ JUDGE_URL: 'https://x', JUDGE_TOKEN: 't' }), false)
   assert.equal(judgeConfigured({ JUDGE_URL: 'https://x', JUDGE_TOKEN: 't', JUDGE_CERT: 'c' }), true)
   const call = () => assert.fail('No judge should be called')
-  assert.deepEqual(await judgeSubmission(0, labs[0], 'code', { configured: false, call }), { status: 'unavailable' })
-  assert.deepEqual(await runCpp('code', '', { configured: false, call }), { status: 'unavailable' })
+  assert.deepEqual(await judgeSubmission(privateCases(0, labs[0]), 'code', { configured: false, call }), { status: 'unavailable' })
+  assert.deepEqual(await runCpp('code', [''], { configured: false, call }), { status: 'unavailable' })
 })
 
 test('output comparison ignores spacing at line ends but not content', () => {

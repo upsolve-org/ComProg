@@ -1802,6 +1802,25 @@ textarea {
   .course-name {
     display: none;
   }
+  /* Brand and progress share the first row; the course switch gets its own. */
+  .masthead {
+    flex-wrap: wrap;
+    gap: 0.6rem 0.75rem;
+  }
+  .course-switch {
+    order: 1;
+    width: 100%;
+  }
+  .course-switch button,
+  .course-switch .training-nav-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 0.4rem;
+  }
+  .progress {
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+  }
   main {
     padding-top: 1.35rem;
   }
@@ -2685,4 +2704,8 @@ textarea {
   gap: 0.3rem;
   color: var(--surface-panel-ink);
   font-size: 0.85rem;
+}
+
+.reading .rec-table th:first-child {
+  white-space: nowrap;
 }

@@ -18,7 +18,7 @@ int main() {
 const tc = (label, input, expected) => ({ label, input, expected: String(expected) })
 
 export const chapterAssessments = {
-  '00_getting_started': [
+  '00_General_Advice_and_Practice': [
     {
       id: '00-sum',
       afterNote: 'python_cp_guide.md',
@@ -31,13 +31,13 @@ export const chapterAssessments = {
         tc('Basic positive & negative', '7 -2', '5'),
         tc('Both zero', '0 0', '0'),
         tc('Large negative sum', '-1000000000 -1000000000', '-2000000000'),
-        tc('Large positive sum (overflows 32-bit)', '2000000000 2000000000', '4000000000'),
+        tc('Largest sum', '1000000000 1000000000', '2000000000'),
         tc('Opposite cancellation', '999999999 -999999999', '0'),
         tc('Single negative offset', '-43 42', '-1')
       ],
       hints: [
         'Parse both integers from the same line (split() in Python, long long a, b; cin >> a >> b; in C++).',
-        'In C++, 2e9 + 2e9 overflows 32-bit int — always use long long.',
+        'In C++, prefer long long for sums: int stops just above 2 × 10⁹.',
         'Check negative + negative and zero + zero.'
       ],
       pythonStarter: 'a, b = map(int, input().split())\n# Print a + b\n',
@@ -74,12 +74,12 @@ int main() {
       ],
       pythonStarter: pyBase + 't = int(input())\nfor _ in range(t):\n    n = int(input())\n    # Print YES or NO\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int t;
     cin >> t;
     while (t--) {
@@ -87,19 +87,18 @@ int main() {
         cin >> n;
         // Print YES or NO
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '01_foundations_and_complexity': [
+  '01_Foundations_and_Complexity': [
     {
       id: '01-prefix-queries',
       afterNote: 'prefix_sums_and_diff_arrays.md',
       title: 'Drill 1: Static Range Sum Queries',
       difficulty: 'Warmup',
-      task: 'Read n and q, then n integers a₁..aₙ, then q lines each containing 1-based indices l and r (1 ≤ l ≤ r ≤ n). Print the sum aₗ + ... + aᵣ for each query in O(1) per query using a prefix sum array.',
+      task: 'Read n and q (1 ≤ n, q ≤ 200,000), then n integers a₁..aₙ in [−10⁹, 10⁹], then q lines each containing 1-based indices l and r (1 ≤ l ≤ r ≤ n). Print the sum aₗ + ... + aᵣ for each query in O(1) per query using a prefix sum array.',
       cases: [
         tc('Basic range queries', '5 3\n2 4 -1 5 3\n1 3\n2 5\n4 4', '5\n11\n5'),
         tc('Full array & single ends', '4 3\n10 20 30 40\n1 4\n1 1\n4 4', '100\n10\n40'),
@@ -115,31 +114,30 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, q;
     cin >> n >> q;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-    
+
     while (q--) {
         int l, r;
         cin >> l >> r;
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '01-diff-array',
       afterNote: 'prefix_sums_and_diff_arrays.md',
       title: 'Drill 2: Range Add via Difference Array',
       difficulty: 'Core',
-      task: 'Start with an array of n zeros (1 ≤ n ≤ 200,000). Read n and q, followed by q updates (l, r, v) adding v to every index in [l, r] (1-based). Print the final array separated by spaces in O(n + q) time.',
+      task: 'Start with an array of n zeros (1 ≤ n ≤ 200,000). Read n and q (1 ≤ q ≤ 200,000), followed by q updates (l, r, v) adding v to every index in [l, r] (1-based). Print the final array separated by spaces in O(n + q) time.',
       cases: [
         tc('Overlapping range adds', '5 3\n1 3 2\n2 5 3\n3 3 -1', '2 5 4 3 3'),
         tc('Full range update', '4 1\n1 4 7', '7 7 7 7'),
@@ -155,23 +153,22 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\ndiff = [0] * (n + 2)\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, q;
     cin >> n >> q;
     vector<long long> diff(n + 2, 0);
-    
+
     while (q--) {
         int l, r, v;
         cin >> l >> r >> v;
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '01-kadane',
@@ -196,30 +193,29 @@ int main() {
       ],
       pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '02_binary_and_ternary_search': [
+  '02_Binary_and_Ternary_Search': [
     {
       id: '02-lower-bound',
       afterNote: 'binary_search_templates.md',
       title: 'Drill 1: First Element At Least X',
       difficulty: 'Warmup',
       labIndex: 2,
-      task: 'Read n and q, followed by n sorted integers and q query values. For each query x, print the zero-based index of the first value ≥ x, or −1 if none exists (one per line).',
+      task: 'Read n and q (1 ≤ n, q ≤ 200,000), followed by n sorted integers and q query values. For each query x, print the zero-based index of the first value ≥ x, or −1 if none exists (one per line).',
       cases: [
         tc('Duplicates & bounds', '5 3\n1 4 4 6 8\n4 5 0', '1\n3\n0'),
         tc('Single element hit & miss', '1 2\n3\n3 4', '0\n-1'),
@@ -235,24 +231,23 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\na = list(map(int, input().split()))\nqueries = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, q;
     cin >> n >> q;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-    
+
     while (q--) {
         long long x;
         cin >> x;
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '02-bs-answer',
@@ -275,20 +270,19 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, k = map(int, input().split())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     long long k;
     cin >> n >> k;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '02-ternary-peak',
@@ -311,23 +305,22 @@ int main() {
       ],
       pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '03_two_pointers_and_sliding_windows': [
+  '03_Two_Pointers_and_Sliding_Window': [
     {
       id: '03-two-sum-sorted',
       afterNote: 'two_pointers_templates.md',
@@ -349,20 +342,19 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, target = map(int, input().split())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     long long target;
     cin >> n >> target;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '03-fixed-window',
@@ -386,19 +378,18 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, k = map(int, input().split())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, k;
     cin >> n >> k;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '03-var-window',
@@ -421,24 +412,23 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, T = map(int, input().split())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     long long T;
     cin >> n >> T;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '04_sorting_and_greedy': [
+  '04_Sorting_and_Greedy': [
     {
       id: '04-coord-compress',
       afterNote: 'sorting_and_custom_keys.md',
@@ -460,19 +450,18 @@ int main() {
       ],
       pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '04-events',
@@ -496,30 +485,29 @@ int main() {
       ],
       pythonStarter: pyBase + 'n = int(input())\nevents = [tuple(map(int, input().split())) for _ in range(n)]\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
     vector<pair<long long, long long>> events(n);
     for (auto &[s, e] : events) cin >> s >> e;
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '05_data_structures': [
+  '05_Data_Structures': [
     {
       id: '05-dsu-groups',
       afterNote: 'dsu_disjoint_set_union.md',
       title: 'Drill 1: Track Connected Groups (DSU)',
       difficulty: 'Core',
       labIndex: 5,
-      task: 'Read n and q, then q lines with two people u and v (1..n) to connect. Print the number of connected groups after each connection, one per line.',
+      task: 'Read n and q (1 ≤ n, q ≤ 200,000), then q lines with two people u and v (1..n) to connect. Print the number of connected groups after each connection, one per line.',
       cases: [
         tc('Gradual full merge', '4 4\n1 2\n3 4\n2 3\n1 4', '3\n2\n1\n1'),
         tc('Self loops on n = 1', '1 2\n1 1\n1 1', '1\n1'),
@@ -535,29 +523,28 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, q;
     cin >> n >> q;
-    
+
     while (q--) {
         int u, v;
         cin >> u >> v;
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '05-bit-sum',
       afterNote: 'fenwick_tree.md',
       title: 'Drill 2: Dynamic Point Update & Range Sum (BIT)',
       difficulty: 'Core',
-      task: 'Read n and q, then n integers a₁..aₙ, followed by q queries: "1 i v" adds v to aᵢ; "2 l r" prints the sum of a[l..r] (1-based). Aim for O(log n) per query.',
+      task: 'Read n and q (1 ≤ n, q ≤ 100,000), then n integers a₁..aₙ, followed by q queries: "1 i v" adds v to aᵢ; "2 l r" prints the sum of a[l..r] (1-based). Aim for O(log n) per query.',
       cases: [
         tc('Updates and range queries', '5 4\n1 2 3 4 5\n2 1 5\n1 3 10\n2 2 4\n2 1 5', '15\n19\n25'),
         tc('Negative delta updates', '3 3\n5 5 5\n1 2 -10\n2 1 3\n2 2 2', '5\n-5'),
@@ -573,17 +560,17 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, q;
     cin >> n >> q;
     vector<long long> a(n + 1);
     for (int i = 1; i <= n; i++) cin >> a[i];
-    
+
     while (q--) {
         int type;
         cin >> type;
@@ -596,16 +583,15 @@ int main() {
             cin >> l >> r;
         }
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '05-mono-nge',
       afterNote: 'monotonic_stack_and_queue.md',
       title: 'Drill 3: Next Greater Element (Monotonic Stack)',
       difficulty: 'Core',
-      task: 'Read n (1 ≤ n ≤ 200,000), then n integers a₀..aₙ₋₁. For each index i, print the first value strictly greater than aᵢ to its right, or −1 if none exists. Print n space-separated answers.',
+      task: 'Read n (1 ≤ n ≤ 200,000), then n integers a₀..aₙ₋₁ in [−10⁹, 10⁹]. For each index i, print the first value strictly greater than aᵢ to its right, or −1 if none exists. Print n space-separated answers.',
       cases: [
         tc('Standard mixed array', '5\n2 1 5 3 6', '5 5 6 6 -1'),
         tc('Strictly decreasing', '4\n9 7 4 1', '-1 -1 -1 -1'),
@@ -621,23 +607,22 @@ int main() {
       ],
       pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '06_dynamic_programming': [
+  '06_Dynamic_Programming': [
     {
       id: '06-knapsack',
       afterNote: '01_knapsack_and_subsets.md',
@@ -659,19 +644,18 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, W = map(int, input().split())\nitems = [tuple(map(int, input().split())) for _ in range(n)]\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, W;
     cin >> n >> W;
     vector<pair<int, int>> items(n);
     for (auto &[w, v] : items) cin >> w >> v;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '06-grid-paths',
@@ -695,20 +679,19 @@ int main() {
       ],
       pythonStarter: pyBase + 'MOD = 10**9 + 7\nh, w = map(int, input().split())\ngrid = [input().strip() for _ in range(h)]\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     const long long MOD = 1000000007;
     int h, w;
     cin >> h >> w;
     vector<string> grid(h);
     for (string &row : grid) cin >> row;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '06-lis',
@@ -731,30 +714,29 @@ int main() {
       ],
       pythonStarter: pyBase + 'from bisect import bisect_left\nn = int(input())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '07_graph_algorithms': [
+  '07_Graph_Algorithms': [
     {
       id: '07-bfs-shortest',
       afterNote: 'graph_traversal_bfs_dfs.md',
       title: 'Drill 1: Shortest Unweighted Route (BFS)',
       difficulty: 'Core',
       labIndex: 7,
-      task: 'Read n and m, then m undirected edges between vertices 1..n. Print the minimum number of edges from 1 to n, or −1 if unreachable.',
+      task: 'Read n and m (1 ≤ n ≤ 200,000, 0 ≤ m ≤ 200,000), then m undirected edges between vertices 1..n. Print the minimum number of edges from 1 to n, or −1 if unreachable.',
       cases: [
         tc('Two routes, pick shorter', '5 5\n1 2\n2 3\n3 5\n1 4\n4 5', '2'),
         tc('Disconnected target', '4 1\n1 2', '-1'),
@@ -770,32 +752,31 @@ int main() {
       ],
       pythonStarter: pyBase + 'from collections import deque\nn, m = map(int, input().split())\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n + 1);
-    
+
     while (m--) {
         int u, v;
         cin >> u >> v;
         adj[u].push_back(v);
         adj[v].push_back(u);
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '07-topo-sort',
       afterNote: 'topological_sort.md',
       title: 'Drill 2: Lexicographically Smallest Topological Order',
       difficulty: 'Core',
-      task: 'Read n and m, then m directed edges u → v (1..n). Print the lexicographically smallest topological ordering separated by spaces, or "-1" if the graph contains a cycle.',
+      task: 'Read n and m (1 ≤ n, m ≤ 100,000), then m directed edges u → v (1..n). Print the lexicographically smallest topological ordering separated by spaces, or "-1" if the graph contains a cycle.',
       cases: [
         tc('DAG with tie-breaking', '4 2\n4 2\n3 1', '3 1 4 2'),
         tc('Simple directed cycle', '3 3\n1 2\n2 3\n3 1', '-1'),
@@ -811,33 +792,32 @@ int main() {
       ],
       pythonStarter: pyBase + 'import heapq\nn, m = map(int, input().split())\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n + 1);
     vector<int> indegree(n + 1, 0);
-    
+
     while (m--) {
         int u, v;
         cin >> u >> v;
         adj[u].push_back(v);
         indegree[v]++;
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '07-dijkstra',
       afterNote: 'shortest_path_dijkstra.md',
       title: 'Drill 3: Weighted Shortest Path (Dijkstra)',
       difficulty: 'Challenge',
-      task: 'Read n and m, then m directed weighted edges (u, v, w) with 1 ≤ w ≤ 10⁹. Print the minimum total weight from vertex 1 to vertex n, or −1 if unreachable.',
+      task: 'Read n and m (1 ≤ n, m ≤ 100,000), then m directed weighted edges (u, v, w) with 1 ≤ w ≤ 10⁹. Print the minimum total weight from vertex 1 to vertex n, or −1 if unreachable.',
       cases: [
         tc('Classic relaxation', '5 6\n1 2 2\n1 3 5\n2 3 1\n2 4 4\n3 5 2\n4 5 1', '5'),
         tc('Unreachable target', '3 1\n1 2 10', '-1'),
@@ -853,29 +833,28 @@ int main() {
       ],
       pythonStarter: pyBase + 'import heapq\nn, m = map(int, input().split())\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, m;
     cin >> n >> m;
     vector<vector<pair<int, long long>>> adj(n + 1);
-    
+
     while (m--) {
         int u, v;
         long long w;
         cin >> u >> v >> w;
         adj[u].push_back({v, w});
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '08_trees_and_lca': [
+  '08_Trees_and_LCA': [
     {
       id: '08-descendants',
       afterNote: 'tree_basics_and_euler_tour.md',
@@ -898,12 +877,12 @@ int main() {
       ],
       pythonStarter: pyBase + 'n = int(input())\nparents = list(map(int, input().split())) if n > 1 else []\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
     vector<int> parents;
@@ -912,16 +891,15 @@ int main() {
         cin >> p;
         parents.push_back(p);
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '08-kth-ancestor',
       afterNote: 'binary_lifting_lca.md',
       title: 'Drill 2: K-th Ancestor Queries (Binary Lifting)',
       difficulty: 'Challenge',
-      task: 'Read n and q, then the parent of each vertex 2..n (root is 1), followed by q lines of (u, k). For each query, print the k-th ancestor of u, or −1 if u has fewer than k ancestors.',
+      task: 'Read n and q (1 ≤ n, q ≤ 100,000), then the parent of each vertex 2..n (root is 1, and every parent has a smaller number), followed by q lines of (u, k) with 0 ≤ k ≤ 10⁹. For each query, print the k-th ancestor of u, or −1 if u has fewer than k ancestors.',
       cases: [
         tc('Basic lifting jumps', '5 4\n1 2 3 4\n5 2\n5 4\n5 5\n3 1', '3\n1\n-1\n2'),
         tc('k = 0 returns self', '3 2\n1 1\n2 0\n1 0', '2\n1'),
@@ -937,12 +915,12 @@ int main() {
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\nparents = list(map(int, input().split())) if n > 1 else []\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, q;
     cin >> n >> q;
     vector<int> parents;
@@ -951,18 +929,17 @@ int main() {
         cin >> p;
         parents.push_back(p);
     }
-    
+
     while (q--) {
         int u, k;
         cin >> u >> k;
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '09_mathematics_and_number_theory': [
+  '09_Mathematics_and_Number_Theory': [
     {
       id: '09-coprime',
       afterNote: 'gcd_extended_euclidean.md',
@@ -985,20 +962,19 @@ int main() {
       ],
       pythonStarter: pyBase + 'from math import gcd\nn, k = map(int, input().split())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     long long k;
     cin >> n >> k;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '09-sieve',
@@ -1021,17 +997,16 @@ int main() {
       ],
       pythonStarter: pyBase + 'n = int(input())\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '09-modpow',
@@ -1042,7 +1017,7 @@ int main() {
       cases: [
         tc('Standard powers', '3\n2 10\n3 4\n5 0', '1024\n81\n1'),
         tc('Zero base cases', '2\n0 0\n0 5', '1\n0'),
-        tc('Large exponent mod reduction', '2\n2 1000000006\n1000000000 1000000000', '1\n140625001'),
+        tc('Large exponent mod reduction', '2\n2 1000000006\n1000000000 1000000000', '1\n312556845'),
         tc('Base larger than MOD', '1\n1000000008 1000000000000', '1'),
         tc('Single power of 1', '1\n1 999999999999', '1'),
         tc('Mod boundary', '1\n1000000007 5', '0')
@@ -1054,27 +1029,26 @@ int main() {
       ],
       pythonStarter: pyBase + 'MOD = 10**9 + 7\nt = int(input())\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     const long long MOD = 1000000007;
     int t;
     cin >> t;
-    
+
     while (t--) {
         long long a, b;
         cin >> a >> b;
     }
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '10_string_algorithms': [
+  '10_String_Algorithms': [
     {
       id: '10-kmp-count',
       afterNote: 'kmp_prefix_function.md',
@@ -1097,17 +1071,16 @@ int main() {
       ],
       pythonStarter: pyBase + 'text = input().strip()\npattern = input().strip()\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     string text, pattern;
     cin >> text >> pattern;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '10-z-borders',
@@ -1130,21 +1103,20 @@ int main() {
       ],
       pythonStarter: pyBase + 's = input().strip()\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     string s;
     cin >> s;
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ],
 
-  '11_advanced_techniques': [
+  '11_Advanced_and_Niche_Techniques': [
     {
       id: '11-constructive',
       afterNote: 'constructive_algorithms.md',
@@ -1168,17 +1140,16 @@ int main() {
       ],
       pythonStarter: pyBase + 'n = int(input())\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
-        // Write your solution here.
-    }
-    `
+}
+`
     },
     {
       id: '11-nim',
@@ -1202,19 +1173,18 @@ int main() {
       ],
       pythonStarter: pyBase + 'n = int(input())\npiles = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
-    using namespace std;
-    
-    int main() {
-        ios::sync_with_stdio(false);
-        cin.tie(nullptr);
-    
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n;
     cin >> n;
     vector<long long> piles(n);
     for (long long &x : piles) cin >> x;
-        // Write your solution here.
-    }
-    `
+}
+`
     }
   ]
 }

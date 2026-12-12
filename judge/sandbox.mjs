@@ -106,8 +106,8 @@ export function sanitize(diagnostic, code) {
 export const normalize = output =>
   output.trim().split(/\r?\n/).map(line => line.trim().replace(/[ \t]+/g, ' ')).join('\n')
 
-// With `tests`, returns a verdict. With `input`, runs once and returns the program's output.
-export async function judge({ language, code, tests, input }) {
+// With `tests`, returns a verdict. With `inputs`, runs each one and returns the outputs.
+export async function judge({ language, code, tests, inputs }) {
   const program = PROGRAM[language]
   const limits = LIMITS[language]
   const memory = language === 'cpp' ? COMPILE.memory : limits.memory
@@ -128,8 +128,14 @@ export async function judge({ language, code, tests, input }) {
       await must(['update', '--memory', limits.memory + 'm', '--memory-swap', limits.memory + 'm', id])
     }
     if (!tests) {
-      const { status, stdout = '', stderr = '' } = await execute(id, program.command, { cpu: limits.cpu, input: input ?? '', output: MB })
-      return { status, output: stdout, stderr }
+      const results = []
+      for (const input of inputs) {
+        const { status, stdout = '', stderr = '' } = await execute(id, program.command, { cpu: limits.cpu, input, output: MB })
+        results.push({ status, output: stdout, stderr })
+        // These two stop the container, so the remaining inputs cannot run.
+        if (status === 'time_limit' || status === 'output_limit') break
+      }
+      return { status: 'done', results }
     }
     let slowest = 0
     for (const [index, test] of tests.entries()) {

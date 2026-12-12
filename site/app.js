@@ -1505,13 +1505,11 @@ function renderAssessmentSpec(reading, drill) {
   const isDone = accepted(drill.id) || (drill.labIndex !== undefined && accepted(lesson.id))
   head.append(
     node('span', drill.difficulty.toUpperCase(), 'rec-tier-badge is-' + (drill.difficulty === 'Warmup' ? 'foundation' : drill.difficulty === 'Challenge' ? 'challenge' : 'core')),
-    node('span', `${drill.cases.length} AUTOMATED TEST CASES`, 'drill-case-count'),
+    node('span', `${drill.cases.length} VISIBLE TESTS + HIDDEN TESTS`, 'drill-case-count'),
     ...(isDone ? [node('span', 'PASSED ✓', 'cf-status-pill is-linked')] : [])
   )
   reading.append(head, node('h2', drill.title), node('p', drill.task),
-    node('p', courseKey === 'cpp'
-      ? `Test your C++20 code against ${drill.cases.length} sample & edge cases, or submit to the judge.`
-      : `Click "Run All Tests (${drill.cases.length})" to verify your solution locally in-browser across all ${drill.cases.length} test cases.`, 'assignment-note'))
+    node('p', 'Run the visible tests first. Then submit to the judge, which adds hidden and full-size tests. The drill counts as solved once the judge accepts it.', 'assignment-note'))
 
   // Visible test cases preview (first 3 cases)
   const samplesWrap = node('div', '', 'drill-samples')
@@ -1630,7 +1628,7 @@ function render() {
 
   $('workspace').hidden = !showEditor
   $('tutor').hidden = !(practice && (!drill || drill.labIndex !== undefined))
-  $('check').hidden = !(practice && (!drill || drill.labIndex !== undefined))
+  $('check').hidden = !practice
   $('run-tests').hidden = !(practice && drill?.cases?.length)
   if (drill?.cases?.length) {
     $('run-tests').textContent = `Run All Tests (${drill.cases.length})`
@@ -1796,6 +1794,9 @@ function activeCodeKey() {
   return activeDrill ? activeDrill.id : lesson.id
 }
 
+// Both courses share drill ids, so results are kept per course.
+const activeRunKey = () => courseKey + ':' + activeCodeKey()
+
 function renderEditor(id, drill = null) {
   const chapter = course.find(item => item.id === lesson.id)
   const defaultCode = drill?.starter ?? starterFor(chapter)
@@ -1811,8 +1812,6 @@ function renderEditor(id, drill = null) {
   })
   $('filename').textContent = courseKey === 'cpp' ? 'main.cpp' : 'main.py'
   $('workspace').setAttribute('aria-label', (courseKey === 'cpp' ? 'C++' : 'Python') + ' workspace')
-  $('output').textContent = statuses.get(id) ??
-    (accepted(id) ? 'Accepted on a previous run.' : $('run-tests').hidden ? 'Run your code to see its output, or submit it to the judge.' : 'Run your code or click "Run All Tests" to verify.')
   $('stdin').value = storage.get('input:' + id) ?? (drill?.cases?.[0]?.input ?? '')
 }
 
@@ -1828,7 +1827,7 @@ function renderTestReport(id) {
   box.replaceChildren()
   const passed = report.filter(r => r.pass).length
   const allPass = passed === report.length
-  const summary = node('div', `${allPass ? '✓ ' : '✗ '}${passed} / ${report.length} TESTS PASSED` + (allPass ? ' — ACCEPTED ✓' : ''), 'test-summary' + (allPass ? ' is-all-pass' : ' is-has-fail'))
+  const summary = node('div', `${allPass ? '✓ ' : '✗ '}${passed} / ${report.length} VISIBLE TESTS PASSED`, 'test-summary' + (allPass ? ' is-all-pass' : ' is-has-fail'))
   box.append(summary)
   const list = node('div', '', 'test-list')
   for (const [i, item] of report.entries()) {
@@ -1850,11 +1849,11 @@ function renderTestReport(id) {
 }
 
 function updateConsole() {
-  const key = activeCodeKey()
+  const key = activeRunKey()
   const busy = submissions.has(key) || activeRun?.key === key
   $('run').disabled = $('check').disabled = $('run-tests').disabled = busy
   $('output').textContent = statuses.get(key) ??
-    (accepted(key) ? 'Accepted on a previous run.' : $('run-tests').hidden ? 'Run your code to see its output, or submit it to the judge.' : 'Run your code or click "Run All Tests" to verify.')
+    (accepted(activeCodeKey()) ? 'Accepted by the judge.' : 'Run the visible tests, then submit to the judge to finish this drill.')
   renderTestReport(key)
 }
 
@@ -1862,7 +1861,7 @@ const normalizeOut = s => String(s ?? '').trim().split(/\r?\n/).map(l => l.trim(
 
 function run() {
   if (courseKey === 'cpp') return runCpp()
-  const key = activeCodeKey()
+  const key = activeRunKey()
   const code = editor.state.doc.toString()
   if (code.length > 30_000) {
     $('output').textContent = 'Code must be 30,000 characters or fewer.'
@@ -1879,17 +1878,13 @@ function run() {
 function runAllTests() {
   const drill = activeDrill
   if (!drill?.cases?.length) return
-  if (courseKey === 'cpp') {
-    statuses.set(drill.id, 'Use "Submit Judge" for C++20 hidden tests, or "Run Custom" to compile and run a sample.')
-    updateConsole()
-    return
-  }
+  if (courseKey === 'cpp') return runCpp(drill)
   const code = editor.state.doc.toString()
   if (!code.trim() || code.length > 30_000) {
     $('output').textContent = 'Enter Python code of up to 30,000 characters.'
     return
   }
-  const key = drill.id
+  const key = activeRunKey()
   const message = { type: 'run-python', id: ++runId, code, inputs: drill.cases.map(c => c.input) }
   if (activeRun) statuses.set(activeRun.key, 'Run canceled when another run started.')
   activeRun = { message, chapter: lesson, key, mode: 'tests', drill }
@@ -1939,9 +1934,9 @@ async function askJudge(url, body, report) {
   return job.result
 }
 
-// C++ has no in-page interpreter: the judge compiles it and runs it with the custom input.
-async function runCpp() {
-  const key = activeCodeKey()
+// C++ has no in-page interpreter: the judge compiles it, then runs the custom input or the drill's visible tests.
+async function runCpp(drill) {
+  const key = activeRunKey()
   const code = editor.state.doc.toString()
   if (code.length > 30_000) {
     $('output').textContent = 'Code must be 30,000 characters or fewer.'
@@ -1954,37 +1949,57 @@ async function runCpp() {
   const ticket = ++runId
   if (activeRun) statuses.set(activeRun.key, 'Run canceled when another run started.')
   activeRun = { message: { id: ticket }, chapter: lesson, key }
+  testReports.delete(key)
   const show = text => {
     if (activeRun?.message.id !== ticket) return
     statuses.set(key, text)
-    if (activeCodeKey() === key) updateConsole()
+    if (activeRunKey() === key) updateConsole()
   }
-  const working = 'Compiling and running with g++…'
+  const working = drill ? `Compiling, then running ${drill.cases.length} test cases…` : 'Compiling and running with g++…'
   show(working)
   let text
   try {
-    text = runVerdict(await askJudge('/api/run-cpp', { lesson: lesson.id, code, input: $('stdin').value },
-      wait => show(wait || working)))
+    const result = await askJudge('/api/run-cpp',
+      { drill: activeCodeKey(), code, ...(drill ? {} : { input: $('stdin').value }) }, wait => show(wait || working))
+    text = drill && result.status === 'done' && activeRun?.message.id === ticket
+      ? reportTests(key, drill, result.results.map(item => ({
+        stdout: item.output, error: item.status === 'ok' ? '' : [verdicts[item.status], item.stderr].filter(Boolean).join('\n')
+      })))
+      : runVerdict(result)
   } catch {
     text = cppUnavailable
   }
   if (activeRun?.message.id !== ticket) return
   activeRun = undefined
   statuses.set(key, text)
-  if (activeCodeKey() === key) updateConsole()
+  if (activeRunKey() === key) updateConsole()
 }
 
 const cppUnavailable = 'The C++ runner is unavailable right now. Your code is saved, so try again shortly.'
 
 function runVerdict(result) {
-  const output = (result.output ?? '').trimEnd()
-  if (result.status === 'ok') return output || 'No output.'
   if (result.status === 'compile_error') return 'Compile error:\n' + (result.message || 'g++ rejected the code.')
-  if (result.status === 'runtime_error') {
-    return 'Runtime error. Check your array bounds and input reading.' + (output ? '\n\n' + output : '')
-  }
-  if (result.status === 'unavailable') return cppUnavailable
-  return verdicts[result.status] ?? result.error ?? cppUnavailable
+  if (result.status !== 'done') return result.error ?? cppUnavailable
+  const [{ status, output, stderr }] = result.results
+  const text = [output.trimEnd(), stderr.trimEnd()].filter(Boolean).join('\n')
+  if (status === 'ok') return text || 'No output.'
+  return [verdicts[status] ?? cppUnavailable, text].filter(Boolean).join('\n\n')
+}
+
+// Compares outputs with the visible tests, stores the table and returns the summary line.
+function reportTests(key, drill, results) {
+  const report = drill.cases.map((item, i) => {
+    const result = results[i]
+    const error = result ? (result.error ?? '').trim() : 'Not run, because an earlier test was stopped.'
+    const actual = normalizeOut(result?.stdout)
+    const expected = normalizeOut(item.expected)
+    return { label: item.label, pass: !error && actual === expected, expected, actual, error }
+  })
+  testReports.set(key, report)
+  const passed = report.filter(item => item.pass).length
+  return passed === report.length
+    ? `All ${passed} visible tests passed. Submit to the judge: it also runs hidden and large tests.`
+    : `${passed} of ${report.length} visible tests passed. See the failing test above.`
 }
 
 const verdicts = {
@@ -1992,13 +2007,13 @@ const verdicts = {
   wrong_answer: 'Wrong answer.',
   time_limit: 'Time limit exceeded. Recheck the cost of your approach.',
   memory_limit: 'Memory limit exceeded.',
-  runtime_error: 'Runtime error. Try debugging with your own input.',
+  runtime_error: 'Runtime error. Check your bounds and input reading, then try your own input.',
   output_limit: 'Output limit exceeded.',
   unavailable: 'The submission judge is unavailable right now. Your code is saved, so try again shortly.'
 }
 async function submit() {
-  const key = activeCodeKey()
-  const { id } = lesson
+  const key = activeRunKey()
+  const id = activeCodeKey()
   const code = editor.state.doc.toString()
   if (!code.trim() || code.length > 30_000) {
     $('output').textContent = 'Enter ' + (courseKey === 'cpp' ? 'C++' : 'Python') + ' code of up to 30,000 characters.'
@@ -2008,14 +2023,15 @@ async function submit() {
   const acceptedKey = storage.key('accepted:' + id)
   const show = text => {
     statuses.set(key, text)
-    if (activeCodeKey() === key) updateConsole()
+    if (activeRunKey() === key) updateConsole()
   }
   const working = 'Checking your submission…'
   submissions.add(key)
+  testReports.delete(key)
   show(working)
   let text = verdicts.unavailable
   try {
-    const result = await askJudge('/api/submit', courseKey === 'cpp' ? { lesson: id, code, course: 'cpp' } : { lesson: id, code },
+    const result = await askJudge('/api/submit', { drill: id, code, course: courseKey },
       wait => show(wait || working))
     if (result.status === 'accepted') {
       try { localStorage.setItem(acceptedKey, '1') } catch { /* Storage is optional. */ }
@@ -2034,31 +2050,17 @@ window.addEventListener('message', event => {
   const data = event.data
   if (event.source !== runner.contentWindow || data?.type !== 'python-result' ||
       !activeRun || data.id !== activeRun.message.id) return
-  const { chapter, key, mode, drill } = activeRun
+  const { key, mode, drill } = activeRun
   activeRun = undefined
   if (mode === 'tests' && drill?.cases?.length) {
     if (data.error || !Array.isArray(data.results)) {
       statuses.set(key, String(data.error || 'The runtime returned an invalid result.'))
     } else {
-      const report = drill.cases.map((c, idx) => {
-        const res = data.results[idx] ?? {}
-        const errText = [res.stderr, res.error].filter(Boolean).join('\n').trim()
-        const actual = normalizeOut(res.stdout)
-        const expected = normalizeOut(c.expected)
-        const pass = !errText && actual === expected
-        return { label: c.label, pass, expected, actual, error: errText }
-      })
-      testReports.set(key, report)
-      const passed = report.filter(r => r.pass).length
-      if (passed === report.length) {
-        storage.set('accepted:' + key, '1')
-        if (drill.labIndex !== undefined) storage.set('accepted:' + chapter.id, '1')
-        statuses.set(key, `All ${report.length} test cases passed! ✓`)
-      } else {
-        statuses.set(key, `${passed} of ${report.length} test cases passed. Inspect the failing test above.`)
-      }
+      statuses.set(key, reportTests(key, drill, data.results.map(item => ({
+        stdout: item.stdout, error: [item.stderr, item.error].filter(Boolean).join('\n')
+      }))))
     }
-    if (activeCodeKey() === key) updateConsole()
+    if (activeRunKey() === key) updateConsole()
     renderProgress()
     return
   }
@@ -2068,7 +2070,7 @@ window.addEventListener('message', event => {
     ? outputs.filter(Boolean).join('\n') || 'No output.'
     : String(data.error || 'The runtime returned an invalid result.')
   statuses.set(key, message)
-  if (activeCodeKey() === key) updateConsole()
+  if (activeRunKey() === key) updateConsole()
 })
 
 function renderChat() {
