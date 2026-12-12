@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { cppNotes, optionOrder, quizNotes, stageFor, stages, topicState } from './plan.mjs'
+import { modulesFor, noiModules, outsideNoi } from './noi.mjs'
 import { quizzes } from './quizzes.mjs'
 import { cppQuizzes } from './quizzes-cpp.mjs'
 
@@ -53,5 +54,18 @@ test('a topic asks for the lesson, then its drill, then two problems', () => {
 })
 
 test('the plan starts at the stage that fits a rating', () => {
-  assert.deepEqual([null, 800, 1250, 1500, 1899, 2400].map(stageFor), [0, 0, 1, 2, 3, 4])
+  assert.deepEqual([null, 800, 1250, 1500, 1899, 2199, 2400].map(stageFor), [0, 0, 1, 2, 3, 4, 5])
+})
+
+test('every lesson is matched with a NOI.PH module, and every module with a lesson', () => {
+  const planned = stages.flatMap(stage => stage.notes)
+  for (const stem of planned) assert.equal(modulesFor(stem).length === 0, outsideNoi.includes(stem), stem)
+  for (const module of noiModules) {
+    assert.ok(module.lessons.length, module.name)
+    for (const stem of module.lessons) assert.ok(planned.includes(stem), module.name + ': ' + stem)
+  }
+  for (const course of built) {
+    const map = course.at(-1).notes.find(note => note.name === 'noi_training_map.md')
+    for (const module of noiModules) assert.ok(map.markdown.includes('| **' + module.name + '**'), module.name)
+  }
 })

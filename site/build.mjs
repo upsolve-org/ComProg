@@ -10,6 +10,7 @@ import { chapterAssessments } from './assessments.mjs'
 import { recommendedByChapter } from './recommended.mjs'
 import { unpackProblems } from './codeforces.mjs'
 import { buildFilmChapters, filmNotes } from './video.mjs'
+import { noiGuide } from './noi.mjs'
 import { cppNotes, noteTitles, quizNotes, stages } from './plan.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -19,18 +20,18 @@ const titles = ['Getting started', 'Foundations and complexity', 'Binary and ter
   'Dynamic programming', 'Graph algorithms', 'Trees and lowest common ancestors',
   'Mathematics and number theory', 'String algorithms', 'Advanced techniques', 'Reference library']
 const noteOrder = [
-  'python_cp_guide codeforces_platform_guide',
-  'fast_io_and_templates prefix_sums_and_diff_arrays',
+  'python_cp_guide codeforces_platform_guide contest_strategy_and_debugging',
+  'fast_io_and_templates prefix_sums_and_diff_arrays complete_search_and_backtracking',
   'binary_search_templates ternary_search',
   'two_pointers_templates sliding_window_templates',
   'sorting_and_custom_keys greedy_templates',
-  'dsu_disjoint_set_union fenwick_tree segment_tree monotonic_stack_and_queue ordered_set_python',
-  '01_knapsack_and_subsets grid_and_paths_dp lis_and_lcs interval_and_range_dp tree_dp bitmask_dp',
-  'graph_traversal_bfs_dfs topological_sort shortest_path_dijkstra shortest_path_bellman_floyd minimum_spanning_tree bridges_and_articulation_points',
-  'tree_basics_and_euler_tour binary_lifting_lca',
-  'gcd_extended_euclidean primes_and_sieve modular_arithmetic_and_combinatorics bitwise_operations',
-  'polynomial_rolling_hash kmp_prefix_function z_algorithm trie_prefix_tree',
-  'constructive_algorithms mo_algorithm_and_sqrt_decomp game_theory_nim',
+  'dsu_disjoint_set_union fenwick_tree segment_tree monotonic_stack_and_queue ordered_set_python sparse_table lazy_segment_tree persistent_segment_tree treap',
+  '01_knapsack_and_subsets grid_and_paths_dp lis_and_lcs interval_and_range_dp tree_dp bitmask_dp digit_dp matrix_exponentiation dp_optimizations',
+  'graph_traversal_bfs_dfs topological_sort shortest_path_dijkstra shortest_path_bellman_floyd minimum_spanning_tree bridges_and_articulation_points strongly_connected_components euler_paths max_flow_and_matching offline_dynamic_connectivity',
+  'tree_basics_and_euler_tour binary_lifting_lca heavy_light_decomposition centroid_decomposition',
+  'gcd_extended_euclidean primes_and_sieve modular_arithmetic_and_combinatorics bitwise_operations divisor_block_sums chinese_remainder_and_lucas geometry_basics floating_point_and_randomness',
+  'polynomial_rolling_hash kmp_prefix_function z_algorithm trie_prefix_tree set_and_tree_hashing',
+  'constructive_algorithms mo_algorithm_and_sqrt_decomp game_theory_nim sprague_grundy',
   'codeforces_catalog_full'
 ]
 
@@ -179,6 +180,20 @@ const cppCourse = await buildCourse({
   base: 'cpp/', moduleFolder: cppFolders, order: cppOrder, lessonList: cppLabs, quizList: cppQuizzes,
   skip: pythonOnly, language: 'cpp'
 })
+
+// The reference chapter gets a page that matches each NOI.PH module with the lessons here.
+for (const [language, chapters] of [['python', course], ['cpp', cppCourse]]) {
+  const name = 'noi_training_map.md'
+  chapters.at(-1).notes.splice(1, 0, {
+    name, taught: true, title: noteTitles.noi_training_map,
+    markdown: noiGuide(stem => {
+      const file = noteFile(stem, language)
+      const chapter = chapters.find(item => item.notes.some(note => note.name === file))
+      if (!chapter) throw new Error('A NOI.PH module names an unknown lesson: ' + stem + '.')
+      return { path: chapter.id + '/' + file, title: chapter.notes.find(note => note.name === file).title }
+    })
+  })
+}
 
 // Every taught lesson belongs to exactly one stage of the training plan.
 for (const [language, chapters] of [['python', course], ['cpp', cppCourse]]) {

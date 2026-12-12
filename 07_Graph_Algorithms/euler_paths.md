@@ -1,0 +1,96 @@
+# Euler paths and circuits
+
+An Euler path uses every edge exactly once. An Euler circuit also ends where it started. Do not confuse them with a Hamiltonian path, which visits every vertex once and is much harder to find.
+
+## 1. When Does One Exist?
+
+All edges must lie in one connected piece. Then count:
+
+| | Circuit | Path |
+|---|---|---|
+| Undirected | every degree is even | exactly two vertices have an odd degree |
+| Directed | in-degree equals out-degree everywhere | the start has one extra edge out, the end has one extra edge in |
+
+The reason is simple: each time the path passes through a vertex, it uses one edge to come in and one to go out.
+
+## 2. Hierholzer's Algorithm
+
+Walk along unused edges until you are stuck. You can only get stuck at the end of the path. Then step back. Each time you step back from a vertex, add it to the answer. If that vertex still has unused edges, the walk continues from there and its detour lands in the right place.
+
+The program reads an undirected graph and prints an Euler path, or -1. The vertices come out in reverse order, which is also a valid path.
+
+```python
+import sys
+
+
+def main():
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    n, m = data[0], data[1]
+    adj = [[] for _ in range(n)]         # (neighbour, edge number)
+    for i in range(m):
+        u, v = data[2 + 2 * i] - 1, data[3 + 2 * i] - 1
+        adj[u].append((v, i))
+        adj[v].append((u, i))
+
+    odd = [v for v in range(n) if len(adj[v]) % 2]
+    with_edges = [v for v in range(n) if adj[v]]
+    start = (odd or with_edges or [0])[0]
+
+    used = [False] * m
+    path, answer = [start], []
+    while path:
+        u = path[-1]
+        while adj[u] and used[adj[u][-1][1]]:
+            adj[u].pop()
+        if adj[u]:
+            v, i = adj[u].pop()
+            used[i] = True
+            path.append(v)
+        else:
+            answer.append(u + 1)
+            path.pop()
+
+    if len(odd) > 2 or len(answer) != m + 1:
+        print(-1)
+    else:
+        print(*answer)
+
+
+main()
+```
+
+Example input:
+
+```text
+4 5
+1 2
+2 3
+3 1
+3 4
+4 1
+```
+
+Example output:
+
+```text
+3 2 1 3 4 1
+```
+
+Two details matter:
+
+- Mark edges as used, not vertices. Give each edge a number so that both directions share it.
+- Remove each edge from its list when you look at it. Otherwise a vertex with many edges is scanned again and again, and the time becomes quadratic.
+
+## 3. Check Connectivity at the End
+
+There is no need for a separate search. If the answer has fewer than $m + 1$ vertices, some edges were never reached, so no Euler path exists.
+
+## 4. Where It Appears
+
+- **Words that chain together.** Each word is an edge from its first letter to its last.
+- **Strings with every short pattern.** Each pattern of length $k$ is an edge between its first $k-1$ and last $k-1$ letters.
+- **Giving directions to edges** so that each vertex has as many in as out. Join the odd vertices to one extra vertex, then follow an Euler circuit.
+
+## 5. Complexity
+
+Every edge is looked at twice, so the time is $O(n + m)$.
