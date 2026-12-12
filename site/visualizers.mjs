@@ -938,13 +938,12 @@ export function mountVisualizer(container, hit, options = {}) {
   controls.className = 'viz-controls'
   controls.setAttribute('role', 'group')
   controls.setAttribute('aria-label', 'Playback controls')
-  const first = button('⏮', 'viz-first', 'Start')
-  const back = button('◀ Step', 'viz-back', 'Step back')
-  const play = button('▶ Play', 'viz-play')
-  const next = button('Step ▶', 'viz-next', 'Step forward')
-  const reset = button('↺', 'viz-reset', 'Reset to the first step')
+  const first = button('Start over', 'viz-first', 'Back to the first step')
+  const back = button('Back', 'viz-back', 'Step back')
+  const play = button('Play', 'viz-play')
+  const next = button('Next', 'viz-next', 'Step forward')
   play.setAttribute('aria-pressed', 'false')
-  controls.append(first, back, play, next, reset)
+  controls.append(first, back, play, next)
   controls.append(progress)
 
   const timing = document.createElement('div')
@@ -1018,7 +1017,7 @@ export function mountVisualizer(container, hit, options = {}) {
     const applyTyped = () => {
       if (!typed.value.trim()) { showNotice(); return }
       const usable = usableTyped()
-      showNotice(usable ? '' : 'Input not usable — showing the default preset.')
+      showNotice(usable ? '' : 'That input does not work here, so the example input is shown.')
       presetSelect.value = '-1'
       restart(0, typed.value)
     }
@@ -1047,12 +1046,14 @@ export function mountVisualizer(container, hit, options = {}) {
     frameSVG.setAttribute('viewBox', '0 0 ' + one.width + ' ' + one.height)
     frameSVG.setAttribute('width', String(one.width))
     frameSVG.style.aspectRatio = one.width + ' / ' + one.height
+    frameSVG.style.maxWidth = one.width * 1.7 + 'px'
     const two = hit.extraRender && !options.primaryOnly ? hit.extraRender(extraSVG, frame, { width: 400, hit }) : undefined
     if (extraStage.isConnected) extraStage.hidden = !two
     if (two) {
       extraSVG.setAttribute('viewBox', '0 0 ' + two.width + ' ' + two.height)
       extraSVG.setAttribute('width', String(two.width))
       extraSVG.style.aspectRatio = two.width + ' / ' + two.height
+      extraSVG.style.maxWidth = two.width * 1.7 + 'px'
     }
     updateExplanation(frame)
     readout.replaceChildren(...formatVars(frame.vars).flatMap(pair => {
@@ -1088,7 +1089,7 @@ export function mountVisualizer(container, hit, options = {}) {
     state.playing = false
     clearTimeout(state.timer)
     play.setAttribute('aria-pressed', 'false')
-    play.textContent = '▶ Play'
+    play.textContent = 'Play'
   }
 
   function tick() {
@@ -1096,7 +1097,7 @@ export function mountVisualizer(container, hit, options = {}) {
     const bounds = stepBounds(state.index + 1, result.frames.length)
     state.index = bounds.index
     draw()
-    if (bounds.atEnd) return
+    if (bounds.atEnd) return stopTimer()
     state.timer = setTimeout(tick, reducedMotion() ? speedOf(speed.value) / 2 : speedOf(speed.value))
   }
 
@@ -1105,14 +1106,13 @@ export function mountVisualizer(container, hit, options = {}) {
     if (stepBounds(state.index, result.frames.length).atEnd) state.index = 0
     state.playing = true
     play.setAttribute('aria-pressed', 'true')
-    play.textContent = '❚❚ Pause'
+    play.textContent = 'Pause'
     tick()
   }
 
   first.onclick = () => go(0)
   back.onclick = () => go(state.index - 1)
   next.onclick = () => go(state.index + 1)
-  reset.onclick = () => restart(Number(presetSelect.value), state.value)
   play.onclick = togglePlay
   speed.onchange = () => { if (state.playing) { clearTimeout(state.timer); tick() } }
   // A stored preset wins over whatever text is still in the box.
