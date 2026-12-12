@@ -11,13 +11,10 @@ A greedy algorithm is only correct when a local choice can be exchanged for the 
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<pair<long long, long long>> events(n);          // (end, start)
-    for (auto &[end, start] : events) cin >> start >> end;
+    for (auto& [end, start] : events) cin >> start >> end;
     sort(events.begin(), events.end());
     long long last = LLONG_MIN;
     int taken = 0;
@@ -40,13 +37,10 @@ Maximise the number of jobs finished before their deadlines.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<pair<long long, long long>> jobs(n);            // (deadline, duration)
-    for (auto &[deadline, duration] : jobs) cin >> duration >> deadline;
+    for (auto& [deadline, duration] : jobs) cin >> duration >> deadline;
     sort(jobs.begin(), jobs.end());
     priority_queue<long long> chosen;                       // durations, largest on top
     long long total = 0;
@@ -74,15 +68,12 @@ Least cost per unit first:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     long long budget;
     cin >> n >> budget;
     vector<pair<long long, long long>> items(n);            // (cost, value)
-    for (auto &[cost, value] : items) cin >> cost >> value;
-    sort(items.begin(), items.end(), [](const auto &a, const auto &b) {
+    for (auto& [cost, value] : items) cin >> cost >> value;
+    sort(items.begin(), items.end(), [](const auto& a, const auto& b) {
         return (__int128)a.first * b.second < (__int128)b.first * a.second;   // cost/value
     });
     long long value = 0;

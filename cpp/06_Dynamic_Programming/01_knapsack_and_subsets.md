@@ -11,18 +11,15 @@ Both problems ask for a subset with a constraint. The state is either the best v
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, capacity;
     cin >> n >> capacity;
     vector<long long> best(capacity + 1, LLONG_MIN);
     best[0] = 0;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < n; i++) {
         int weight;
         long long value;
         cin >> weight >> value;
-        for (int c = capacity; c >= weight; --c) {
+        for (int c = capacity; c >= weight; c--) {
             if (best[c - weight] == LLONG_MIN) continue;      // unreachable state
             best[c] = max(best[c], best[c - weight] + value);
         }
@@ -44,14 +41,11 @@ When values are non-negative and the question is only *which* sums are reachable
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, target;
     cin >> n >> target;
     bitset<200'001> reachable;
     reachable[0] = 1;
-    for (int i = 0, x; i < n; ++i) {
+    for (int i = 0, x; i < n; i++) {
         cin >> x;
         reachable |= reachable << x;                          // "or" keeps both skipping and taking
     }
@@ -72,17 +66,14 @@ Number of subsets with sum $S$, modulo $10^9+7$:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, target;
     cin >> n >> target;
     constexpr int MOD = 1'000'000'007;
     vector<int> ways(target + 1, 0);
     ways[0] = 1;
-    for (int i = 0, x; i < n; ++i) {
+    for (int i = 0, x; i < n; i++) {
         cin >> x;
-        for (int c = target; c >= x; --c) ways[c] = (ways[c] + ways[c - x]) % MOD;
+        for (int c = target; c >= x; c--) ways[c] = (ways[c] + ways[c - x]) % MOD;
     }
     cout << ways[target] << '\n';
 }

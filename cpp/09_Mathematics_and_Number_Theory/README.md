@@ -21,14 +21,11 @@ C++ has no big integers, so every sum, product and modulus must fit in a fixed t
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<bool> composite(n + 1, false);
     vector<int> primes;
-    for (int i = 2; i <= n; ++i) {
+    for (int i = 2; i <= n; i++) {
         if (composite[i]) continue;
         primes.push_back(i);
         if (1LL * i * i <= n)
@@ -56,9 +53,6 @@ long long power(long long base, long long exponent, long long mod) {
 }
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     long long a, b, m;
     cin >> a >> b >> m;
     cout << power(a, b, m) << '\n';
@@ -85,9 +79,6 @@ long long extended(long long a, long long b, long long &x, long long &y) {
 }
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     long long a, m;
     cin >> a >> m;
     long long x, y;
@@ -108,14 +99,11 @@ The inverse exists exactly when $\gcd(a, m) = 1$; for a prime modulus `power(a, 
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     constexpr long long MOD = 1'000'000'007;
     int n;
     cin >> n;
     vector<long long> factorial(n + 1, 1), inverseFactorial(n + 1, 1);
-    for (int i = 1; i <= n; ++i) factorial[i] = factorial[i - 1] * i % MOD;
+    for (int i = 1; i <= n; i++) factorial[i] = factorial[i - 1] * i % MOD;
     auto power = [&](long long base, long long exponent) {
         long long result = 1;
         for (base %= MOD; exponent; exponent >>= 1, base = (__int128)base * base % MOD)
@@ -123,7 +111,7 @@ int main() {
         return result;
     };
     inverseFactorial[n] = power(factorial[n], MOD - 2);
-    for (int i = n; i > 1; --i) inverseFactorial[i - 1] = inverseFactorial[i] * i % MOD;
+    for (int i = n; i > 1; i--) inverseFactorial[i - 1] = inverseFactorial[i] * i % MOD;
     auto choose = [&](int a, int b) {
         return a < b ? 0LL : factorial[a] * inverseFactorial[b] % MOD * inverseFactorial[a - b] % MOD;
     };
@@ -142,9 +130,6 @@ Fermat's inverse needs $n < \text{MOD}$; beyond that, use Lucas' theorem.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     unsigned long long x;
     cin >> x;
     cout << popcount(x) << ' ' << (63 - countl_zero(x)) << ' ';   // countl_zero is 64 for x = 0

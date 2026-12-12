@@ -15,15 +15,12 @@ A constructive problem states properties of the object to build (`n` even, first
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;                                        // n >= 2
     vector<int> a(n);
     iota(a.begin(), a.end(), 1);                     // distinct and already valid
     if (n % 2 == 0) swap(a[n / 2 - 1], a[0]);        // fixes any parity property at the ends
-    for (int i = 0; i < n; ++i) cout << a[i] << " \n"[i + 1 == n];
+    for (int i = 0; i < n; i++) cout << a[i] << " \n"[i + 1 == n];
 }
 ```
 
@@ -35,8 +32,8 @@ Many constructive tasks become trivial once the parity or the signs are matched:
 
 ```cpp
 // Sum of `n` distinct positive values equals 0 modulo 2 -> pair positives and negatives
-for (int i = 1; i <= n / 2; ++i) cout << 2 * i << ' ';
-for (int i = 1; i <= n / 2; ++i) cout << -2 * i << ' ';
+for (int i = 1; i <= n / 2; i++) cout << 2 * i << ' ';
+for (int i = 1; i <= n / 2; i++) cout << -2 * i << ' ';
 ```
 
 ---

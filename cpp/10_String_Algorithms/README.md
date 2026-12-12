@@ -20,20 +20,17 @@ String work in C++ is bulk work: `std::string` scans are vectorised, and a per-c
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string pattern, text;
     cin >> pattern >> text;
     int m = (int)pattern.size();
     vector<int> failure(m, 0);
-    for (int i = 1, k = 0; i < m; ++i) {
+    for (int i = 1, k = 0; i < m; i++) {
         while (k && pattern[i] != pattern[k]) k = failure[k - 1];
         if (pattern[i] == pattern[k]) ++k;
         failure[i] = k;
     }
     int count = 0;
-    for (int i = 0, k = 0; i < (int)text.size(); ++i) {
+    for (int i = 0, k = 0; i < (int)text.size(); i++) {
         while (k && text[i] != pattern[k]) k = failure[k - 1];
         if (text[i] == pattern[k]) ++k;
         if (k == m) { ++count; k = failure[k - 1]; }        // overlaps allowed
@@ -53,14 +50,11 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string s;
     cin >> s;
     int n = (int)s.size();
     vector<int> z(n, 0);
-    for (int i = 1, l = 0, r = 0; i < n; ++i) {
+    for (int i = 1, l = 0, r = 0; i < n; i++) {
         if (i < r) z[i] = min(r - i, z[i - l]);
         while (i + z[i] < n && s[z[i]] == s[i + z[i]]) ++z[i];
         if (i + z[i] > r) { l = i; r = i + z[i]; }
@@ -81,9 +75,6 @@ The `if (i < r)` copy is what keeps the total work linear.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string s;
     cin >> s;
     constexpr unsigned long long BASE = 131, MOD = (1ULL << 61) - 1;
@@ -93,7 +84,7 @@ int main() {
         return reduced >= MOD ? reduced - MOD : reduced;
     };
     vector<unsigned long long> prefix(s.size() + 1, 0);
-    for (size_t i = 0; i < s.size(); ++i) prefix[i + 1] = (multiply(prefix[i], BASE) + s[i]) % MOD;
+    for (size_t i = 0; i < s.size(); i++) prefix[i + 1] = (multiply(prefix[i], BASE) + s[i]) % MOD;
     cout << prefix[s.size()] << '\n';
 }
 ```
@@ -109,9 +100,6 @@ For substrings precompute `power[i] = BASE^i mod MOD` once, then `(prefix[r] + M
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int q;
     cin >> q;
     vector<array<int, 26>> children(1);

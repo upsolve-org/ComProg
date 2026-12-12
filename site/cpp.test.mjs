@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { cppQuizzes } from './quizzes-cpp.mjs'
 import { cppLabs } from './labs-cpp.mjs'
+import { chapterAssessments } from './assessments.mjs'
 
 const root = new URL('../', import.meta.url)
 
@@ -36,4 +37,10 @@ test('built dist/course-cpp.json contains all 13 modules, 12 labs, and 42 quizze
   assert.equal(courseCpp.filter(ch => ch.lab).length, 12)
   assert.equal(courseCpp.reduce((sum, ch) => sum + (ch.quizzes?.length ?? 0), 0), 42)
   assert.ok(courseCpp.every(ch => ch.sections.length > 0 && ch.notes.length > 0))
+})
+
+test('C++ starters stay plain, without the fast I/O lines', () => {
+  const starters = [...cppLabs.map(lab => lab.starter), ...Object.values(chapterAssessments).flat().map(drill => drill.cppStarter)]
+  assert.ok(starters.length > 40)
+  for (const starter of starters) assert.doesNotMatch(starter, /sync_with_stdio|cin\.tie/)
 })

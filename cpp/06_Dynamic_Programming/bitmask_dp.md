@@ -11,22 +11,19 @@ Bitmask DP is the tool when $n \le 22$: the set of already-chosen items is the s
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;                                                // n <= 20
     vector<vector<long long>> cost(n, vector<long long>(n));
-    for (auto &row : cost) for (auto &x : row) cin >> x;
+    for (auto& row : cost) for (auto& x : row) cin >> x;
 
     const int full = 1 << n;
     vector<long long> best(full, LLONG_MAX);
     best[0] = 0;
-    for (int mask = 0; mask < full; ++mask) {
+    for (int mask = 0; mask < full; mask++) {
         if (best[mask] == LLONG_MAX) continue;
         int worker = popcount((unsigned)mask);
         if (worker == n) continue;
-        for (int job = 0; job < n; ++job)
+        for (int job = 0; job < n; job++)
             if (!(mask >> job & 1))
                 best[mask | 1 << job] = min(best[mask | 1 << job], best[mask] + cost[worker][job]);
     }
@@ -45,9 +42,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int mask;
     cin >> mask;
     vector<int> sums(1 << 20, 0);
@@ -70,9 +64,6 @@ Least set bit and its index (C++20):
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     unsigned mask;
     cin >> mask;
     for (unsigned rest = mask; rest; rest &= rest - 1)

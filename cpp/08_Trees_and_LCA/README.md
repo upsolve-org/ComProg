@@ -20,20 +20,17 @@ A tree is a connected graph with $n - 1$ edges. `vector<vector<int>>` is fine fo
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < n - 1; ++i) {
+    for (int i = 0; i < n - 1; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
         adj[v - 1].push_back(u - 1);
     }
     vector<int> parent(n, -1), depth(n, 0), order{0};
-    for (size_t i = 0; i < order.size(); ++i) {
+    for (size_t i = 0; i < order.size(); i++) {
         int u = order[i];
         for (int v : adj[u]) if (v != parent[u]) { parent[v] = u; depth[v] = depth[u] + 1; order.push_back(v); }
     }
@@ -54,13 +51,10 @@ The `parent` check replaces a visited array because a tree has no cross edges.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < n - 1; ++i) {
+    for (int i = 0; i < n - 1; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
@@ -68,12 +62,12 @@ int main() {
     }
     vector<int> tin(n), tout(n), order{0}, parent(n, -1);
     int timer = 0;
-    for (size_t i = 0; i < order.size(); ++i) {
+    for (size_t i = 0; i < order.size(); i++) {
         int u = order[i];
         tin[u] = timer++;
         for (int v : adj[u]) if (v != parent[u]) { parent[v] = u; order.push_back(v); }
     }
-    for (int i = n - 1; i >= 0; --i) tout[order[i]] = timer;   // BFS order reversed is post-order enough for sizes
+    for (int i = n - 1; i >= 0; i--) tout[order[i]] = timer;   // BFS order reversed is post-order enough for sizes
     cout << tin[0] << ' ' << tout[0] << '\n';
 }
 ```
@@ -89,22 +83,19 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < n - 1; ++i) { int u, v; cin >> u >> v; adj[u - 1].push_back(v - 1); adj[v - 1].push_back(u - 1); }
+    for (int i = 0; i < n - 1; i++) { int u, v; cin >> u >> v; adj[u - 1].push_back(v - 1); adj[v - 1].push_back(u - 1); }
 
     const int LOG = 32 - __builtin_clz(n);
     vector<vector<int>> up(LOG, vector<int>(n, 0));
     vector<int> depth(n, 0), order{0};
-    for (size_t i = 0; i < order.size(); ++i) {
+    for (size_t i = 0; i < order.size(); i++) {
         int u = order[i];
         for (int v : adj[u]) if (v != up[0][u]) { up[0][v] = u; depth[v] = depth[u] + 1; order.push_back(v); }
     }
-    for (int k = 1; k < LOG; ++k) for (int v = 0; v < n; ++v) up[k][v] = up[k - 1][up[k - 1][v]];
+    for (int k = 1; k < LOG; k++) for (int v = 0; v < n; v++) up[k][v] = up[k - 1][up[k - 1][v]];
 
     while (q--) {
         int a, b;

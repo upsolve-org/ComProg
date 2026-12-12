@@ -11,9 +11,6 @@ A trie stores a string set by shared prefixes: each node is a character step, an
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int q;
     cin >> q;
     vector<array<int, 26>> children(1);

@@ -11,14 +11,11 @@ An edge is a **bridge** if removing it disconnects its component; a vertex is an
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<pair<int, int>> edges(m);
     vector<vector<int>> adj(n);
-    for (auto &[u, v] : edges) {
+    for (auto& [u, v] : edges) {
         cin >> u >> v;
         --u, --v;
         adj[u].push_back(v);
@@ -47,7 +44,7 @@ int main() {
         }
         if (parentEdge == -1 && children > 1) articulation.insert(u);
     };
-    for (int v = 0; v < n; ++v) if (tin[v] == -1) dfs(v, -1);
+    for (int v = 0; v < n; v++) if (tin[v] == -1) dfs(v, -1);
 
     cout << bridges.size() << ' ' << articulation.size() << '\n';
     for (auto [a, b] : bridges) cout << a + 1 << ' ' << b + 1 << '\n';

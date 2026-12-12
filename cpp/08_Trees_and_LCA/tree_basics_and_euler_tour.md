@@ -23,13 +23,10 @@ pair<int, int> farthest(const vector<vector<int>> &adj, int start) {
 }
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < n - 1; ++i) {
+    for (int i = 0; i < n - 1; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
@@ -63,25 +60,22 @@ Pre-order gives each subtree a contiguous `[tin, tout)` interval; a Fenwick tree
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < n - 1; ++i) { int u, v; cin >> u >> v; adj[u - 1].push_back(v - 1); adj[v - 1].push_back(u - 1); }
+    for (int i = 0; i < n - 1; i++) { int u, v; cin >> u >> v; adj[u - 1].push_back(v - 1); adj[v - 1].push_back(u - 1); }
     vector<long long> value(n);
-    for (auto &x : value) cin >> x;
+    for (auto& x : value) cin >> x;
 
     vector<int> tin(n), order{0}, parent(n, -1);
     int timer = 0;
-    for (size_t i = 0; i < order.size(); ++i) {
+    for (size_t i = 0; i < order.size(); i++) {
         int u = order[i];
         tin[u] = timer++;
         for (int v : adj[u]) if (v != parent[u]) { parent[v] = u; order.push_back(v); }
     }
     vector<long long> tour(n);
-    for (int u = 0; u < n; ++u) tour[tin[u]] = value[u];
+    for (int u = 0; u < n; u++) tour[tin[u]] = value[u];
     for (int t : tour) cout << t << ' ';
     cout << '\n';
 }
@@ -98,7 +92,7 @@ The full stack-free `[tin, tout)` pair uses the reversed `order`, exactly as mod
 ```cpp
 vector<int> tout(n);
 int reach = 0;
-for (int i = n - 1; i >= 0; --i) {
+for (int i = n - 1; i >= 0; i--) {
     int u = order[i];
     reach = max(reach, tin[u] + 1);
     tout[u] = reach;

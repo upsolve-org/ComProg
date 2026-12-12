@@ -11,9 +11,6 @@ Signed-shift behaviour is defined in C++20, but `unsigned long long` is still th
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int low, high;
     cin >> low >> high;                              // inclusive, 0 <= low <= high < 64
     unsigned long long mask = (1ULL << (high - low + 1)) - 1;
@@ -55,9 +52,6 @@ visit(0);                                          // the empty set, outside the
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     unsigned long long x, y;
     cin >> x >> y;
     cout << popcount(x) << '\n';                   // set bits

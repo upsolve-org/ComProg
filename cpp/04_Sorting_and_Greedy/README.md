@@ -23,18 +23,15 @@ A comparator must return `true` exactly when `a` must come **before** `b`. Retur
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<pair<int, string>> people(n);
-    for (auto &[age, name] : people) cin >> age >> name;
-    sort(people.begin(), people.end(), [](const auto &a, const auto &b) {
+    for (auto& [age, name] : people) cin >> age >> name;
+    sort(people.begin(), people.end(), [](const auto& a, const auto& b) {
         if (a.first != b.first) return a.first > b.first;      // older first
         return a.second < b.second;                            // ties by name
     });
-    for (const auto &[age, name] : people) cout << age << ' ' << name << '\n';
+    for (const auto& [age, name] : people) cout << age << ' ' << name << '\n';
 }
 ```
 
@@ -49,14 +46,11 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<string> names(n);
     vector<int> heights(n);
-    for (int i = 0; i < n; ++i) cin >> names[i] >> heights[i];
+    for (int i = 0; i < n; i++) cin >> names[i] >> heights[i];
     vector<size_t> order(n);
     iota(order.begin(), order.end(), 0);
     stable_sort(order.begin(), order.end(),
@@ -78,13 +72,10 @@ Select the most non-overlapping intervals: sort by end, take the first that star
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<pair<long long, long long>> events(n);
-    for (auto &[end, start] : events) cin >> start >> end;      // stored (end, start)
+    for (auto& [end, start] : events) cin >> start >> end;      // stored (end, start)
     sort(events.begin(), events.end());
     long long last = LLONG_MIN;
     int taken = 0;
@@ -116,13 +107,10 @@ Sort and `unique` before mapping values into an array index:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     vector<long long> values = a;
     sort(values.begin(), values.end());
     values.erase(unique(values.begin(), values.end()), values.end());
@@ -143,9 +131,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     vector<int> v = {1, 2, 3, 4, 5, 6};
     v.erase(remove_if(v.begin(), v.end(), [](int x) { return x % 2 == 0; }), v.end());
     for (int x : v) cout << x << ' ';

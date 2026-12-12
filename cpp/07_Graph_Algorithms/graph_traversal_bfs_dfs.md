@@ -11,13 +11,10 @@ Both traversals visit each reachable vertex once. BFS explores by distance and t
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
@@ -51,23 +48,20 @@ Seed the queue with every source and all distances start at 0; the first arrival
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int h, w;
     cin >> h >> w;
     vector<string> grid(h);
-    for (auto &row : grid) cin >> row;
+    for (auto& row : grid) cin >> row;
     vector<vector<int>> distance(h, vector<int>(w, -1));
     queue<pair<int, int>> frontier;
-    for (int r = 0; r < h; ++r)
-        for (int c = 0; c < w; ++c)
+    for (int r = 0; r < h; r++)
+        for (int c = 0; c < w; c++)
             if (grid[r][c] == 'S') { distance[r][c] = 0; frontier.push({r, c}); }
     const int dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};
     while (!frontier.empty()) {
         auto [r, c] = frontier.front();
         frontier.pop();
-        for (int d = 0; d < 4; ++d) {
+        for (int d = 0; d < 4; d++) {
             int nr = r + dr[d], nc = c + dc[d];
             if (nr < 0 || nc < 0 || nr >= h || nc >= w) continue;
             if (grid[nr][nc] == '#' || distance[nr][nc] != -1) continue;
@@ -90,13 +84,10 @@ Recursive DFS on $2 \times 10^5$ vertices is close to the stack limit; the expli
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < m; ++i) { int u, v; cin >> u >> v; adj[u - 1].push_back(v - 1); }
+    for (int i = 0; i < m; i++) { int u, v; cin >> u >> v; adj[u - 1].push_back(v - 1); }
     vector<char> seen(n, 0);
     vector<int> finish, stack{0};
     seen[0] = 1;
@@ -123,13 +114,10 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
@@ -138,7 +126,7 @@ int main() {
     vector<int> component(n, -1);
     int count = 0;
     queue<int> frontier;
-    for (int start = 0; start < n; ++start) {
+    for (int start = 0; start < n; start++) {
         if (component[start] != -1) continue;
         component[start] = count;
         frontier.push(start);

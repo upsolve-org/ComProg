@@ -11,14 +11,11 @@ Two canonical sequence DPs with different bounds. The LIS has an $O(n \log n)$ s
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> tails;
     tails.reserve(n);
-    for (int i = 0, x; i < n; ++i) {
+    for (int i = 0, x; i < n; i++) {
         cin >> x;
         auto it = lower_bound(tails.begin(), tails.end(), x);  // strict: lower_bound
         if (it == tails.end()) tails.push_back(x); else *it = x;
@@ -40,15 +37,12 @@ Keep the predecessor and the index of the last tail:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n), tails;
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     vector<int> last(n, -1), tailIndex;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < n; i++) {
         auto it = lower_bound(tails.begin(), tails.end(), a[i]);
         int pos = int(it - tails.begin());
         last[i] = pos ? tailIndex[pos - 1] : -1;
@@ -58,7 +52,7 @@ int main() {
     vector<int> answer;
     for (int i = tailIndex.back(); i != -1; i = last[i]) answer.push_back(i);
     reverse(answer.begin(), answer.end());
-    for (size_t k = 0; k < answer.size(); ++k) cout << a[answer[k]] << " \n"[k + 1 == answer.size()];
+    for (size_t k = 0; k < answer.size(); k++) cout << a[answer[k]] << " \n"[k + 1 == answer.size()];
 }
 ```
 
@@ -71,9 +65,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string a, b;
     cin >> a >> b;
     if (b.size() < a.size()) swap(a, b);                     // small string along the width
@@ -81,7 +72,7 @@ int main() {
     vector<int> previous(m + 1, 0), current(m + 1, 0);
     for (char ca : a) {
         fill(current.begin(), current.end(), 0);
-        for (int j = 1; j <= m; ++j) {
+        for (int j = 1; j <= m; j++) {
             current[j] = ca == b[j - 1] ? previous[j - 1] + 1
                                        : max(previous[j], current[j - 1]);
         }

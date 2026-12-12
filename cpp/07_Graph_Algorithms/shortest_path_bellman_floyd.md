@@ -13,19 +13,16 @@ Relax every edge $n - 1$ times. A further improving relaxation proves a negative
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     struct Edge { int u, v; long long w; };
     vector<Edge> edges(m);
-    for (auto &[u, v, w] : edges) { cin >> u >> v >> w; --u, --v; }
+    for (auto& [u, v, w] : edges) { cin >> u >> v >> w; --u, --v; }
 
     const long long INF = LLONG_MAX / 4;
     vector<long long> distance(n, INF);
     distance[0] = 0;
-    for (int round = 0; round < n - 1; ++round) {
+    for (int round = 0; round < n - 1; round++) {
         bool changed = false;
         for (auto [u, v, w] : edges)
             if (distance[u] != INF && distance[u] + w < distance[v]) {
@@ -52,28 +49,25 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     const long long INF = LLONG_MAX / 4;
     vector<vector<long long>> dist(n, vector<long long>(n, INF));
-    for (int i = 0; i < n; ++i) dist[i][i] = 0;
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < n; i++) dist[i][i] = 0;
+    for (int i = 0; i < m; i++) {
         int u, v;
         long long w;
         cin >> u >> v >> w;
         --u, --v;
         dist[u][v] = min(dist[u][v], w);                     // parallel edges: keep the cheapest
     }
-    for (int k = 0; k < n; ++k)
-        for (int i = 0; i < n; ++i) {
+    for (int k = 0; k < n; k++)
+        for (int i = 0; i < n; i++) {
             if (dist[i][k] == INF) continue;
-            for (int j = 0; j < n; ++j)
+            for (int j = 0; j < n; j++)
                 if (dist[k][j] != INF) dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]);
         }
-    for (int i = 0; i < n; ++i) cout << dist[i][n - 1] << ' ';
+    for (int i = 0; i < n; i++) cout << dist[i][n - 1] << ' ';
     cout << '\n';
 }
 ```

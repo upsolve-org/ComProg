@@ -11,13 +11,10 @@ Dijkstra settles vertices in non-decreasing distance order. It needs **non-negat
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<pair<int, long long>>> adj(n);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         long long w;
         cin >> u >> v >> w;
@@ -51,13 +48,10 @@ Weights 0 and 1 only: push 0-edges to the front and 1-edges to the back, and the
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<pair<int, int>>> adj(n);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v, w;
         cin >> u >> v >> w;
         adj[u - 1].push_back({v - 1, w});

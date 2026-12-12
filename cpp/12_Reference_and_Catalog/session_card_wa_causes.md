@@ -16,16 +16,13 @@
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int tests;
     cin >> tests;
     while (tests--) {
         int n;
         cin >> n;
         vector<long long> a(n);                       // rebuilt per test: no stale state
-        for (auto &x : a) cin >> x;
+        for (auto& x : a) cin >> x;
         sort(a.begin(), a.end());
         cout << a.back() - a.front() << '\n';
     }

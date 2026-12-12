@@ -11,14 +11,11 @@ A rolling hash maps a string to an integer so substring equality becomes an inte
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string s;
     cin >> s;
     constexpr unsigned long long BASE = 131;
     vector<unsigned long long> prefix(s.size() + 1, 0), power(s.size() + 1, 1);
-    for (size_t i = 0; i < s.size(); ++i) {
+    for (size_t i = 0; i < s.size(); i++) {
         prefix[i + 1] = prefix[i] * BASE + (unsigned char)s[i];   // wraps mod 2^64
         power[i + 1] = power[i] * BASE;
     }
@@ -52,21 +49,18 @@ Two different bases over the same wrap-around modulus already give a $2^{128}$ c
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string s;
     cin >> s;
     int k;
     cin >> k;
     constexpr unsigned long long BASE = 131;
     vector<unsigned long long> prefix(s.size() + 1, 0), power(s.size() + 1, 1);
-    for (size_t i = 0; i < s.size(); ++i) {
+    for (size_t i = 0; i < s.size(); i++) {
         prefix[i + 1] = prefix[i] * BASE + (unsigned char)s[i];
         power[i + 1] = power[i] * BASE;
     }
     vector<unsigned long long> hashes;
-    for (size_t i = 0; i + k <= s.size(); ++i) hashes.push_back(prefix[i + k] - prefix[i] * power[k]);
+    for (size_t i = 0; i + k <= s.size(); i++) hashes.push_back(prefix[i + k] - prefix[i] * power[k]);
     sort(hashes.begin(), hashes.end());
     cout << unique(hashes.begin(), hashes.end()) - hashes.begin() << '\n';
 }

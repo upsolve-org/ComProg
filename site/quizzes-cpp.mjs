@@ -27,15 +27,15 @@ export const cppQuizzes = [
       '`v.size()` is `size_t` (unsigned), so the subtraction stays unsigned and `0 - 1` wraps to `SIZE_MAX`. The loop then reads far past the end.'
     ),
     q(
-      'Why does a bulk-print submission benefit from `cin.tie(nullptr)` plus a single output buffer?',
+      'A program prints 2·10⁵ lines. Why is `\'\\n\'` better than `endl`?',
       [
-        'It changes the printed precision of the values.',
-        'It removes a flush before every read and one write syscall per value.',
-        'It disables the C stream so `printf` starts failing.',
-        'It sorts the output automatically.'
+        '`endl` changes the printed precision of the values.',
+        '`endl` also flushes the output on every line, and `\'\\n\'` does not.',
+        '`endl` prints two characters, so the answer is wrong.',
+        'There is no difference at all.'
       ],
       1,
-      '`tie(nullptr)` stops `cin` from flushing `cout` before each read, and buffering removes one syscall per token. Together they are the difference between tens of milliseconds and a TLE.'
+      'Both end the line. `endl` also forces a flush each time, which means 2·10⁵ separate writes instead of a few large ones.'
     )
   ],
 
@@ -53,15 +53,15 @@ export const cppQuizzes = [
       '2·10⁵ values of 10⁹ sum to 2·10¹⁴, far past 2³¹−1. Use `vector<long long>`: every later difference on an overflowed prefix is wrong.'
     ),
     q(
-      'Why must `ios::sync_with_stdio(false)` run before any I/O rather than after?',
+      'A program reads a query and prints its answer, 2·10⁵ times. What does adding `cin.tie(nullptr)` change?',
       [
-        'The flag detaches the buffers at setup; once reads have filled the tied C buffer the rest of the run is unsynchronised.',
-        'It is UB whenever input has already started.',
-        'Mixing it with `scanf` afterwards crashes the runtime.',
-        'It only matters for output, and output always goes first.'
+        '`cin` no longer flushes `cout` before every read.',
+        '`cin` starts to read numbers in parallel.',
+        '`cout` stops rounding decimal numbers.',
+        '`cin` skips lines that are empty.'
       ],
       0,
-      'The call removes the per-operation locking between `cin` and `stdin`. Done after reads, some of the run kept the lock and the rest did not, so the two no longer agree on the buffer state.'
+      '`cin` is tied to `cout` by default, so each read first writes out any waiting output. Untying them saves up to 2·10⁵ small writes. Most problems are fine without it.'
     ),
     q(
       'A difference array applies `diff[l] += v; diff[r + 1] -= v;` with queries up to `r = n`. Why is it sized `n + 2`?',

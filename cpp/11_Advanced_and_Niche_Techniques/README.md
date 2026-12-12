@@ -22,13 +22,10 @@ Split $n$ numbers into two groups of equal size with at least one odd number in 
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     ranges::sort(a);
     // Pairs the sorted values, sends the larger of each pair to group B.
     vector<long long> groupA, groupB;
@@ -57,16 +54,13 @@ Offline queries on a static array: sort them by block of `l` (odd blocks reverse
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> a(n);
-    for (auto &x : a) cin >> x;
+    for (auto& x : a) cin >> x;
     struct Query { int l, r, id; };
     vector<Query> queries(q);
-    for (int i = 0; i < q; ++i) { cin >> queries[i].l >> queries[i].r; --queries[i].l; queries[i].id = i; }
+    for (int i = 0; i < q; i++) { cin >> queries[i].l >> queries[i].r; --queries[i].l; queries[i].id = i; }
     int block = max(1, (int)(n / sqrt(q)));
     sort(queries.begin(), queries.end(), [block](const Query &x, const Query &y) {
         int bx = x.l / block, by = y.l / block;
@@ -79,7 +73,7 @@ int main() {
     int l = 0, r = -1;
     auto add = [&](int i) { if (freq[a[i]]++ == 0) ++distinct; };
     auto remove = [&](int i) { if (--freq[a[i]] == 0) --distinct; };
-    for (const auto &query : queries) {
+    for (const auto& query : queries) {
         while (l > query.l) add(--l);
         while (r < query.r) add(++r);
         while (l < query.l) remove(l++);
@@ -101,13 +95,10 @@ First player wins exactly when the XOR is non-zero.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     long long xorSum = 0;
-    for (int i = 0, x; i < n; ++i) { cin >> x; xorSum ^= x; }
+    for (int i = 0, x; i < n; i++) { cin >> x; xorSum ^= x; }
     cout << (xorSum ? "First" : "Second") << '\n';
 }
 ```
@@ -122,7 +113,7 @@ vector<int> compress(vector<long long> values) {
     ranges::sort(sorted);
     sorted.erase(unique(sorted.begin(), sorted.end()), sorted.end());
     vector<int> result(values.size());
-    for (size_t i = 0; i < values.size(); ++i)
+    for (size_t i = 0; i < values.size(); i++)
         result[i] = int(lower_bound(sorted.begin(), sorted.end(), values[i]) - sorted.begin());
     return result;
 }

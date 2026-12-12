@@ -31,9 +31,6 @@ Measure instead of guessing when the answer is close:
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     const int n = 2'000'000;
     vector<int> a(n, 1);
     auto start = chrono::steady_clock::now();
@@ -56,13 +53,10 @@ Digit separators (`2'000'000`) keep large bound constants readable.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, q;
     cin >> n >> q;
     vector<long long> pre(n + 1);
-    for (int i = 1, x; i <= n; ++i) { cin >> x; pre[i] = pre[i - 1] + x; }
+    for (int i = 1, x; i <= n; i++) { cin >> x; pre[i] = pre[i - 1] + x; }
     while (q--) {
         int l, r;
         cin >> l >> r;                       // inclusive, 1-indexed
@@ -84,20 +78,17 @@ A difference array turns "add $v$ to a range" into two point updates and a final
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<long long> diff(n + 2);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int l, r, v;
         cin >> l >> r >> v;
         diff[l] += v;
         diff[r + 1] -= v;
     }
     long long run = 0;
-    for (int i = 1; i <= n; ++i) {
+    for (int i = 1; i <= n; i++) {
         run += diff[i];
         cout << run << " \n"[i == n];
     }
@@ -115,14 +106,11 @@ Rectangular queries use inclusion–exclusion on a 2D prefix table.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int h, w;
     cin >> h >> w;
     vector<vector<long long>> pre(h + 1, vector<long long>(w + 1));
-    for (int r = 1; r <= h; ++r)
-        for (int c = 1; c <= w; ++c) {
+    for (int r = 1; r <= h; r++)
+        for (int c = 1; c <= w; c++) {
             long long x;
             cin >> x;
             pre[r][c] = x + pre[r - 1][c] + pre[r][c - 1] - pre[r - 1][c - 1];
@@ -148,9 +136,6 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     bitset<200'000> reachable;
     reachable[0] = 1;
     reachable <<= 5;                          // shift every flag five positions

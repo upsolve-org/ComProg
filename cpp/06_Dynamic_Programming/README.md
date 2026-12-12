@@ -20,18 +20,15 @@ A DP is a state space plus a transition that reads only strictly smaller states.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, capacity;
     cin >> n >> capacity;
     vector<long long> best(capacity + 1, LLONG_MIN);
     best[0] = 0;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < n; i++) {
         int weight;
         long long value;
         cin >> weight >> value;
-        for (int c = capacity; c >= weight; --c)             // descending keeps items single-use
+        for (int c = capacity; c >= weight; c--)             // descending keeps items single-use
             if (best[c - weight] != LLONG_MIN) best[c] = max(best[c], best[c - weight] + value);
     }
     cout << *max_element(best.begin(), best.end()) << '\n';
@@ -49,18 +46,15 @@ The descending capacity loop is what makes it 0/1 instead of unbounded; ascendin
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int h, w;
     cin >> h >> w;
     constexpr int MOD = 1'000'000'007;
     vector<int> row(w, 0);
     row[0] = 1;
-    for (int r = 0; r < h; ++r) {
+    for (int r = 0; r < h; r++) {
         string line;
         cin >> line;
-        for (int c = 0; c < w; ++c) {
+        for (int c = 0; c < w; c++) {
             if (line[c] == '#' || (r == 0 && c == 0)) continue;
             long long ways = 0;
             if (c > 0) ways += row[c - 1];
@@ -84,13 +78,10 @@ Two rows suffice because the transition only reads the current and previous row.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<long long> tails;                                 // tails[l]: smallest end of a length-l+1 run
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < n; i++) {
         long long x;
         cin >> x;
         auto it = lower_bound(tails.begin(), tails.end(), x);
@@ -111,13 +102,10 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<vector<int>> children(n);
-    for (int v = 1; v < n; ++v) { int p; cin >> p; children[p - 1].push_back(v); }
+    for (int v = 1; v < n; v++) { int p; cin >> p; children[p - 1].push_back(v); }
     vector<int> size(n, 1);
     function<void(int)> dfs = [&](int u) {
         for (int v : children[u]) { dfs(v); size[u] += size[v]; }
@@ -139,19 +127,16 @@ Recursion depth equals tree height; for a path of $2 \times 10^5$ nodes, run an 
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<int> cost(n);
-    for (auto &x : cost) cin >> x;
+    for (auto& x : cost) cin >> x;
     const int full = 1 << n;
     vector<long long> best(full, LLONG_MAX);
     best[0] = 0;
-    for (int mask = 0; mask < full; ++mask) {
+    for (int mask = 0; mask < full; mask++) {
         if (best[mask] == LLONG_MAX) continue;
-        for (int i = 0; i < n; ++i)
+        for (int i = 0; i < n; i++)
             if (!(mask & (1 << i)))
                 best[mask | (1 << i)] = min(best[mask | (1 << i)], best[mask] + cost[i]);
     }

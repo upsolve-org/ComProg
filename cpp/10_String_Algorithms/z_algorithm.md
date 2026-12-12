@@ -11,14 +11,11 @@
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string s;
     cin >> s;
     int n = (int)s.size();
     vector<int> z(n, 0);
-    for (int i = 1, l = 0, r = 0; i < n; ++i) {
+    for (int i = 1, l = 0, r = 0; i < n; i++) {
         if (i < r) z[i] = min(r - i, z[i - l]);
         while (i + z[i] < n && s[z[i]] == s[i + z[i]]) ++z[i];
         if (i + z[i] > r) { l = i; r = i + z[i]; }
@@ -39,15 +36,12 @@ int main() {
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string pattern, text;
     cin >> pattern >> text;
     string combined = pattern + '\x01' + text;       // separator not in either string
     int m = (int)pattern.size();
     vector<int> z(combined.size(), 0);
-    for (int i = 1, l = 0, r = 0; i < (int)combined.size(); ++i) {
+    for (int i = 1, l = 0, r = 0; i < (int)combined.size(); i++) {
         if (i < r) z[i] = min(r - i, z[i - l]);
         while (i + z[i] < (int)combined.size() && combined[z[i]] == combined[i + z[i]]) ++z[i];
         if (i + z[i] > r) { l = i; r = i + z[i]; }

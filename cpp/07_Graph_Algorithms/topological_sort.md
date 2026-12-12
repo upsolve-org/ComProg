@@ -11,21 +11,18 @@ A topological order lists vertices so every edge points forward. It exists exact
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n);
     vector<int> indegree(n, 0);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
         ++indegree[v - 1];
     }
     queue<int> ready;
-    for (int v = 0; v < n; ++v) if (!indegree[v]) ready.push(v);
+    for (int v = 0; v < n; v++) if (!indegree[v]) ready.push(v);
     vector<int> order;
     order.reserve(n);
     while (!ready.empty()) {
@@ -53,21 +50,18 @@ Swap the queue for `priority_queue<int, vector<int>, greater<int>>`.
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n, m;
     cin >> n >> m;
     vector<vector<int>> adj(n);
     vector<int> indegree(n, 0);
-    for (int i = 0; i < m; ++i) {
+    for (int i = 0; i < m; i++) {
         int u, v;
         cin >> u >> v;
         adj[u - 1].push_back(v - 1);
         ++indegree[v - 1];
     }
     priority_queue<int, vector<int>, greater<int>> ready;
-    for (int v = 0; v < n; ++v) if (!indegree[v]) ready.push(v);
+    for (int v = 0; v < n; v++) if (!indegree[v]) ready.push(v);
     while (!ready.empty()) {
         int u = ready.top();
         ready.pop();

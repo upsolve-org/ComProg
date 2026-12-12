@@ -13,13 +13,10 @@ The smallest-prime-factor (SPF) table factorises any value up to the limit in $O
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<int> spf(n + 1, 0);
-    for (int i = 2; i <= n; ++i) {
+    for (int i = 2; i <= n; i++) {
         if (spf[i]) continue;
         spf[i] = i;
         if (1LL * i * i <= n)
@@ -49,14 +46,11 @@ Every composite is crossed exactly once, by its smallest prime factor — $O(n)$
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     int n;
     cin >> n;
     vector<int> primes;
     vector<bool> composite(n + 1, false);
-    for (int i = 2; i <= n; ++i) {
+    for (int i = 2; i <= n; i++) {
         if (!composite[i]) primes.push_back(i);
         for (int p : primes) {
             if (1LL * i * p > n) break;
