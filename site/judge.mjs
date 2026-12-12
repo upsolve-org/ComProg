@@ -1,5 +1,4 @@
 import { request } from 'node:https'
-import { privateCases } from './judge-cases.mjs'
 
 // Client for the judge service in ../judge. Student code never runs on this server.
 
@@ -42,26 +41,25 @@ export function callJudge(job, { env = process.env, timeout = 150_000 } = {}) {
 }
 
 // The browser gets a verdict, never the hidden test that produced it.
-export async function judgeSubmission(index, lab, code, {
+export async function judgeSubmission(cases, code, {
   language = 'python', call = callJudge, configured = judgeConfigured()
 } = {}) {
   if (!configured) return unavailable
-  const cases = privateCases(index, lab)
   const result = await call({ language, code, tests: cases.map(({ input, expected }) => ({ input, expected })) })
   if (result.status === 'accepted') return { status: 'accepted' }
   if (result.status === 'compile_error') return { status: 'compile_error', message: String(result.message ?? '') }
   return { status: result.status, stage: cases[result.test]?.stress ? 'stress' : 'correctness' }
 }
 
-// One run with the learner's own input. Its output goes back to the browser.
-export async function runCpp(code, input, { call = callJudge, configured = judgeConfigured() } = {}) {
+// Runs on inputs the learner can already see, so the output goes back to the browser.
+export async function runCpp(code, inputs, { call = callJudge, configured = judgeConfigured() } = {}) {
   if (!configured) return unavailable
-  const result = await call({ language: 'cpp', code, input })
+  const result = await call({ language: 'cpp', code, inputs })
   if (result.status === 'compile_error') return { status: 'compile_error', message: String(result.message ?? '') }
-  if (!['ok', 'runtime_error'].includes(result.status)) return { status: result.status }
-  const output = [result.output, result.stderr].filter(Boolean).join('\n')
+  if (result.status !== 'done') return unavailable
+  const shorten = text => text.length > MAX_SHOWN ? text.slice(0, MAX_SHOWN) + '\n… output shortened' : text
   return {
-    status: result.status,
-    output: output.length > MAX_SHOWN ? output.slice(0, MAX_SHOWN) + '\n… output shortened' : output
+    status: 'done',
+    results: result.results.map(({ status, output, stderr }) => ({ status, output: shorten(output), stderr: shorten(stderr) }))
   }
 }

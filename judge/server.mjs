@@ -21,7 +21,10 @@ const text = (value, max) => typeof value === 'string' && value.length <= max
 
 function valid(job) {
   if (!['python', 'cpp'].includes(job?.language) || !text(job.code, 30_000)) return false
-  if (job.tests === undefined) return text(job.input, 30_000)
+  if (job.tests === undefined) {
+    return Array.isArray(job.inputs) && job.inputs.length > 0 && job.inputs.length <= 20 &&
+      job.inputs.every(input => text(input, 30_000))
+  }
   return Array.isArray(job.tests) && job.tests.length > 0 && job.tests.length <= 100 &&
     job.tests.every(test => text(test?.input, MAX_BODY) && text(test?.expected, MAX_BODY))
 }

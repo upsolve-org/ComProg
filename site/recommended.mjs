@@ -2,7 +2,7 @@
 // with exact titles, ratings, tags, and solved counts from codeforces-problems.json.
 
 export const recommendedByChapter = {
-  '00_getting_started': {
+  '00_General_Advice_and_Practice': {
     cfTag: 'implementation',
     subtitle: 'Build fast-I/O fluency and bug-free submission habits on classic Division 2 A problems.',
     problems: [
@@ -13,7 +13,7 @@ export const recommendedByChapter = {
       { id: '158A', topic: 'Threshold filtering', tier: 'Core', why: 'Combines 1-indexed array lookup with a positivity guard.' }
     ]
   },
-  '01_foundations_and_complexity': {
+  '01_Foundations_and_Complexity': {
     cfTag: 'implementation',
     subtitle: 'Master O(1) prefix-sum queries, difference arrays, and hash-map prefix counting.',
     problems: [
@@ -24,7 +24,7 @@ export const recommendedByChapter = {
       { id: '1398C', topic: 'Prefix sum + hash map', tier: 'Challenge', why: 'Rewrite sum(l..r) = r - l + 1 into P[r] - r = P[l-1] - (l-1).' }
     ]
   },
-  '02_binary_and_ternary_search': {
+  '02_Binary_and_Ternary_Search': {
     cfTag: 'binary search',
     subtitle: 'Progress from bisect lookups to binary search on the answer and unimodal ternary search.',
     problems: [
@@ -35,7 +35,7 @@ export const recommendedByChapter = {
       { id: '1355E', topic: 'Ternary search on convex cost', tier: 'Challenge', why: 'Minimize convex brick-moving cost over target height H using ternary search.' }
     ]
   },
-  '03_two_pointers_and_sliding_windows': {
+  '03_Two_Pointers_and_Sliding_Window': {
     cfTag: 'two pointers',
     subtitle: 'Practice opposite-end convergence, variable-length sliding windows, and frequency windows.',
     problems: [
@@ -46,7 +46,7 @@ export const recommendedByChapter = {
       { id: '701C', topic: 'Minimum covering window', tier: 'Challenge', why: 'Shrink L whenever the window contains every distinct character type.' }
     ]
   },
-  '04_sorting_and_greedy': {
+  '04_Sorting_and_Greedy': {
     cfTag: 'greedy',
     subtitle: 'Train custom sort keys, interval sweeps, exchange arguments, and regret greedy with heaps.',
     problems: [
@@ -57,7 +57,7 @@ export const recommendedByChapter = {
       { id: '1526C2', topic: 'Regret greedy with min-heap', tier: 'Challenge', why: 'Take every potion and pop the most negative one from a min-heap whenever health < 0.' }
     ]
   },
-  '05_data_structures': {
+  '05_Data_Structures': {
     cfTag: 'data structures',
     subtitle: 'Apply DSU, Segment Trees, Fenwick Trees (BIT), and Monotonic Stacks to real contest tasks.',
     problems: [
@@ -68,7 +68,7 @@ export const recommendedByChapter = {
       { id: '547B', topic: 'Monotonic stack / DSU spans', tier: 'Challenge', why: 'Find each element’s maximal minimum-value span using nearest smaller neighbors.' }
     ]
   },
-  '06_dynamic_programming': {
+  '06_Dynamic_Programming': {
     cfTag: 'dp',
     subtitle: 'Build mastery across 1D transitions, knapsack, grid/state DP, interval DP, and SOS/bitmask DP.',
     problems: [
@@ -79,7 +79,7 @@ export const recommendedByChapter = {
       { id: '165E', topic: 'Bitmask / SOS DP', tier: 'Challenge', why: 'Propagate submask witnesses across 22-bit masks in O(B · 2ᴮ).' }
     ]
   },
-  '07_graph_algorithms': {
+  '07_Graph_Algorithms': {
     cfTag: 'graphs',
     subtitle: 'Practice BFS state graphs, Kahn’s topological sort, Dijkstra, MST, and Tarjan bridges.',
     problems: [
@@ -90,7 +90,7 @@ export const recommendedByChapter = {
       { id: '118E', topic: 'Bridges & DFS tree orientation', tier: 'Challenge', why: 'A connected graph has a strongly connected orientation iff it has zero bridges.' }
     ]
   },
-  '08_trees_and_lca': {
+  '08_Trees_and_LCA': {
     cfTag: 'trees',
     subtitle: 'Combine DFS subtree aggregation, Euler tour flattening, and binary lifting LCA.',
     problems: [
@@ -101,7 +101,7 @@ export const recommendedByChapter = {
       { id: '1304E', topic: 'LCA tree path distances', tier: 'Challenge', why: 'Check parity and shortest distances with and without an added shortcut edge.' }
     ]
   },
-  '09_mathematics_and_number_theory': {
+  '09_Mathematics_and_Number_Theory': {
     cfTag: 'number theory',
     subtitle: 'Sharpen GCD bounds, Sieve of Eratosthenes, SPF factorization, combinatorics, and bitmasks.',
     problems: [
@@ -112,7 +112,7 @@ export const recommendedByChapter = {
       { id: '300C', topic: 'Modular factorials & nCr', tier: 'Challenge', why: 'Precompute fact[] and inv_fact[] mod 10⁹+7 to sum valid digit counts.' }
     ]
   },
-  '10_string_algorithms': {
+  '10_String_Algorithms': {
     cfTag: 'strings',
     subtitle: 'Master KMP prefix borders, Z-algorithm, double rolling hashes, and binary XOR tries.',
     problems: [
@@ -123,7 +123,7 @@ export const recommendedByChapter = {
       { id: '432D', topic: 'Z-function + prefix counts', tier: 'Challenge', why: 'Count occurrences of every prefix-suffix border in O(n).' }
     ]
   },
-  '11_advanced_techniques': {
+  '11_Advanced_and_Niche_Techniques': {
     cfTag: 'games',
     subtitle: 'Tackle constructive permutations, Mo’s offline square-root queries, and Nim/Grundy games.',
     problems: [

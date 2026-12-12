@@ -6,6 +6,7 @@ import { cppLabs } from './labs-cpp.mjs'
 import { tutorReply } from './tutor.mjs'
 import { judgeConfigured, judgeSubmission, runCpp } from './judge.mjs'
 import { JudgeQueue } from './judge-queue.mjs'
+import { drillCases } from './drill-cases.mjs'
 import {
   fetchCodeforcesAccount,
   packProblems,
@@ -42,7 +43,7 @@ const curriculum = JSON.parse(await readFile(new URL('course.json', dist), 'utf8
 const cppCurriculum = JSON.parse(await readFile(new URL('course-cpp.json', dist), 'utf8'))
 const exercises = new Map(labs.map((lab, index) => [curriculum[index].id, lab]))
 const cppExercises = new Map(cppLabs.map((lab, index) => [cppCurriculum[index].id, lab]))
-const judgeIndices = new Map(labs.map((_, index) => [curriculum[index].id, index]))
+const drills = new Map(curriculum.flatMap(chapter => chapter.assessments.map(drill => [drill.id, drill])))
 const limits = new Map()
 let budget = { until: 0, count: 0 }
 let inFlight = 0
@@ -333,14 +334,12 @@ createServer(async (req, res) => {
     try { body = await readJSON(req, 200_000) } catch { return json(res, 400, { error: 'Invalid submission.' }) }
     if (tooLarge(body)) return json(res, 413, { error: 'Submission is too large.' })
     const language = body?.course === 'cpp' ? 'cpp' : 'python'
-    const index = judgeIndices.get(body?.lesson)
-    const known = language === 'cpp' ? cppExercises.has(body?.lesson) : index !== undefined
-    if (!known || typeof body.code !== 'string' || !body.code.trim() || body.code.length > 30_000) {
+    const drill = drills.get(body?.drill)
+    if (!drill || typeof body.code !== 'string' || !body.code.trim() || body.code.length > 30_000) {
       return json(res, 400, { error: 'Enter ' + (language === 'cpp' ? 'C++' : 'Python') + ' code of up to 30,000 characters.' })
     }
     if (!judgeConfigured()) return json(res, 503, { status: 'unavailable' })
-    const lab = (language === 'cpp' ? cppLabs : labs)[index]
-    return enqueue(req, res, body, () => judgeSubmission(index, lab, body.code, { language }))
+    return enqueue(req, res, body, () => judgeSubmission(drillCases(drill, labs[drill.labIndex]), body.code, { language }))
   }
   if (path === '/api/run-cpp' && req.method === 'POST') {
     const why = refused(req)
@@ -349,15 +348,17 @@ createServer(async (req, res) => {
     let body
     try { body = await readJSON(req, 200_000) } catch { return json(res, 400, { error: 'Invalid program.' }) }
     if (tooLarge(body)) return json(res, 413, { error: 'Program is too large.' })
-    const lab = cppExercises.get(body?.lesson)
-    if (!lab || typeof body.code !== 'string' || !body.code.trim() || body.code.length > 30_000) {
+    const drill = drills.get(body?.drill)
+    if (!drill || typeof body.code !== 'string' || !body.code.trim() || body.code.length > 30_000) {
       return json(res, 400, { error: 'Enter C++ code of up to 30,000 characters.' })
     }
-    if (typeof body.input !== 'string' || body.input.length > 30_000) {
+    // Without an input of their own, learners get the drill's visible tests.
+    if (body.input !== undefined && typeof body.input !== 'string' || body.input?.length > 30_000) {
       return json(res, 400, { error: 'Custom input must be 30,000 characters or fewer.' })
     }
     if (!judgeConfigured()) return json(res, 503, { status: 'unavailable' })
-    return enqueue(req, res, body, () => runCpp(body.code, body.input))
+    return enqueue(req, res, body, () =>
+      runCpp(body.code, body.input === undefined ? drill.cases.map(item => item.input) : [body.input]))
   }
   if (path.startsWith('/api/judge/') && req.method === 'GET') {
     const job = judgeQueue.view(path.slice('/api/judge/'.length))

@@ -37,7 +37,7 @@ Every taught guide across all 13 modules includes a full-width Manim video with 
 
 To regenerate the videos, edit the scripts in `site/video/lessons.json`. With `GEMINI_API_KEY` set in your shell, run `node site/video/narrate.mjs <audio-directory>`. Set `AUDIO_DIR` to that directory, then render scenes from `site/video/scenes.py` with `manim -qm` using Manim Community 0.22. Copy the rendered MP4s into `site/public` and rebuild. Rendering also refreshes the WebVTT captions there.
 
-The site reads the numbered folders' `README.md` and individual notes. Duplicate module indexes, vault navigation, raw Python files, and planning documents are outside the built site. Edit chapter quizzes in [site/quizzes.mjs](site/quizzes.mjs), exercise statements and tutor hints in [site/labs.mjs](site/labs.mjs), and additional hidden checks in [site/judge-cases.mjs](site/judge-cases.mjs). Rebuild when course content changes.
+The site reads the numbered folders' `README.md` and individual notes. Duplicate module indexes, vault navigation, raw Python files, and planning documents are outside the built site. Edit chapter quizzes in [site/quizzes.mjs](site/quizzes.mjs), exercise statements and tutor hints in [site/labs.mjs](site/labs.mjs), and additional hidden checks in [site/judge-cases.mjs](site/judge-cases.mjs). Drills live in [site/assessments.mjs](site/assessments.mjs), keyed by chapter folder, with hidden and full-size tests in [site/drill-cases.mjs](site/drill-cases.mjs). Rebuild when course content changes.
 
 ## Original curriculum
 Welcome to your complete, hands-on Competitive Programming repository built from scratch in Python!
