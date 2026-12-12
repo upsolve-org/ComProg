@@ -13,12 +13,12 @@ tags:
 
 ## Table of Contents
 
-- [General Advice]("#general-advice")
-- [Algorithms]("#algorithms")
-- [Programming Languages]("#programming-languages")
-- [Meta]("#meta")
-- [Problem and Contest Preparation]("#problem-and-contest-preparation")
-- [Interviews]("#interviews")
+- [General Advice](#general-advice)
+- [Algorithms](#algorithms)
+- [Programming Languages](#programming-languages)
+- [Meta](#meta)
+- [Problem and Contest Preparation](#problem-and-contest-preparation)
+- [Interviews](#interviews)
 
 ---
 

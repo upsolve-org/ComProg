@@ -38,6 +38,7 @@ export const cppQuizzes = [
       '`tie(nullptr)` stops `cin` from flushing `cout` before each read, and buffering removes one syscall per token. Together they are the difference between tens of milliseconds and a TLE.'
     )
   ],
+
   // 01_Foundations_and_Complexity
   [
     q(
@@ -74,6 +75,7 @@ export const cppQuizzes = [
       '`r + 1` is one past the last element when `r = n`, so the write needs a cell there. Any shorter vector gets an out-of-bounds write.'
     )
   ],
+
   // 02_Binary_and_Ternary_Search
   [
     q(
@@ -110,7 +112,45 @@ export const cppQuizzes = [
       'With `hi - lo = 3` the third is 1, so both probes land on 1. Equal probes make `f(m1) < f(m2)` false and shrink the wrong side; scanning a small tail avoids the case.'
     )
   ],
+
   // 03_Two_Pointers_and_Sliding_Window
+  [
+    q(
+      'In a converging two-pointer loop over sorted data, why must exactly one pointer move per comparison?',
+      [
+        'Otherwise `lo` can stall on the same index forever.',
+        'Both must move to keep the loop symmetric.',
+        'Only to prevent signed overflow of the sum.',
+        'It is a style choice, either variant is fine.'
+      ],
+      0,
+      'The loop ends when the pointers meet, so both must strictly progress toward each other. Moving neither (or reusing an index) never terminates.'
+    ),
+    q(
+      'A window loop runs `while (sum > limit) sum -= a[l++];` with non-negative values. Can `l` move past `r`, and is that a problem?',
+      [
+        'Yes, to `r + 1`: the window is then empty, its sum is 0, and the loop stops.',
+        'No, `l` always stays at or below `r`, so no check is ever needed.',
+        'Yes, and it then reads `a[n]`, which is undefined behavior.',
+        'Yes, so the loop has to restart from `l = 0`.'
+      ],
+      0,
+      'When a single element is larger than the limit, the loop removes it too and leaves `l = r + 1` with sum 0. Since 0 is not above a non-negative limit, the loop stops there.'
+    ),
+    q(
+      'You count subarrays with `ans += r - l + 1` for n = 200,000. Which type must `ans` have?',
+      [
+        '`int`, because every added term is at most n.',
+        '`unsigned int`, because the count is never negative.',
+        '`long long`, because the total can reach about 2·10¹⁰.',
+        '`double`, because the total may not be exact.'
+      ],
+      2,
+      'There can be n(n + 1) / 2, about 2·10¹⁰, valid subarrays. That is about ten times the largest `int` and five times the largest `unsigned int`.'
+    )
+  ],
+
+  // 04_Sorting_and_Greedy
   [
     q(
       'What does a comparator returning `a.x <= b.x` cause?',
@@ -124,17 +164,6 @@ export const cppQuizzes = [
       'A comparator must be a strict weak order. With `<=`, equal elements claim to precede each other both ways, which violates the ordering and lets introsort walk out of bounds.'
     ),
     q(
-      'In a converging two-pointer loop over sorted data, why must exactly one pointer move per comparison?',
-      [
-        'Otherwise `lo` can stall on the same index forever.',
-        'Both must move to keep the loop symmetric.',
-        'Only to prevent signed overflow of the sum.',
-        'It is a style choice, either variant is fine.'
-      ],
-      0,
-      'The loop ends when the pointers meet, so both must strictly progress toward each other. Moving neither (or reusing an index) never terminates.'
-    ),
-    q(
       'A greedy picks the longest event first instead of the one with the earliest end. Which input shows the flaw?',
       [
         'Two identical events.',
@@ -144,9 +173,21 @@ export const cppQuizzes = [
       ],
       1,
       'The long event overlaps all three short ones: longest-first takes 1, earliest-finish takes 3. The exchange argument only holds for the earliest end.'
+    ),
+    q(
+      'You call `sort(v.begin(), v.end())` on `vector<pair<int,int>>`. Which order do you get?',
+      [
+        'By the second value only.',
+        'By the first value, and equal first values by the second value.',
+        'By the first value, keeping the original order of equal ones.',
+        'It does not compile without a comparator.'
+      ],
+      1,
+      'Pairs compare by the first value and then by the second. `sort` does not promise to keep the original order of equal elements; `stable_sort` does.'
     )
   ],
-  // 04_Sorting_and_Greedy
+
+  // 05_Data_Structures
   [
     q(
       'What does `x & -x` do on an `unsigned long long`?',
@@ -182,7 +223,8 @@ export const cppQuizzes = [
       'The O(log n) update relies on jumping to the next cell that covers `i`. Walking one by one misses long-range cells, so prefix aggregates come out low.'
     )
   ],
-  // 05_Data_Structures
+
+  // 06_Dynamic_Programming
   [
     q(
       'In a 0/1 knapsack over capacity, why is the capacity loop descending?',
@@ -218,7 +260,8 @@ export const cppQuizzes = [
       'Each frame is tens of bytes and 200,000 of them pass 8 MB. Convert to an explicit stack with a BFS or post-order, or raise the stack limit locally.'
     )
   ],
-  // 06_Dynamic_Programming
+
+  // 07_Graph_Algorithms
   [
     q(
       'Which weight condition makes Dijkstra correct?',
@@ -254,7 +297,8 @@ export const cppQuizzes = [
       'The visit check sees the cycle edge back to a visited vertex and simply returns, so the cycle is never announced. Only an in-progress state turns the back edge into a detection.'
     )
   ],
-  // 07_Graph_Algorithms
+
+  // 08_Trees_and_LCA
   [
     q(
       'A tree DFS filters the parent by vertex (`v != parent[u]`) instead of by edge id. When does it break?',
@@ -290,7 +334,8 @@ export const cppQuizzes = [
       'The input format guarantees a parent label below every child, so a reverse sweep accumulates to fully settled children before it touches a parent.'
     )
   ],
-  // 08_Trees_and_LCA
+
+  // 09_Mathematics_and_Number_Theory
   [
     q(
       'What does `for (int multiple = i * i; multiple <= n; multiple += i)` break at around i = 46,341?',
@@ -326,7 +371,8 @@ export const cppQuizzes = [
       'Fermat’s inverse needs `a` coprime to `p`, i.e. `a < p`. With `n < MOD` every factorial value is coprime, so the scheme holds.'
     )
   ],
-  // 09_Mathematics_and_Number_Theory
+
+  // 10_String_Algorithms
   [
     q(
       'A rolling hash keeps `long long h` with a modulus of 0 and relies on wrap-around. What appears?',
@@ -362,7 +408,8 @@ export const cppQuizzes = [
       '`push_back` can free the old buffer and move everything. Re-index `children[node][c - \'a\']` after the push, or `reserve` the expected node count.'
     )
   ],
-  // 10_String_Algorithms
+
+  // 11_Advanced_and_Niche_Techniques
   [
     q(
       'A Mo’s ordering sorts by block of `l` but never reverses on odd blocks. What is the cost?',
@@ -396,10 +443,7 @@ export const cppQuizzes = [
       ],
       0,
       'With all piles at 1 only single stones move, so the side facing an even count wins. Mixed sizes keep the normal-play XOR rule.'
-    )
-  ],
-  // 11_Advanced_and_Niche_Techniques
-  [
+    ),
     q(
       'A constructive task asks for n distinct even-sum integers. Which class of answer trivially satisfies it?',
       [
@@ -410,7 +454,11 @@ export const cppQuizzes = [
       ],
       0,
       'Distinctness comes from 1..n and one +1 fixes the sum’s parity, apart from the n = 1 edge. Equal values or a random permutation control neither property.'
-    ),
+    )
+  ],
+
+  // 12_Reference_and_Catalog
+  [
     q(
       'Why can a `cerr` debug print be left in a submission that writes to `cout`?',
       [
@@ -432,10 +480,7 @@ export const cppQuizzes = [
       ],
       0,
       'The shifts spread every set bit to the right; adding 1 carries out to the next power of two. C++20 wraps the same idea as `bit_ceil(x)`.'
-    )
-  ],
-  // 12_Reference_and_Catalog
-  [
+    ),
     q(
       'Which of these is UB that a fast-I/O skeleton does not address?',
       [

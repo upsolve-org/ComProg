@@ -12,6 +12,7 @@ import { activeChapterIndex, buildFilmChapters, filmNotes } from './video.mjs'
 import { detectLanguage, highlightHTML, languageBadge } from './highlight.mjs'
 import { createVisualizer, mountVisualizer } from './visualizers.mjs'
 import { filterAndSortProblems, ratingTier, unpackProblems } from './codeforces.mjs'
+import { cppNotes, optionOrder, stageFor, stages, topicState } from './plan.mjs'
 import '@fontsource-variable/geist/wght.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import 'katex/dist/katex.min.css'
@@ -114,6 +115,16 @@ function renderMarkdown(source) {
     return label || path
   })
   $('reading').innerHTML = DOMPurify.sanitize(marked.parse(markdown), { FORBID_TAGS: ['img'] })
+  // The address bar holds the route, so contents links scroll instead of navigating.
+  const headings = new Map()
+  for (const heading of $('reading').querySelectorAll('h1, h2, h3, h4, h5')) {
+    const slug = heading.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
+    if (!headings.has(slug)) headings.set(slug, heading)
+  }
+  for (const anchor of $('reading').querySelectorAll('a[href^="#"]')) {
+    const heading = headings.get(decodeURIComponent(anchor.getAttribute('href').slice(1)).toLowerCase())
+    if (heading) anchor.onclick = event => { event.preventDefault(); heading.scrollIntoView() }
+  }
   enhanceCodeBlocks()
 }
 
@@ -168,7 +179,8 @@ function mountVisualizerPanel(chapter) {
   head.append(titleWrap, node('p', hit.summary, 'viz-summary'))
   const mountPoint = node('div', '', 'viz-mount')
   panel.append(head, mountPoint)
-  reading.append(panel)
+  // After the introduction, before the first section.
+  reading.insertBefore(panel, reading.querySelector(':scope > h2'))
   // "Examples & notes" is another reading step, so its runs must stop too.
   for (const key of Object.keys(hit.extra ?? {})) {
     activeVisualizers.push(mountVisualizer(mountPoint, createVisualizer(chapter.id, key)))
@@ -197,7 +209,7 @@ function steps(chapter) {
   }
   if (!drills.length && chapter.lab) material.push({ id: 'practice', title: 'Assignment', kind: 'code' })
   if (chapter.quizzes?.length) material.push({ id: 'quiz', title: 'Chapter quiz', kind: 'quiz' })
-  if (chapter.recommended?.problems?.length) material.push({ id: 'recommended', title: 'Recommended problems', kind: 'train' })
+  if (chapter.recommended?.problems?.length) material.push({ id: 'recommended', title: 'All problems of this chapter', kind: 'train' })
   return material
 }
 
@@ -205,17 +217,21 @@ const currentChapter = () => steps(lesson)
 const firstStep = chapter => steps(chapter)[0].id
 const accepted = id => Boolean(storage.get('accepted:' + id))
 const chapterDrills = chapter => chapter?.assessments ?? []
+// The chapter labs were once saved under the chapter's own name.
+const drillPassed = (chapter, d) => accepted(d.id) || (d.labIndex !== undefined && accepted(chapter.id))
 const chapterSolvedCount = chapter => {
   const drills = chapterDrills(chapter)
   if (!drills.length) return accepted(chapter.id) ? 1 : 0
-  return drills.filter(d => accepted(d.id) || (d.labIndex !== undefined && accepted(chapter.id))).length
+  return drills.filter(d => drillPassed(chapter, d)).length
 }
 const chapterTotalDrills = chapter => {
   const drills = chapterDrills(chapter)
   return drills.length || (chapter.lab ? 1 : 0)
 }
+// The C++ questions moved between chapters once, so their answers have their own key.
+const quizKey = (chapterId, qIndex) => (courseKey === 'cpp' ? 'quiz2:' : 'quiz:') + chapterId + ':' + qIndex
 const quizAnswer = (chapterId, qIndex) => {
-  const raw = storage.get('quiz:' + chapterId + ':' + qIndex)
+  const raw = storage.get(quizKey(chapterId, qIndex))
   return raw === null ? null : Number(raw)
 }
 const quizScore = chapter => {
@@ -458,9 +474,7 @@ function renderQuizBlock(chapter, indices, inline = false) {
   const updateScoreBadge = () => {
     const solved = quizScore(chapter)
     if (inline) {
-      // A checkpoint shows just this card's concept check state.
-      const card = indices[0]
-      const done = solved > 0 && quizAnswer(chapter.id, card) === allQuizzes[card]?.answer
+      const done = indices.every(i => quizAnswer(chapter.id, i) === allQuizzes[i].answer)
       scoreBadge.textContent = done ? 'Checkpoint · Solved ✓' : 'Checkpoint'
       scoreBadge.classList.toggle('is-complete', done)
       return
@@ -477,7 +491,7 @@ function renderQuizBlock(chapter, indices, inline = false) {
     const resetBtn = node('button', 'Reset quiz', 'quiz-reset')
     resetBtn.type = 'button'
     resetBtn.onclick = () => {
-      for (let i = 0; i < allQuizzes.length; i++) storage.remove('quiz:' + chapter.id + ':' + i)
+      for (let i = 0; i < allQuizzes.length; i++) storage.remove(quizKey(chapter.id, i))
       render()
     }
     metaWrap.append(resetBtn)
@@ -490,9 +504,10 @@ function renderQuizBlock(chapter, indices, inline = false) {
     const item = allQuizzes[qIndex]
     if (!item) continue
     const card = node('article', '', 'quiz-card')
-    const qLabel = node('div', 'Q' + (qIndex + 1) + ' OF ' + allQuizzes.length, 'quiz-number')
+    const qLabel = node('div', 'Q' + (indices.indexOf(qIndex) + 1) + ' OF ' + indices.length, 'quiz-number')
     const prompt = node('p', item.question, 'quiz-prompt')
     const optionsGrid = node('div', '', 'quiz-options')
+    const order = optionOrder(item.question, item.options.length)
     const feedback = node('div', '', 'quiz-feedback')
     feedback.hidden = true
     feedback.setAttribute('role', 'status')
@@ -505,7 +520,8 @@ function renderQuizBlock(chapter, indices, inline = false) {
       card.classList.toggle('is-answered', answered)
       card.classList.toggle('is-correct', isCorrect)
       card.classList.toggle('is-wrong', answered && !isCorrect)
-      for (const [optIndex, btn] of Array.from(optionsGrid.children).entries()) {
+      for (const [place, btn] of Array.from(optionsGrid.children).entries()) {
+        const optIndex = order[place]
         const selected = answered && chosen === optIndex
         const rightOption = answered && optIndex === item.answer
         btn.classList.toggle('selected', selected)
@@ -526,14 +542,14 @@ function renderQuizBlock(chapter, indices, inline = false) {
       renderProgress()
     }
 
-    for (const [optIndex, optText] of item.options.entries()) {
+    for (const [place, optIndex] of order.entries()) {
       const btn = node('button', '', 'quiz-option')
       btn.type = 'button'
-      const letter = node('span', String.fromCharCode(65 + optIndex), 'quiz-option-key')
-      const text = node('span', optText, 'quiz-option-text')
+      const letter = node('span', String.fromCharCode(65 + place), 'quiz-option-key')
+      const text = node('span', item.options[optIndex], 'quiz-option-text')
       btn.append(letter, text)
       btn.onclick = () => {
-        storage.set('quiz:' + chapter.id + ':' + qIndex, String(optIndex))
+        storage.set(quizKey(chapter.id, qIndex), String(optIndex))
         applyState()
       }
       optionsGrid.append(btn)
@@ -566,6 +582,11 @@ function renderProgress() {
   }
   const trainNavBtn = $('training-nav')
   if (trainNavBtn) {
+    const planNav = $('plan-nav')
+    planNav.href = planURL()
+    planNav.classList.toggle('is-active', isPlanRoute())
+    if (isPlanRoute()) planNav.setAttribute('aria-current', 'page')
+    else planNav.removeAttribute('aria-current')
     trainNavBtn.classList.toggle('is-active', onTraining)
     if (onTraining) trainNavBtn.setAttribute('aria-current', 'page')
     else trainNavBtn.removeAttribute('aria-current')
@@ -595,13 +616,14 @@ function renderProgress() {
         const txt = node('span', step.title, 'step-label')
         a.append(badge, txt)
         if (step.drill) a.dataset.drillId = step.drill.id
+        if (item.notes.some(n => n.name === step.id)) a.dataset.note = step.id
         group.append(a)
       }
       nav.append(group)
     }
   }
   if (onTraining) return
-  const route = lessonURL(lesson.id, storage.get('step:' + lesson.id) || firstStep(lesson))
+  const route = isPlanRoute() ? planURL() : lessonURL(lesson.id, storage.get('step:' + lesson.id) || firstStep(lesson))
   for (const [index, group] of Array.from(nav.querySelectorAll('.chapter-group')).entries()) {
     const item = course[index]
     if (item === lesson && nav.dataset.chapter !== item.id) group.open = true
@@ -617,6 +639,7 @@ function renderProgress() {
         const drillDone = accepted(anchor.dataset.drillId)
         anchor.classList.toggle('is-done', drillDone)
       }
+      if (anchor.dataset.note) anchor.classList.toggle('is-done', lessonSeen(anchor.dataset.note))
       if (active) anchor.setAttribute('aria-current', 'page')
       else anchor.removeAttribute('aria-current')
     }
@@ -1422,9 +1445,12 @@ function renderTraining() {
   refreshTable()
 }
 
-function renderRecommendedBlock(chapter, compact = false) {
+// `onlyNote` limits the table to the problems that train one lesson.
+function renderRecommendedBlock(chapter, onlyNote = null) {
   const rec = chapter?.recommended
-  if (!rec?.problems?.length) return null
+  const compact = Boolean(onlyNote)
+  const items = (rec?.problems ?? []).filter(p => !onlyNote || p.note === onlyNote)
+  if (!items.length) return null
   const solvedIds = getSolvedProblems()
   const wrap = node('section', '', compact ? 'rec-section rec-compact' : 'rec-section')
   wrap.setAttribute('aria-label', 'Recommended Codeforces training problems')
@@ -1432,8 +1458,8 @@ function renderRecommendedBlock(chapter, compact = false) {
   const head = node('div', '', 'rec-header')
   const titleWrap = node('div')
   titleWrap.append(
-    node('span', compact ? 'FURTHER TRAINING // CODEFORCES' : 'TOPIC PRACTICE SHEET // CURATED CODEFORCES PROBLEMS', 'quiz-kicker'),
-    node('h3', compact ? 'Recommended problems for this chapter' : `Recommended Training Problems: ${chapter.title}`, 'quiz-heading')
+    node('span', compact ? 'THEN ON CODEFORCES' : 'PRACTICE SHEET // CODEFORCES', 'quiz-kicker'),
+    node('h3', compact ? (items.length > 1 ? `Solve ${Math.min(2, items.length)} of these` : 'Solve this one') : `All problems: ${chapter.title}`, 'quiz-heading')
   )
   const arenaBtn = node('button', `More "${rec.cfTag}" in Training Arena →`, 'cf-mini-btn rec-arena-btn')
   arenaBtn.type = 'button'
@@ -1453,7 +1479,6 @@ function renderRecommendedBlock(chapter, compact = false) {
   }
   thead.append(htr)
   const tbody = node('tbody')
-  const items = compact ? rec.problems.slice(0, 3) : rec.problems
   for (const p of items) {
     const isSolved = solvedIds.has(p.id)
     const tr = node('tr', '', isSolved ? 'is-solved' : '')
@@ -1492,11 +1517,6 @@ function renderRecommendedBlock(chapter, compact = false) {
   table.append(thead, tbody)
   tableWrap.append(table)
   wrap.append(tableWrap)
-  if (compact && rec.problems.length > 3) {
-    const foot = node('div', '', 'rec-compact-foot')
-    foot.append(link(`View all ${rec.problems.length} curated problems for ${chapter.title} →`, lessonURL(chapter.id, 'recommended'), 'quiz-all-link'))
-    wrap.append(foot)
-  }
   return wrap
 }
 
@@ -1538,7 +1558,211 @@ function renderAssessmentSpec(reading, drill) {
   }
 }
 
+// The training plan joined with this course: every lesson with its chapter, drills and problems.
+function planStages() {
+  return stages.map(stage => ({
+    ...stage,
+    topics: stage.notes.map(stem => {
+      const note = (courseKey === 'cpp' && cppNotes[stem] || stem) + '.md'
+      const chapter = course.find(item => item.notes.some(n => n.name === note))
+      return {
+        note, chapter,
+        title: chapter.notes.find(n => n.name === note).title,
+        drills: chapterDrills(chapter).filter(d => d.afterNote === note).map(d => ({ ...d, passed: drillPassed(chapter, d) })),
+        problems: (chapter.recommended?.problems ?? []).filter(p => p.note === note)
+      }
+    })
+  }))
+}
+
+const lessonSeen = note => Boolean(storage.get('seen:' + note))
+
+function progressReader() {
+  const solved = getSolvedProblems()
+  return { lesson: lessonSeen, drill: drill => drill.passed, problem: id => solved.has(id) }
+}
+
+// The link to the next unfinished part of a topic.
+function nextLink(topic, next, className) {
+  if (next.kind === 'problem') {
+    const a = link(`Solve ${next.problem.id} ${next.problem.name} ↗`, next.problem.url, className)
+    a.target = '_blank'
+    a.rel = 'noopener noreferrer'
+    return a
+  }
+  return next.kind === 'drill'
+    ? link('Drill: ' + next.drill.title.replace(/^[^:]+:\s*/, '') + ' →', lessonURL(topic.chapter.id, 'drill:' + next.drill.id), className)
+    : link('Start the lesson →', lessonURL(topic.chapter.id, topic.note), className)
+}
+
+// The first unfinished topic, looking from the given place to the end and then from the start.
+function nextTopic(plan, from = 0) {
+  const topics = plan.flatMap(stage => stage.topics)
+  const has = progressReader()
+  return [...topics.slice(from), ...topics.slice(0, from)]
+    .map(topic => ({ topic, state: topicState(topic, has) })).find(item => !item.state.done) ?? null
+}
+
+function appendNextInPlan(reading, noteName) {
+  const plan = planStages()
+  const topics = plan.flatMap(stage => stage.topics)
+  const at = topics.findIndex(topic => topic.note === noteName)
+  if (at < 0) return
+  const foot = node('div', '', 'plan-foot')
+  foot.append(link('Training plan', planURL(), 'quiz-all-link'))
+  if (topics[at + 1]) foot.append(link('Next in the plan: ' + topics[at + 1].title + ' →', lessonURL(topics[at + 1].chapter.id, topics[at + 1].note), 'quiz-all-link'))
+  reading.append(foot)
+}
+
+// Under each lesson: its drills, its Codeforces problems, and what comes next.
+function renderTopicPractice(reading, noteName) {
+  const topic = planStages().flatMap(stage => stage.topics).find(item => item.note === noteName)
+  if (!topic) return
+  const wrap = node('section', '', 'topic-practice')
+  wrap.setAttribute('aria-label', 'Practice for this lesson')
+  const head = node('div', '', 'rec-header')
+  const seen = node('button', lessonSeen(noteName) ? 'Lesson done ✓' : 'Mark lesson done', 'cf-mini-btn')
+  seen.type = 'button'
+  seen.setAttribute('aria-pressed', String(lessonSeen(noteName)))
+  seen.onclick = () => {
+    if (lessonSeen(noteName)) storage.remove('seen:' + noteName)
+    else storage.set('seen:' + noteName, '1')
+    seen.textContent = lessonSeen(noteName) ? 'Lesson done ✓' : 'Mark lesson done'
+    seen.setAttribute('aria-pressed', String(lessonSeen(noteName)))
+    renderProgress()
+  }
+  const title = node('div')
+  title.append(node('h3', topic.drills.length ? 'Write it yourself first' : 'Now use it', 'quiz-heading'))
+  head.append(title, seen)
+  wrap.append(head)
+  if (topic.drills.length) {
+    const list = node('div', '', 'topic-drills')
+    for (const drill of topic.drills) {
+      const done = drill.passed
+      const a = link('', lessonURL(topic.chapter.id, 'drill:' + drill.id), 'topic-drill' + (done ? ' is-done' : ''))
+      a.append(node('span', done ? '✓' : '→', 'topic-mark'), node('span', drill.title), node('span', drill.difficulty, 'topic-level'))
+      list.append(a)
+    }
+    wrap.append(list)
+  }
+  reading.append(wrap)
+  const problems = renderRecommendedBlock(topic.chapter, noteName)
+  if (problems) reading.append(problems)
+  appendNextInPlan(reading, noteName)
+}
+
+const planURL = () => '#' + (courseKey === 'cpp' ? 'cpp' : 'python') + '/plan'
+const isPlanRoute = () => /^#(?:(?:cpp|python)\/)?plan$/.test(location.hash)
+
+function renderPlan() {
+  const reading = $('reading')
+  reading.querySelector('video')?.pause()
+  activeVisualizers.forEach(visualizer => visualizer.destroy())
+  activeVisualizers = []
+  activeDrill = null
+  lesson = course.find(item => item.id === storage.get('resume')) ?? lesson ?? course[0]
+  document.title = 'Training plan | ComProg'
+  $('title').textContent = 'Training plan'
+  $('position').textContent = courseKey === 'cpp' ? 'C++20 course' : 'Python course'
+  $('tabs').replaceChildren()
+  $('workspace').hidden = $('tutor').hidden = $('check').hidden = true
+  $('layout').classList.remove('with-editor')
+  $('layout').classList.add('is-full-width')
+  reading.classList.remove('is-video', 'is-quiz', 'is-training', 'panel-enter')
+  void reading.offsetWidth
+  reading.classList.add('panel-enter')
+  reading.replaceChildren()
+  $('pagination').replaceChildren()
+
+  const plan = planStages()
+  const has = progressReader()
+  const rating = getLinkedAccount()?.rating ?? null
+  const start = stageFor(rating)
+  const before = plan.slice(0, start).reduce((sum, stage) => sum + stage.topics.length, 0)
+  const next = nextTopic(plan, before)
+
+  const now = node('section', '', 'plan-now')
+  const text = node('div')
+  if (next) {
+    const stageIndex = plan.findIndex(stage => stage.topics.includes(next.topic))
+    text.append(node('p', next.state.started ? 'Continue' : 'Next up', 'plan-kicker'), node('h2', next.topic.title),
+      node('p', `Stage ${stageIndex + 1}: ${plan[stageIndex].title}`, 'plan-sub'))
+    now.append(text, nextLink(next.topic, next.state.next, 'plan-go'))
+  } else {
+    text.append(node('p', 'Plan complete', 'plan-kicker'), node('h2', 'Every topic is done'),
+      node('p', 'Keep going with unsolved problems about 200 above your rating.', 'plan-sub'))
+    now.append(text, link('Open the Training Arena →', '#training', 'plan-go'))
+  }
+  reading.append(now)
+
+  const how = node('div', '', 'plan-how')
+  for (const [title, body] of [
+    ['Each topic', 'Watch the lesson, pass its drill, then solve two of its Codeforces problems. That finishes the topic.'],
+    ['Each week', 'Two or three topics and one contest, live or virtual. Upsolve the first problem you missed within a day.'],
+    ['When you are stuck', 'Think for 30 to 45 minutes. Then read the editorial, close it, and write the solution yourself.']
+  ]) {
+    const item = node('div')
+    item.append(node('h3', title), node('p', body))
+    how.append(item)
+  }
+  reading.append(how)
+  const fit = node('p', rating
+    ? `Your Codeforces rating is ${rating}, so the plan starts you at stage ${start + 1}. Earlier stages stay open if you want to fill gaps.`
+    : 'New to contests? Start at stage 1. Already rated? Link your Codeforces handle on the Training page and the plan starts at your level.', 'plan-fit')
+  reading.append(fit)
+
+  for (const [index, stage] of plan.entries()) {
+    const states = stage.topics.map(topic => topicState(topic, has))
+    const done = states.filter(state => state.done).length
+    const block = node('details', '', 'plan-stage' + (done === states.length ? ' is-done' : ''))
+    block.open = next ? stage.topics.includes(next.topic) || states.some(state => state.started && !state.done) : false
+    const summary = node('summary')
+    const name = node('div', '', 'plan-stage-name')
+    name.append(node('h2', `${index + 1}. ${stage.title}`), node('p', stage.goal))
+    const meta = node('div', '', 'plan-stage-meta')
+    meta.append(node('span', 'Problems rated ' + stage.aim), node('strong', `${done} of ${states.length} topics`))
+    summary.append(name, meta)
+    block.append(summary)
+    const list = node('ol', '', 'plan-topics')
+    for (const [i, topic] of stage.topics.entries()) {
+      const state = states[i]
+      const row = node('li', '', 'plan-topic' + (state.done ? ' is-done' : next?.topic === topic ? ' is-next' : ''))
+      const main = node('div', '', 'plan-topic-main')
+      main.append(link(topic.title, lessonURL(topic.chapter.id, topic.note), 'plan-topic-title'))
+      const parts = node('div', '', 'plan-parts')
+      const part = (label, ok, a) => {
+        const element = a ?? node('span')
+        element.className = 'plan-part' + (ok ? ' is-done' : '')
+        element.textContent = (ok ? '✓ ' : '') + label
+        parts.append(element)
+      }
+      part('Lesson', state.seen, link('', lessonURL(topic.chapter.id, topic.note)))
+      for (const drill of topic.drills) {
+        part(drill.title.replace(/^[^:]+:\s*/, ''), drill.passed, link('', lessonURL(topic.chapter.id, 'drill:' + drill.id)))
+      }
+      if (topic.problems.length) {
+        const ratings = topic.problems.map(p => p.rating).filter(Boolean)
+        const span = Math.min(...ratings) === Math.max(...ratings) ? String(ratings[0]) : Math.min(...ratings) + '–' + Math.max(...ratings)
+        part(`Codeforces ${state.solved}/${state.wanted} · ${span}`, state.solved >= state.wanted)
+      }
+      main.append(parts)
+      row.append(node('span', state.done ? '✓' : String(i + 1), 'plan-mark'), main)
+      if (state.next) row.append(nextLink(topic, state.next, 'plan-next'))
+      list.append(row)
+    }
+    block.append(list)
+    reading.append(block)
+  }
+  renderProgress()
+}
+
 function render() {
+  if (isPlanRoute()) {
+    if (location.hash !== planURL()) history.replaceState(null, '', planURL())
+    lastRoute = location.hash
+    renderPlan()
+    return
+  }
   if (isTrainingRoute()) {
     lastRoute = location.hash
     renderTraining()
@@ -1550,7 +1774,7 @@ function render() {
     const chapterId = prefixed ? parts[1] : parts[0]
     const step = prefixed ? parts[2] : parts[1]
     if (location.hash === '#main' || !chapterId || !course.some(item => item.id === chapterId)) {
-      location.replace(lessonURL(course[0].id))
+      location.replace(planURL())
       return
     }
     // Write the canonical prefixed route once, keeping legacy links working.
@@ -1571,7 +1795,9 @@ function render() {
   // Map legacy "practice" tab to the chapter's capstone (or last) coding drill if assessments exist.
   const drills = chapterDrills(lesson)
   const capstoneDrill = drills.find(d => d.labIndex !== undefined) ?? drills.at(-1) ?? null
-  const tab = rawTab === 'practice' && capstoneDrill ? 'drill:' + capstoneDrill.id : rawTab
+  const wantedTab = rawTab === 'practice' && capstoneDrill ? 'drill:' + capstoneDrill.id : rawTab
+  // Old links to a section of the guide open the guide.
+  const tab = wantedTab.startsWith('section-') ? 'learn' : wantedTab
   const note = lesson.notes.find(item => item.name === tab)
   const section = sequence.find(item => item.id === tab) ?? sequence[0]
   const stepIndex = sequence.indexOf(section)
@@ -1643,6 +1869,9 @@ function render() {
   reading.replaceChildren()
   if (drill) {
     renderAssessmentSpec(reading, drill)
+    const after = renderRecommendedBlock(lesson, drill.afterNote)
+    if (after) reading.append(after)
+    appendNextInPlan(reading, drill.afterNote)
     if (drill.labIndex !== undefined) {
       if (previousChapter !== lesson) $('question').value = ''
       $('ask').querySelector('button').disabled = pendingHints.has(lesson.id)
@@ -1663,7 +1892,7 @@ function render() {
       renderQuizBlock(lesson, lesson.quizzes.map((_, i) => i), false)
     )
   } else if (isRecommendedTab) {
-    const recBlock = renderRecommendedBlock(lesson, false)
+    const recBlock = renderRecommendedBlock(lesson)
     if (recBlock) reading.append(recBlock)
   } else if (note) {
     renderMarkdown(note.markdown)
@@ -1722,6 +1951,10 @@ function render() {
           else return
         }
         markChapter(video.currentTime)
+        if (video.duration && video.currentTime > video.duration * 0.9 && !lessonSeen(note.name)) {
+          storage.set('seen:' + note.name, '1')
+          renderProgress()
+        }
       })
       video.addEventListener('seeked', () => {
         const time = pendingTime ?? video.currentTime
@@ -1737,12 +1970,9 @@ function render() {
       reading.replaceChildren(videoStage, transcript, notes)
     }
     reading.prepend(node('h2', note.title))
-    if (lesson.quizzes?.length) {
-      const qIdx = Math.max(0, stepIndex) % lesson.quizzes.length
-      reading.append(renderQuizBlock(lesson, [qIdx], true))
-    }
-    const compactRec = renderRecommendedBlock(lesson, true)
-    if (compactRec) reading.append(compactRec)
+    const checks = (lesson.quizzes ?? []).flatMap((item, i) => item.note === note.name ? [i] : [])
+    if (checks.length) reading.append(renderQuizBlock(lesson, checks, true))
+    renderTopicPractice(reading, note.name)
   } else if (tab === 'notes') {
     const list = node('ul', '', 'notes-list')
     for (const item of lesson.notes) {
@@ -1755,10 +1985,6 @@ function render() {
     renderMarkdown(section.markdown)
     if (section.id === 'learn') mountVisualizerPanel(lesson)
     reading.prepend(node('h2', section.title))
-    if (lesson.quizzes?.length) {
-      const qIdx = Math.max(0, stepIndex) % lesson.quizzes.length
-      reading.append(renderQuizBlock(lesson, [qIdx], true))
-    }
   }
 
   const targetEditorKey = drill ? (courseKey + ':' + drill.id) : (practice ? (courseKey + ':' + lesson.id) : null)
@@ -2160,6 +2386,10 @@ try {
       const onTrain = isTrainingRoute()
       if (mine === courseKey && !onTrain) return
       await ensureCourse(mine)
+      if (isPlanRoute()) {
+        location.hash = '#' + mine + '/plan'
+        return
+      }
       const currentId = lesson?.id
       const targetChapter = course.find(item => item.id === currentId) ?? course[0]
       const step = !onTrain && lesson && location.hash.split('/').at(-1)
