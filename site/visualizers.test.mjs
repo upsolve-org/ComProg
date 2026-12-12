@@ -308,7 +308,7 @@ test('mounting renders controls, honours preset changes and disables step back a
   const controls = all.find(child => child.className === 'viz-controls')
   assert.ok(controls, 'controls group missing')
   const buttons = controls.children.filter(button => button.tagName === 'button')
-  assert.deepEqual(buttons.map(button => button.textContent), ['⏮', '◀ Step', '▶ Play', 'Step ▶', '↺'])
+  assert.deepEqual(buttons.map(button => button.textContent), ['Start over', 'Back', 'Play', 'Next'])
   assert.equal(buttons[0].disabled, true)
   assert.equal(buttons[2].getAttribute('aria-pressed'), 'false')
   assert.match(all.find(child => child.className === 'viz-count').textContent, /^1 \/ \d+ · /)
