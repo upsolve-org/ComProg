@@ -8,21 +8,20 @@ TARGET_REF="${1:-origin/feat/course-site}"
 
 echo "==> Deploying ComProg (${TARGET_REF}) in ${APP_DIR}"
 
-OLD_LOCK_HASH=""
-if [ -f "${APP_DIR}/package-lock.json" ]; then
-  OLD_LOCK_HASH="$(sha256sum "${APP_DIR}/package-lock.json" | awk '{print $1}')"
-fi
-
 git -C "${APP_DIR}" fetch --prune origin
 git -C "${APP_DIR}" reset --hard "${TARGET_REF}"
 
-NEW_LOCK_HASH="$(sha256sum "${APP_DIR}/package-lock.json" | awk '{print $1}')"
+# Compare with the lockfile of the last install, not the previous checkout:
+# the workflow updates the checkout before this script starts.
+LOCK_HASH="$(sha256sum "${APP_DIR}/package-lock.json" | awk '{print $1}')"
+STAMP="${APP_DIR}/node_modules/.comprog-lock-hash"
 
-if [ ! -d "${APP_DIR}/node_modules" ] || [ "${OLD_LOCK_HASH}" != "${NEW_LOCK_HASH}" ]; then
-  echo "==> package-lock.json changed â€” running npm ci"
-  docker run --rm -v "${APP_DIR}:/app" -w /app "${IMAGE}" npm ci --no-audit --no-fund
+if [ "$(cat "${STAMP}" 2>/dev/null || true)" != "${LOCK_HASH}" ]; then
+  echo "==> Dependencies changed: running npm ci"
+  docker run --rm -v "${APP_DIR}:/app" -w /app "${IMAGE}" \
+    sh -c 'npm ci --no-audit --no-fund && printf %s "$1" > node_modules/.comprog-lock-hash' sh "${LOCK_HASH}"
 else
-  echo "==> Dependencies unchanged â€” skipping npm ci"
+  echo "==> Dependencies unchanged: skipping npm ci"
 fi
 
 echo "==> Building dist/ bundle"
