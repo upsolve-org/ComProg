@@ -15,9 +15,17 @@ Open [localhost:3000](http://127.0.0.1:3000). For a production build, run `npm r
 
 ### Enable submissions
 
-Use a dedicated host with a rootless Linux Docker engine, load a trusted Python image such as `python:3.12-slim`, and set `JUDGE_IMAGE` in `.env` to the loaded image tag or digest. The course server uses that Docker context. Restart it after configuring the image.
+Student code runs on its own server, never on the website's. The judge in [judge/](judge) needs a small Ubuntu server (1 CPU, 2 GB of memory) that holds nothing else. Install or update it with:
 
-Submit runs each hidden input in a fresh, resource-limited container. The browser receives only a verdict and, when applicable, whether the failure occurred during a correctness or large-input check. Large inputs can catch approaches that do too much work. Passing them does not prove an asymptotic bound. With no judge image configured, learners can still read lessons and run custom inputs.
+```sh
+scripts/deploy-judge.sh root@JUDGE_IP WEBSITE_SERVER_IP
+```
+
+Then add three lines to the website's `.env` and redeploy: `JUDGE_URL=https://JUDGE_IP:8443`, `JUDGE_TOKEN` (the contents of `/etc/comprog-judge/token` on the judge), and `JUDGE_CERT` (the output of `base64 -w0 /etc/comprog-judge/cert.pem` there). The judge accepts connections only from the website's address.
+
+Each submission gets a fresh container with no network, no privileges, a read-only disk, and 256 MB of memory. C++ is compiled once, then every hidden test runs under a CPU limit of 5 seconds for Python and 2 for C++. Expected answers never enter the container. The judge runs one program at a time and the site shows learners their place in line. The browser receives a verdict, compiler errors, and whether a failure came from a correctness or large-input check. Passing the large inputs does not prove an asymptotic bound.
+
+Every deploy ends with [site/judge-smoke.mjs](site/judge-smoke.mjs), which fails the deploy if known programs get the wrong verdict. Changes under `judge/` are not deployed automatically: run the script above again.
 
 To enable OpenCode hint selection, copy `.env.example` to `.env` and provide a server-side OpenCode Console API key. The default endpoint uses the chat-completions API. Override `OPENCODE_ENDPOINT` and `OPENCODE_MODEL` together if your deployment uses a different compatible endpoint. OpenCode receives the question, exercise statement, and available hints. The UI displays a reviewed question selected by the model, or a course hint if inference is unavailable.
 

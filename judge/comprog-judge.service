@@ -1,0 +1,25 @@
+[Unit]
+Description=ComProg judge
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+User=judge
+Group=judge
+SupplementaryGroups=docker
+Environment=PORT=8443 DOCKER_CONFIG=/opt/comprog-judge TOKEN_FILE=/etc/comprog-judge/token TLS_CERT=/etc/comprog-judge/cert.pem TLS_KEY=/etc/comprog-judge/key.pem
+ExecStart=/usr/bin/node /opt/comprog-judge/server.mjs
+Restart=always
+RestartSec=3
+# Only the website's server may connect, and the service may connect nowhere else.
+IPAddressDeny=any
+IPAddressAllow=localhost @WEB_IP@
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+MemoryMax=400M
+CPUWeight=400
+
+[Install]
+WantedBy=multi-user.target
