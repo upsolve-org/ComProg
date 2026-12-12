@@ -8,32 +8,41 @@ export const stages = [
   {
     title: 'First accepted solutions', from: 0, aim: '800 to 1200',
     goal: 'Read input fast, estimate the cost of an idea, and solve problems A and B of a Div. 3 or Div. 4 round.',
-    notes: ['python_cp_guide', 'codeforces_platform_guide', 'fast_io_and_templates', 'prefix_sums_and_diff_arrays',
+    notes: ['python_cp_guide', 'codeforces_platform_guide', 'contest_strategy_and_debugging', 'fast_io_and_templates', 'prefix_sums_and_diff_arrays',
       'sorting_and_custom_keys', 'greedy_templates', 'two_pointers_templates']
   },
   {
     title: 'Core patterns', from: 1200, aim: '1200 to 1500',
     goal: 'See the pattern behind a problem: search on the answer, a moving window, a graph walk, a little number theory.',
-    notes: ['binary_search_templates', 'sliding_window_templates', 'gcd_extended_euclidean', 'primes_and_sieve',
+    notes: ['binary_search_templates', 'sliding_window_templates', 'complete_search_and_backtracking', 'gcd_extended_euclidean', 'primes_and_sieve',
       'bitwise_operations', 'graph_traversal_bfs_dfs', 'dsu_disjoint_set_union', 'constructive_algorithms']
   },
   {
     title: 'Thinking in states', from: 1400, aim: '1400 to 1700',
     goal: 'Find the state of a dynamic program, work on trees, and count under a modulus.',
     notes: ['01_knapsack_and_subsets', 'grid_and_paths_dp', 'lis_and_lcs', 'topological_sort', 'tree_basics_and_euler_tour',
-      'modular_arithmetic_and_combinatorics', 'ternary_search', 'game_theory_nim']
+      'modular_arithmetic_and_combinatorics', 'divisor_block_sums', 'ternary_search', 'game_theory_nim']
   },
   {
     title: 'Heavier tools', from: 1600, aim: '1600 to 1900',
     goal: 'Answer many queries quickly, find shortest paths, and compare strings in linear time.',
     notes: ['fenwick_tree', 'segment_tree', 'monotonic_stack_and_queue', 'shortest_path_dijkstra', 'minimum_spanning_tree',
-      'polynomial_rolling_hash', 'kmp_prefix_function', 'ordered_set_python', 'bitmask_dp']
+      'polynomial_rolling_hash', 'kmp_prefix_function', 'ordered_set_python', 'sparse_table', 'bitmask_dp',
+      'matrix_exponentiation', 'strongly_connected_components']
   },
   {
     title: 'Expert topics', from: 1900, aim: '1900 and up',
     goal: 'Combine two ideas in one solution, and know the special tool when nothing simpler fits.',
     notes: ['interval_and_range_dp', 'tree_dp', 'binary_lifting_lca', 'shortest_path_bellman_floyd',
-      'bridges_and_articulation_points', 'z_algorithm', 'trie_prefix_tree', 'mo_algorithm_and_sqrt_decomp']
+      'bridges_and_articulation_points', 'z_algorithm', 'trie_prefix_tree', 'mo_algorithm_and_sqrt_decomp',
+      'digit_dp', 'geometry_basics', 'sprague_grundy', 'chinese_remainder_and_lucas', 'lazy_segment_tree', 'euler_paths',
+      'max_flow_and_matching']
+  },
+  {
+    title: 'Olympiad finals', from: 2200, aim: '2200 and up',
+    goal: 'The advanced NOI.PH topics: query paths in a tree, keep old versions of a structure, and speed up a slow DP.',
+    notes: ['heavy_light_decomposition', 'centroid_decomposition', 'set_and_tree_hashing', 'dp_optimizations',
+      'persistent_segment_tree', 'treap', 'offline_dynamic_connectivity', 'floating_point_and_randomness']
   }
 ]
 
@@ -81,6 +90,28 @@ export const noteTitles = {
   constructive_algorithms: 'Constructive problems',
   mo_algorithm_and_sqrt_decomp: 'Mo’s algorithm and square-root blocks',
   game_theory_nim: 'Games and Nim',
+  contest_strategy_and_debugging: 'Contest strategy and debugging',
+  complete_search_and_backtracking: 'Complete search and backtracking',
+  geometry_basics: 'Geometry with vectors',
+  floating_point_and_randomness: 'Floating point and randomness',
+  chinese_remainder_and_lucas: 'Chinese remainders and Lucas',
+  divisor_block_sums: 'Sums over divisors and quotients',
+  strongly_connected_components: 'Strongly connected components',
+  euler_paths: 'Euler paths and circuits',
+  max_flow_and_matching: 'Network flow and matching',
+  offline_dynamic_connectivity: 'Connectivity when edges come and go',
+  heavy_light_decomposition: 'Heavy-light decomposition',
+  centroid_decomposition: 'Centroid decomposition',
+  matrix_exponentiation: 'Matrix exponentiation',
+  digit_dp: 'Digit DP',
+  dp_optimizations: 'Faster DP transitions',
+  sparse_table: 'Sparse tables',
+  lazy_segment_tree: 'Segment tree with lazy updates',
+  persistent_segment_tree: 'Persistent segment trees',
+  treap: 'Treaps',
+  sprague_grundy: 'Grundy numbers',
+  set_and_tree_hashing: 'Hashing sets and trees',
+  noi_training_map: 'NOI.PH training map',
   codeforces_catalog_full: 'Topic catalog',
   practice_examples: 'Worked examples',
   practice_problems: 'Worked problems'

@@ -12,6 +12,7 @@ import { activeChapterIndex, buildFilmChapters, filmNotes } from './video.mjs'
 import { detectLanguage, highlightHTML, languageBadge } from './highlight.mjs'
 import { createVisualizer, mountVisualizer } from './visualizers.mjs'
 import { filterAndSortProblems, ratingTier, unpackProblems } from './codeforces.mjs'
+import { modulesFor } from './noi.mjs'
 import { cppNotes, optionOrder, stageFor, stages, topicState } from './plan.mjs'
 import '@fontsource-variable/geist/wght.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
@@ -1593,7 +1594,7 @@ function planStages() {
       const note = (courseKey === 'cpp' && cppNotes[stem] || stem) + '.md'
       const chapter = course.find(item => item.notes.some(n => n.name === note))
       return {
-        note, chapter,
+        note, chapter, modules: modulesFor(stem),
         title: chapter.notes.find(n => n.name === note).title,
         drills: chapterDrills(chapter).filter(d => d.afterNote === note).map(d => ({ ...d, passed: drillPassed(chapter, d) })),
         problems: (chapter.recommended?.problems ?? []).filter(p => p.note === note)
@@ -1724,7 +1725,7 @@ function renderPlan() {
 
   const how = node('div', '', 'plan-how')
   for (const [title, body] of [
-    ['Each topic', 'Watch the lesson, pass its drill, then solve two of its Codeforces problems. That finishes the topic.'],
+    ['Each topic', 'Take the lesson, pass its drill if it has one, then solve two of its Codeforces problems. That finishes the topic.'],
     ['Each week', 'Two or three topics and one contest, live or virtual. Upsolve the first problem you missed within a day.'],
     ['When you are stuck', 'Think for 30 to 45 minutes. Then read the editorial, close it, and write the solution yourself.']
   ]) {
@@ -1736,7 +1737,9 @@ function renderPlan() {
   const fit = node('p', rating
     ? `Your Codeforces rating is ${rating}, so the plan starts you at stage ${start + 1}. Earlier stages stay open if you want to fill gaps.`
     : 'New to contests? Start at stage 1. Already rated? Link your Codeforces handle on the Training page and the plan starts at your level.', 'plan-fit')
-  reading.append(fit)
+  const noi = node('p', 'Training with NOI.PH? ', 'plan-fit')
+  noi.append(link('Find the lesson for each module', lessonURL(course.at(-1).id, 'noi_training_map.md')), '.')
+  reading.append(fit, noi)
 
   for (const [index, stage] of plan.entries()) {
     const states = stage.topics.map(topic => topicState(topic, has))
@@ -1772,6 +1775,7 @@ function renderPlan() {
         const span = Math.min(...ratings) === Math.max(...ratings) ? String(ratings[0]) : Math.min(...ratings) + '–' + Math.max(...ratings)
         part(`Codeforces ${state.solved}/${state.wanted} · ${span}`, state.solved >= state.wanted)
       }
+      if (topic.modules.length) parts.append(node('span', 'NOI.PH ' + topic.modules.join(', '), 'plan-part'))
       main.append(parts)
       row.append(node('span', state.done ? '✓' : String(i + 1), 'plan-mark'), main)
       if (state.next) row.append(nextLink(topic, state.next, 'plan-next'))
@@ -1995,6 +1999,12 @@ function render() {
         transcript.append(node('h3', title), node('p', speech))
       }
       reading.replaceChildren(videoStage, transcript, notes)
+    }
+    const modules = planStages().flatMap(stage => stage.topics).find(topic => topic.note === note.name)?.modules ?? []
+    if (modules.length) {
+      const line = node('p', 'Covers topics from NOI.PH ', 'lesson-modules')
+      line.append(link(modules.join(', '), lessonURL(course.at(-1).id, 'noi_training_map.md')), '.')
+      reading.prepend(line)
     }
     reading.prepend(node('h2', note.title))
     const checks = (lesson.quizzes ?? []).flatMap((item, i) => item.note === note.name ? [i] : [])

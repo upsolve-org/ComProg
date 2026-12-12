@@ -41,3 +41,9 @@ test('cpp triple quotes stay separate strings', () => {
   assert.ok(tokens.every(token => token.type === 'string'))
   assert.notEqual(tokens.length, 1)
 })
+
+test('python // is integer division, not a comment', () => {
+  const tokens = highlight('a = b // 2 + c', 'python')
+  assert.ok(!tokens.some(token => token.type === 'comment'))
+  assert.ok(tokens.some(token => token.type === 'number' && token.text === '2'))
+})

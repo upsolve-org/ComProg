@@ -825,6 +825,7 @@ p {
   border-collapse: collapse;
   margin: 1rem 0;
   font-size: 0.92rem;
+  overflow-wrap: break-word;
 }
 
 .reading :is(td, th) {
@@ -2935,6 +2936,20 @@ Codeforces Training Arena — UPsolve Hermes Theme
 .reading .plan-fit {
   margin: 1.5rem 0 2rem;
   max-width: none;
+}
+
+.reading .plan-fit:has(+ .plan-fit) {
+  margin-bottom: 0;
+}
+
+.reading .plan-fit + .plan-fit {
+  margin-top: 0.35rem;
+}
+
+.reading .lesson-modules {
+  margin: 0 0 1.5rem;
+  font-size: 0.9rem;
+  color: var(--surface-panel-muted);
 }
 
 .plan-stage {

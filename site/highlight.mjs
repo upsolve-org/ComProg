@@ -76,7 +76,7 @@ function rawTokens(source, language) {
       index = stop < 0 ? text.length : stop + 2
       continue
     }
-    if (char === '/' && text[index + 1] === '/') {
+    if (char === '/' && text[index + 1] === '/' && language !== 'python') {
       const stop = text.indexOf('\n', index)
       push('comment', text.slice(index, stop < 0 ? text.length : stop))
       index = stop < 0 ? text.length : stop
