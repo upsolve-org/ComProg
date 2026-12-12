@@ -172,7 +172,7 @@ int main() {
     },
     {
       id: '01-kadane',
-      afterNote: 'end',
+      afterNote: 'prefix_sums_and_diff_arrays.md',
       title: 'Capstone: Maximum Subarray Sum',
       difficulty: 'Core',
       labIndex: 1,
@@ -393,7 +393,7 @@ int main() {
     },
     {
       id: '03-var-window',
-      afterNote: 'end',
+      afterNote: 'sliding_window_templates.md',
       title: 'Capstone: Longest Subarray Within Budget',
       difficulty: 'Core',
       task: 'Read n and budget T (1 ≤ n ≤ 200,000, 0 ≤ T ≤ 10¹²), then n non-negative integers aᵢ. Print the length of the longest contiguous subarray whose sum is ≤ T.',

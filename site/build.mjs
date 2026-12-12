@@ -10,6 +10,7 @@ import { chapterAssessments } from './assessments.mjs'
 import { recommendedByChapter } from './recommended.mjs'
 import { unpackProblems } from './codeforces.mjs'
 import { buildFilmChapters, filmNotes } from './video.mjs'
+import { cppNotes, noteTitles, quizNotes, stages } from './plan.mjs'
 
 const root = new URL('../', import.meta.url)
 const dist = new URL('dist/', root)
@@ -42,12 +43,12 @@ function clean(markdown) {
     .replace(/^> \*\*([^\n]+)$/gm, '> **$1**')
 }
 
-function chapterSections(overview) {
-  const sections = [{ id: 'learn', title: 'Overview', markdown: '' }]
+// The chapter README becomes one page: its sections, without emoji, numbering and file lists.
+function chapterGuide(overview) {
+  const sections = [{ title: '', markdown: '' }]
   for (const token of marked.lexer(overview)) {
     if (token.type === 'heading' && [2, 3].includes(token.depth)) {
       sections.push({
-        id: 'section-' + sections.length,
         title: token.text.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^\d+\.\s*/, ''),
         markdown: ''
       })
@@ -55,8 +56,10 @@ function chapterSections(overview) {
       sections.at(-1).markdown += token.raw
     }
   }
-  return sections.filter(section => !section.title.startsWith('Included Source Files') &&
-    section.markdown.replace(/^\s*---\s*$/gm, '').trim())
+  const markdown = sections.map(section => ({ ...section, markdown: section.markdown.replace(/^\s*---\s*$/gm, '').trim() }))
+    .filter(section => !section.title.startsWith('Included Source Files') && section.markdown)
+    .map(section => (section.title ? '## ' + section.title + '\n\n' : '') + section.markdown).join('\n\n')
+  return [{ id: 'learn', title: 'Chapter guide', markdown }]
 }
 
 const folders = (await readdir(root, { withFileTypes: true }))
@@ -94,7 +97,9 @@ const cppOnly = new Set(['cpp_cp_guide.md', 'ordered_set_pbds.md', 'session_card
 const cfPacked = JSON.parse(await readFile(new URL('site/public/codeforces-problems.json', root), 'utf8'))
 const cfById = new Map(unpackProblems(cfPacked).problems.map(p => [p.id, p]))
 
-function buildRecommended(folder) {
+const noteFile = (stem, language) => (language === 'cpp' && cppNotes[stem] || stem) + '.md'
+
+function buildRecommended(folder, language) {
   const entry = recommendedByChapter[folder]
   if (!entry) return null
   return {
@@ -104,6 +109,7 @@ function buildRecommended(folder) {
       const live = cfById.get(item.id)
       return {
         id: item.id,
+        note: noteFile(item.note, language),
         name: live?.name ?? item.id,
         rating: live?.rating ?? null,
         tags: live?.tags ?? [entry.cfTag],
@@ -130,7 +136,7 @@ async function buildCourse({ base, moduleFolder, order, lessonList, quizList, sk
       return {
         name,
         taught: noteOrder.includes(name.slice(0, -3)),
-        title: raw.match(/^# (.+)$/m)?.[1].trim() ?? name,
+        title: noteTitles[name.slice(0, -3)] ?? raw.match(/^# (.+)$/m)?.[1].trim() ?? name,
         ...(film && { film, chapters: films[film] }),
         markdown: clean(raw).replace(/^> \*\*Implementation Note\*\*\n(?:>[^\n]*\n)+/gm, '')
           .replace(/^(?:# Test cases for run_tests\.py\n)?TEST_CASES\s*=\s*\[[^\n]*\n[\s\S]*?^\][ \t]*\n/gm, '')
@@ -151,12 +157,12 @@ async function buildCourse({ base, moduleFolder, order, lessonList, quizList, sk
     return {
       id: folder,
       title: titles[index],
-      sections: chapterSections(clean(await readFile(new URL('README.md', dir), 'utf8'))),
+      sections: chapterGuide(clean(await readFile(new URL('README.md', dir), 'utf8'))),
       notes: [...noteOrder.map(stem => orderedNotes.find(note => note.name === stem + '.md')).filter(Boolean),
         ...orderedNotes.filter(note => !note.taught)],
-      quizzes: quizList[index],
+      quizzes: quizList[index].map((item, i) => ({ ...item, note: quizNotes[language][index][i] + '.md' })),
       assessments,
-      recommended: buildRecommended(folder),
+      recommended: buildRecommended(folder, language),
       lab: lessonList[index] && {
         title: lessonList[index].title,
         task: lessonList[index].task
@@ -173,6 +179,13 @@ const cppCourse = await buildCourse({
   base: 'cpp/', moduleFolder: cppFolders, order: cppOrder, lessonList: cppLabs, quizList: cppQuizzes,
   skip: pythonOnly, language: 'cpp'
 })
+
+// Every taught lesson belongs to exactly one stage of the training plan.
+for (const [language, chapters] of [['python', course], ['cpp', cppCourse]]) {
+  const planned = stages.flatMap(stage => stage.notes.map(note => noteFile(note, language))).sort()
+  const taught = chapters.filter(chapter => chapter.lab).flatMap(chapter => chapter.notes.filter(note => note.taught).map(note => note.name)).sort()
+  if (planned.join() !== taught.join()) throw new Error('The training plan and the ' + language + ' lessons differ.')
+}
 
 await mkdir(dist, { recursive: true })
 await cp(new URL('site/public/', root), dist, { recursive: true })

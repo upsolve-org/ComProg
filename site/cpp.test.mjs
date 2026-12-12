@@ -6,10 +6,10 @@ import { cppLabs } from './labs-cpp.mjs'
 
 const root = new URL('../', import.meta.url)
 
-test('C++20 course has 13 chapters of 3 valid quiz questions each', () => {
+test('C++20 course has 13 chapters of valid quiz questions', () => {
   assert.equal(cppQuizzes.length, 13)
   for (const [chapterIndex, items] of cppQuizzes.entries()) {
-    assert.equal(items.length, 3, `C++ chapter ${chapterIndex} should have 3 quiz questions`)
+    assert.ok(items.length >= 3, `C++ chapter ${chapterIndex} should have at least 3 quiz questions`)
     for (const [qIndex, item] of items.entries()) {
       assert.ok(typeof item.question === 'string' && item.question.length > 15, `Invalid question at ${chapterIndex}:${qIndex}`)
       assert.ok(Array.isArray(item.options) && item.options.length === 4, `Expected 4 options at ${chapterIndex}:${qIndex}`)
@@ -30,10 +30,10 @@ test('C++20 course has 12 labs with starter templates and hints', () => {
   }
 })
 
-test('built dist/course-cpp.json contains all 13 modules, 12 labs, and 39 quizzes', async () => {
+test('built dist/course-cpp.json contains all 13 modules, 12 labs, and 42 quizzes', async () => {
   const courseCpp = JSON.parse(await readFile(new URL('dist/course-cpp.json', root), 'utf8'))
   assert.equal(courseCpp.length, 13)
   assert.equal(courseCpp.filter(ch => ch.lab).length, 12)
-  assert.equal(courseCpp.reduce((sum, ch) => sum + (ch.quizzes?.length ?? 0), 0), 39)
+  assert.equal(courseCpp.reduce((sum, ch) => sum + (ch.quizzes?.length ?? 0), 0), 42)
   assert.ok(courseCpp.every(ch => ch.sections.length > 0 && ch.notes.length > 0))
 })

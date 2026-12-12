@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import { cppNotes, optionOrder, quizNotes, stageFor, stages, topicState } from './plan.mjs'
+import { quizzes } from './quizzes.mjs'
+import { cppQuizzes } from './quizzes-cpp.mjs'
+
+const built = await Promise.all(['course.json', 'course-cpp.json'].map(async name =>
+  JSON.parse(await readFile(new URL('../dist/' + name, import.meta.url), 'utf8'))))
+
+test('every planned topic has a lesson and something to practice in both courses', () => {
+  for (const [index, course] of built.entries()) {
+    const planned = new Set()
+    for (const stem of stages.flatMap(stage => stage.notes)) {
+      const note = (index && cppNotes[stem] || stem) + '.md'
+      planned.add(note)
+      const chapter = course.find(item => item.notes.some(n => n.name === note && n.taught))
+      assert.ok(chapter, note + ' has no lesson')
+      assert.ok(chapter.recommended.problems.some(p => p.note === note), note + ' has no problem')
+    }
+    for (const chapter of course.filter(item => item.lab)) {
+      for (const item of [...chapter.recommended.problems, ...chapter.assessments.map(d => ({ id: d.id, note: d.afterNote }))]) {
+        assert.ok(planned.has(item.note), item.id + ' trains no planned lesson')
+      }
+      for (const item of chapter.quizzes) assert.ok(chapter.notes.some(n => n.name === item.note), chapter.id + ': ' + item.question)
+    }
+  }
+})
+
+test('both quiz sets name a lesson for each question and use every answer position', () => {
+  for (const [name, set] of [['python', quizzes], ['cpp', cppQuizzes]]) {
+    assert.deepEqual(set.map(items => items.length), quizNotes[name].map(items => items.length), name)
+    const places = [0, 0, 0, 0]
+    for (const item of set.flat()) {
+      const order = optionOrder(item.question, item.options.length)
+      assert.deepEqual([...order].sort(), [0, 1, 2, 3])
+      assert.deepEqual(order, optionOrder(item.question, item.options.length))
+      places[order.indexOf(item.answer)]++
+    }
+    assert.ok(places.every(n => n >= 4), name + ' answers sit at ' + places)
+  }
+})
+
+test('a topic asks for the lesson, then its drill, then two problems', () => {
+  const topic = { note: 'a.md', drills: [{ id: 'd' }], problems: [{ id: '1A' }, { id: '2B' }, { id: '3C' }] }
+  const state = (seen, drills, problems) => topicState(topic, { lesson: () => seen, drill: d => drills.includes(d.id), problem: id => problems.includes(id) })
+  assert.equal(state(false, [], []).next.kind, 'lesson')
+  assert.equal(state(true, [], []).next.kind, 'drill')
+  assert.equal(state(false, ['d'], []).next.problem.id, '1A')
+  assert.equal(state(true, ['d'], ['1A']).next.problem.id, '2B')
+  assert.equal(state(true, ['d'], ['1A', '3C']).done, true)
+  assert.equal(state(true, [], ['1A', '2B', '3C']).next.kind, 'drill')
+})
+
+test('the plan starts at the stage that fits a rating', () => {
+  assert.deepEqual([null, 800, 1250, 1500, 1899, 2400].map(stageFor), [0, 0, 1, 2, 3, 4])
+})
