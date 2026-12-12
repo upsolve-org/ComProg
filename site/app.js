@@ -1812,7 +1812,7 @@ function renderEditor(id, drill = null) {
   $('filename').textContent = courseKey === 'cpp' ? 'main.cpp' : 'main.py'
   $('workspace').setAttribute('aria-label', (courseKey === 'cpp' ? 'C++' : 'Python') + ' workspace')
   $('output').textContent = statuses.get(id) ??
-    (accepted(id) ? 'Accepted on a previous run.' : 'Run your code or click "Run All Tests" to verify.')
+    (accepted(id) ? 'Accepted on a previous run.' : $('run-tests').hidden ? 'Run your code to see its output, or submit it to the judge.' : 'Run your code or click "Run All Tests" to verify.')
   $('stdin').value = storage.get('input:' + id) ?? (drill?.cases?.[0]?.input ?? '')
 }
 
@@ -1854,7 +1854,7 @@ function updateConsole() {
   const busy = submissions.has(key) || activeRun?.key === key
   $('run').disabled = $('check').disabled = $('run-tests').disabled = busy
   $('output').textContent = statuses.get(key) ??
-    (accepted(key) ? 'Accepted on a previous run.' : 'Run your code or click "Run All Tests" to verify.')
+    (accepted(key) ? 'Accepted on a previous run.' : $('run-tests').hidden ? 'Run your code to see its output, or submit it to the judge.' : 'Run your code or click "Run All Tests" to verify.')
   renderTestReport(key)
 }
 
@@ -1898,9 +1898,50 @@ function runAllTests() {
   if (runnerReady) runner.contentWindow.postMessage(message, '*')
 }
 
-// C++ has no in-page interpreter: the server compiles and runs one sample case.
+// A random name for this browser, so the judge can tell classmates on one network apart.
+let browserId
+function browserName() {
+  if (browserId) return browserId
+  try { browserId = localStorage.getItem('comprog:browser') } catch { /* Storage is optional. */ }
+  if (!browserId) {
+    browserId = Array.from(crypto.getRandomValues(new Uint8Array(12)), byte => byte.toString(16).padStart(2, '0')).join('')
+    try { localStorage.setItem('comprog:browser', browserId) } catch { /* Storage is optional. */ }
+  }
+  return browserId
+}
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+// Sends a program to the judge line and waits for its result, reporting the wait as it changes.
+async function askJudge(url, body, report) {
+  const response = await fetch(url, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, client: browserName() })
+  })
+  let job = await response.json()
+  if (!response.ok || !job.id) return job
+  const { id } = job
+  let misses = 0
+  while (job.state !== 'done') {
+    report(job.state === 'waiting' && job.ahead > 0
+      ? `Waiting in line: ${job.ahead} ahead of you…` : '')
+    await pause(1000)
+    try {
+      const poll = await fetch('/api/judge/' + id)
+      if (poll.status === 404) return await poll.json()
+      if (!poll.ok) throw new Error('poll failed')
+      job = await poll.json()
+      misses = 0
+    } catch (error) {
+      if (++misses >= 10) throw error
+    }
+  }
+  return job.result
+}
+
+// C++ has no in-page interpreter: the judge compiles it and runs it with the custom input.
 async function runCpp() {
-  const { id } = lesson
+  const key = activeCodeKey()
   const code = editor.state.doc.toString()
   if (code.length > 30_000) {
     $('output').textContent = 'Code must be 30,000 characters or fewer.'
@@ -1911,40 +1952,39 @@ async function runCpp() {
     return
   }
   const ticket = ++runId
-  if (activeRun) statuses.set(activeRun.chapter.id, 'Run canceled when another run started.')
-  activeRun = { message: { id: ticket }, chapter: lesson }
-  statuses.set(id, 'Compiling and running with g++…')
-  updateConsole()
-  try {
-    const response = await fetch('/api/run-cpp', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ lesson: id, code, sample: 0 })
-    })
-    const result = await response.json().catch(() => ({}))
+  if (activeRun) statuses.set(activeRun.key, 'Run canceled when another run started.')
+  activeRun = { message: { id: ticket }, chapter: lesson, key }
+  const show = text => {
     if (activeRun?.message.id !== ticket) return
-    statuses.set(id, runVerdict(result, response.ok))
-  } catch {
-    if (activeRun?.message.id !== ticket) return
-    statuses.set(id, verdicts.unavailable)
-  } finally {
-    if (activeRun?.message.id === ticket) {
-      activeRun = undefined
-      if (lesson.id === id) updateConsole()
-    }
+    statuses.set(key, text)
+    if (activeCodeKey() === key) updateConsole()
   }
+  const working = 'Compiling and running with g++…'
+  show(working)
+  let text
+  try {
+    text = runVerdict(await askJudge('/api/run-cpp', { lesson: lesson.id, code, input: $('stdin').value },
+      wait => show(wait || working)))
+  } catch {
+    text = cppUnavailable
+  }
+  if (activeRun?.message.id !== ticket) return
+  activeRun = undefined
+  statuses.set(key, text)
+  if (activeCodeKey() === key) updateConsole()
 }
 
-function runVerdict(result, ok) {
-  if (result?.status === 'unavailable' || !ok && !result?.status) return verdicts.unavailable
-  if (result.status === 'ok') {
-    const text = [result.output ?? ''].join('').replace(/\s+$/, '')
-    return text || 'No output.'
+const cppUnavailable = 'The C++ runner is unavailable right now. Your code is saved, so try again shortly.'
+
+function runVerdict(result) {
+  const output = (result.output ?? '').trimEnd()
+  if (result.status === 'ok') return output || 'No output.'
+  if (result.status === 'compile_error') return 'Compile error:\n' + (result.message || 'g++ rejected the code.')
+  if (result.status === 'runtime_error') {
+    return 'Runtime error. Check your array bounds and input reading.' + (output ? '\n\n' + output : '')
   }
-  if (result.status === 'compile_error') {
-    return 'Compile error:\n' + (result.message || 'g++ rejected the code.')
-  }
-  if (result.status === 'runtime_error') return 'Runtime error. Try a different input and check your bounds.'
-  return compileVerdicts[result.status] ?? result.error ?? verdicts.unavailable
+  if (result.status === 'unavailable') return cppUnavailable
+  return verdicts[result.status] ?? result.error ?? cppUnavailable
 }
 
 const verdicts = {
@@ -1954,40 +1994,40 @@ const verdicts = {
   memory_limit: 'Memory limit exceeded.',
   runtime_error: 'Runtime error. Try debugging with your own input.',
   output_limit: 'Output limit exceeded.',
-  unavailable: 'The submission judge is unavailable. You can still run your own input.'
-}
-const compileVerdicts = {
-  time_limit: 'Time limit exceeded. Recheck the cost of your approach.',
-  memory_limit: 'Memory limit exceeded.',
-  output_limit: 'Output limit exceeded.',
-  unavailable: verdicts.unavailable
+  unavailable: 'The submission judge is unavailable right now. Your code is saved, so try again shortly.'
 }
 async function submit() {
+  const key = activeCodeKey()
   const { id } = lesson
   const code = editor.state.doc.toString()
   if (!code.trim() || code.length > 30_000) {
     $('output').textContent = 'Enter ' + (courseKey === 'cpp' ? 'C++' : 'Python') + ' code of up to 30,000 characters.'
     return
   }
-  submissions.add(id)
-  statuses.set(id, 'Checking your submission…')
-  updateConsole()
-  try {
-    const response = await fetch('/api/submit', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(courseKey === 'cpp' ? { lesson: id, code, course: 'cpp' } : { lesson: id, code })
-    })
-    const result = await response.json()
-    if (result.status === 'accepted') storage.set('accepted:' + id, '1')
-    const stage = { stress: 'Large-input check. ', correctness: 'Correctness check. ' }[result.stage] ?? ''
-    statuses.set(id, stage + (verdicts[result.status] || result.error || verdicts.unavailable))
-  } catch {
-    statuses.set(id, verdicts.unavailable)
-  } finally {
-    submissions.delete(id)
-    if (lesson.id === id) updateConsole()
-    renderProgress()
+  // The learner may switch course while waiting, so settle where the result goes now.
+  const acceptedKey = storage.key('accepted:' + id)
+  const show = text => {
+    statuses.set(key, text)
+    if (activeCodeKey() === key) updateConsole()
   }
+  const working = 'Checking your submission…'
+  submissions.add(key)
+  show(working)
+  let text = verdicts.unavailable
+  try {
+    const result = await askJudge('/api/submit', courseKey === 'cpp' ? { lesson: id, code, course: 'cpp' } : { lesson: id, code },
+      wait => show(wait || working))
+    if (result.status === 'accepted') {
+      try { localStorage.setItem(acceptedKey, '1') } catch { /* Storage is optional. */ }
+    }
+    const stage = { stress: 'Large-input check. ', correctness: 'Correctness check. ' }[result.stage] ?? ''
+    text = result.status === 'compile_error'
+      ? 'Compile error:\n' + (result.message || 'g++ rejected the code.')
+      : stage + (verdicts[result.status] || result.error || verdicts.unavailable)
+  } catch { /* Keep the unavailable message. */ }
+  submissions.delete(key)
+  show(text)
+  renderProgress()
 }
 
 window.addEventListener('message', event => {

@@ -31,36 +31,35 @@ docker run --rm -v "${APP_DIR}:/app" -w /app "${IMAGE}" npm run build
 mkdir -p "${APP_DIR}/data"
 chmod 775 "${APP_DIR}/data"
 
-# Ensure container has writable /app/data bind mount for leaderboard persistence
-HAS_DATA_MOUNT="$(docker inspect "${CONTAINER}" --format '{{range .Mounts}}{{.Destination}} {{end}}' 2>/dev/null || true)"
-if [[ "${HAS_DATA_MOUNT}" == *"/app/data"* ]]; then
-  echo "==> Restarting ${CONTAINER}"
-  docker restart "${CONTAINER}"
-else
-  echo "==> Recreating ${CONTAINER} with persistent /app/data mount"
-  docker rm -f "${CONTAINER}" >/dev/null 2>&1 || true
-  ENV_FLAG=()
-  if [ -f "${APP_DIR}/.env" ]; then
-    ENV_FLAG=(--env-file "${APP_DIR}/.env")
-  fi
-  docker run -d \
-    --name "${CONTAINER}" \
-    --restart unless-stopped \
-    -p 127.0.0.1:8790:3000 \
-    -e HOST=0.0.0.0 \
-    -e PORT=3000 \
-    "${ENV_FLAG[@]}" \
-    -v "${APP_DIR}:/app:ro" \
-    -v "${APP_DIR}/data:/app/data:rw" \
-    -w /app \
-    "${IMAGE}" \
-    node site/server.mjs
+# A restart keeps the old environment, so recreate the container to pick up .env changes.
+echo "==> Recreating ${CONTAINER}"
+docker rm -f "${CONTAINER}" >/dev/null 2>&1 || true
+ENV_FLAG=()
+if [ -f "${APP_DIR}/.env" ]; then
+  ENV_FLAG=(--env-file "${APP_DIR}/.env")
 fi
+docker run -d \
+  --name "${CONTAINER}" \
+  --restart unless-stopped \
+  -p 127.0.0.1:8790:3000 \
+  "${ENV_FLAG[@]}" \
+  -e HOST=0.0.0.0 \
+  -e PORT=3000 \
+  -v "${APP_DIR}:/app:ro" \
+  -v "${APP_DIR}/data:/app/data:rw" \
+  -w /app \
+  "${IMAGE}" \
+  node site/server.mjs
 
 echo "==> Running local health checks on 127.0.0.1:8790"
 for attempt in $(seq 1 15); do
   if curl -fsS http://127.0.0.1:8790/ >/dev/null && curl -fsS http://127.0.0.1:8790/api/codeforces/leaderboard >/dev/null; then
-    echo "==> Deploy healthy on attempt ${attempt}!"
+    echo "==> Site healthy on attempt ${attempt}. Checking the judge"
+    docker exec "${CONTAINER}" node site/judge-smoke.mjs || {
+      echo "ERROR: the site is live, but the judge gave wrong or no verdicts." >&2
+      exit 1
+    }
+    echo "==> Deploy complete"
     exit 0
   fi
   sleep 1

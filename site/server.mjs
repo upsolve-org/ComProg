@@ -4,7 +4,8 @@ import { readFile, readdir, stat } from 'node:fs/promises'
 import { labs } from './labs.mjs'
 import { cppLabs } from './labs-cpp.mjs'
 import { tutorReply } from './tutor.mjs'
-import { judgeSubmission, judgeCppSubmission, runCpp } from './judge.mjs'
+import { judgeConfigured, judgeSubmission, runCpp } from './judge.mjs'
+import { JudgeQueue } from './judge-queue.mjs'
 import {
   fetchCodeforcesAccount,
   packProblems,
@@ -45,10 +46,7 @@ const judgeIndices = new Map(labs.map((_, index) => [curriculum[index].id, index
 const limits = new Map()
 let budget = { until: 0, count: 0 }
 let inFlight = 0
-let judgeInFlight = 0
-let judgeBudget = { until: 0, count: 0 }
-let runBudget = { until: 0, count: 0 }
-let runInFlight = 0
+const judgeQueue = new JudgeQueue()
 let cfCache = null
 let cfLastRefresh = 0
 let cfRefreshPromise = null
@@ -210,11 +208,10 @@ function refused(req) {
   return ''
 }
 
-// Sample input comes from the course definition, not the browser.
-function sampleInput(lab, sample) {
-  const cases = lab.cases ?? []
-  if (Number.isInteger(sample) && sample >= 0 && sample < cases.length) return cases[sample][0]
-  return cases[0]?.[0] ?? ''
+function enqueue(req, res, body, task) {
+  const client = typeof body.client === 'string' ? body.client.slice(0, 64) : ''
+  const { id, error } = judgeQueue.add({ client, address: clientIp(req) }, task)
+  return error ? json(res, 429, { error }) : json(res, 202, { id, ...judgeQueue.view(id) })
 }
 
 createServer(async (req, res) => {
@@ -341,56 +338,30 @@ createServer(async (req, res) => {
     if (!known || typeof body.code !== 'string' || !body.code.trim() || body.code.length > 30_000) {
       return json(res, 400, { error: 'Enter ' + (language === 'cpp' ? 'C++' : 'Python') + ' code of up to 30,000 characters.' })
     }
-    if (language === 'cpp' ? !process.env.CPP_JUDGE_IMAGE : !process.env.JUDGE_IMAGE) {
-      return json(res, 503, { status: 'unavailable' })
-    }
-    const now = Date.now()
-    if (now >= judgeBudget.until) judgeBudget = { until: now + 60_000, count: 0 }
-    if (judgeInFlight >= 2 || judgeBudget.count >= 12) {
-      return json(res, 429, { error: 'The judge is busy. Try again shortly.' })
-    }
-    judgeInFlight++
-    judgeBudget.count++
-    try {
-      const result = language === 'cpp'
-        ? await judgeCppSubmission(index, cppLabs[index], body.code)
-        : await judgeSubmission(index, labs[index], body.code)
-      return json(res, result.status === 'unavailable' ? 503 : 200, result)
-    } catch {
-      console.error('judge failed:', body.lesson, language)
-      return json(res, 503, { status: 'unavailable' })
-    } finally {
-      judgeInFlight--
-    }
+    if (!judgeConfigured()) return json(res, 503, { status: 'unavailable' })
+    const lab = (language === 'cpp' ? cppLabs : labs)[index]
+    return enqueue(req, res, body, () => judgeSubmission(index, lab, body.code, { language }))
   }
   if (path === '/api/run-cpp' && req.method === 'POST') {
     const why = refused(req)
     if (why === 'origin') return json(res, 403, { error: 'Run from the course.' })
     if (why === 'type') return json(res, 415, { error: 'Send a JSON request.' })
     let body
-    try { body = await readJSON(req, 60_000) } catch { return json(res, 400, { error: 'Invalid program.' }) }
+    try { body = await readJSON(req, 200_000) } catch { return json(res, 400, { error: 'Invalid program.' }) }
     if (tooLarge(body)) return json(res, 413, { error: 'Program is too large.' })
     const lab = cppExercises.get(body?.lesson)
     if (!lab || typeof body.code !== 'string' || !body.code.trim() || body.code.length > 30_000) {
       return json(res, 400, { error: 'Enter C++ code of up to 30,000 characters.' })
     }
-    if (!process.env.CPP_JUDGE_IMAGE) return json(res, 503, { status: 'unavailable' })
-    const now = Date.now()
-    if (now >= runBudget.until) runBudget = { until: now + 60_000, count: 0 }
-    if (runInFlight >= 2 || runBudget.count >= 20) {
-      return json(res, 429, { error: 'Too many runs. Try again in a minute.' })
+    if (typeof body.input !== 'string' || body.input.length > 30_000) {
+      return json(res, 400, { error: 'Custom input must be 30,000 characters or fewer.' })
     }
-    runBudget.count++
-    runInFlight++
-    try {
-      const result = await runCpp(body.code, sampleInput(lab, body.sample))
-      return json(res, result.status === 'unavailable' ? 503 : 200, result)
-    } catch (err) {
-      console.error('run failed:', body.lesson, err)
-      return json(res, 503, { status: 'unavailable' })
-    } finally {
-      runInFlight--
-    }
+    if (!judgeConfigured()) return json(res, 503, { status: 'unavailable' })
+    return enqueue(req, res, body, () => runCpp(body.code, body.input))
+  }
+  if (path.startsWith('/api/judge/') && req.method === 'GET') {
+    const job = judgeQueue.view(path.slice('/api/judge/'.length))
+    return job ? json(res, 200, job) : json(res, 404, { error: 'This submission expired. Submit again.' })
   }
   if (path === '/api/tutor' && req.method === 'POST') {
     if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') {
