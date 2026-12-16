@@ -39,7 +39,7 @@ function clean(markdown) {
   return markdown.replace(/\r\n/g, '\n').replace(/^\uFEFF?---\n[\s\S]*?\n---\n/, '')
     .replace(/^\s*\[\[(?:ComProg\/)?Home\|[^\n]*\n/gm, '')
     .replace(/^# [^\n]+\n/m, '')
-    .replace(/^⏮️[^\n]*\n/gm, '')
+    .replace(/^(?:⏮️|🏠)[^\n]*(?:\n|$)/gm, '')
     .replace(/^> \[![a-z]+\]\s*/gim, '> **')
     .replace(/^> \*\*([^\n]+)$/gm, '> **$1**')
 }
@@ -90,10 +90,7 @@ const films = Object.fromEntries(await Promise.all(Array.from(filmIds).map(async
 })))
 
 const pythonOnly = new Set(['python_cp_guide.md', 'ordered_set_python.md'])
-const cppOnly = new Set(['cpp_cp_guide.md', 'ordered_set_pbds.md', 'session_card_01.md',
-  'session_card_02.md', 'session_card_03.md', 'session_card_04.md', 'session_card_05.md',
-  'session_card_06.md', 'session_card_07.md', 'session_card_08.md', 'session_card_09.md',
-  'session_card_10.md'])
+const cppOnly = new Set(['cpp_cp_guide.md', 'ordered_set_pbds.md'])
 
 const cfPacked = JSON.parse(await readFile(new URL('site/public/codeforces-problems.json', root), 'utf8'))
 const cfById = new Map(unpackProblems(cfPacked).problems.map(p => [p.id, p]))

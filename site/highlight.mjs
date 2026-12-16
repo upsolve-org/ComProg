@@ -17,9 +17,9 @@ const LANGUAGES = {
   },
   cpp: {
     keywords: ('alignas alignof auto bool break case catch char class const constexpr const_cast continue default '
-      + 'delete do double dynamic_cast else enum explicit export extern float for friend goto if inline int long '
+      + 'delete do double dynamic_cast else enum explicit export extern false float for friend goto if inline int long '
       + 'mutable namespace new noexcept nullptr operator private protected public register reinterpret_cast return '
-      + 'short signed sizeof static static_assert static_cast struct switch template this throw try typedef typename '
+      + 'short signed sizeof static static_assert static_cast struct switch template this throw true try typedef typename '
       + 'union unsigned using virtual void volatile while').split(' '),
     builtins: (SHARED_TEXT.join(' ') + ' std cout cin cerr endl vector map set unordered_map unordered_set pair queue '
       + 'priority_queue stack deque string sort min max swap push_back emplace_back lower_bound upper_bound size_t '
@@ -31,7 +31,8 @@ const LANGUAGES = {
 
 const ALIASES = { py: 'python', python3: 'python', cxx: 'cpp', 'c++': 'cpp', c: 'cpp' }
 const WORD = /[A-Za-z_][A-Za-z0-9_]*/y
-const NUMBER = /\d[\d_]*(?:\.\d+)?/y
+const NUMBER = /(?:0[xX][0-9a-fA-F](?:_?[0-9a-fA-F])*|0[bB][01](?:_?[01])*|0[oO][0-7](?:_?[0-7])*|\d(?:_?\d)*(?:\.\d(?:_?\d)*)?(?:[eE][+-]?\d(?:_?\d)*)?[jJ]?)/y
+const CPP_NUMBER = /(?:0[xX][0-9a-fA-F](?:'?[0-9a-fA-F])*[uUlL]*|0[bB][01](?:'?[01])*[uUlL]*|\d(?:'?\d)*(?:\.\d(?:'?\d)*)?(?:[eE][+-]?\d(?:'?\d)*)?[uUlLfF]*)/y
 
 // Maps a fence info string (```python) to a known language; anything else renders as plain text.
 export function detectLanguage(info) {
@@ -70,7 +71,7 @@ function rawTokens(source, language) {
       index = stop < 0 ? text.length : stop
       continue
     }
-    if (char === '/' && text[index + 1] === '*') {
+    if (char === '/' && text[index + 1] === '*' && table?.blockComments) {
       const stop = text.indexOf('*/', index + 2)
       push('comment', text.slice(index, stop < 0 ? text.length : stop + 2))
       index = stop < 0 ? text.length : stop + 2
@@ -88,6 +89,7 @@ function rawTokens(source, language) {
       let end = index + stop.length
       while (end < text.length) {
         if (text[end] === '\\') { end += 2; continue }
+        if (!triple && text[end] === '\n') break
         if (text.startsWith(stop, end)) { end += stop.length; break }
         end++
       }
@@ -96,8 +98,9 @@ function rawTokens(source, language) {
       continue
     }
     if (char >= '0' && char <= '9') {
-      NUMBER.lastIndex = index
-      const match = NUMBER.exec(text)
+      const numberPattern = language === 'cpp' ? CPP_NUMBER : NUMBER
+      numberPattern.lastIndex = index
+      const match = numberPattern.exec(text)
       push('number', match ? match[0] : char)
       index += match ? match[0].length : 1
       continue
@@ -121,13 +124,10 @@ export function highlight(source, language = 'code') {
   if (!table) return tokens
   const keyword = new Set(table.keywords)
   const builtin = new Set(table.builtins)
-  let previous = null
   for (const token of tokens) {
-    if (!/^[A-Za-z_]/.test(token.text)) continue
-    const lower = token.text.toLowerCase()
-    if (keyword.has(lower)) token.type = 'keyword'
-    else if (builtin.has(lower)) token.type = 'builtin'
-    previous = token.text
+    if (token.type || !/^[A-Za-z_]/.test(token.text)) continue
+    if (keyword.has(token.text)) token.type = 'keyword'
+    else if (builtin.has(token.text)) token.type = 'builtin'
   }
   return tokens
 }

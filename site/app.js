@@ -5,10 +5,7 @@ import { oneDark } from '@codemirror/theme-one-dark'
 import { marked } from 'marked'
 import math from 'marked-katex-extension'
 import DOMPurify from 'dompurify'
-import filmScripts from './video/lessons.json'
-import pythonVtt from './public/PythonGuide.vtt'
-import contestVtt from './public/ContestGuide.vtt'
-import { activeChapterIndex, buildFilmChapters, filmNotes } from './video.mjs'
+import { activeChapterIndex } from './video.mjs'
 import { detectLanguage, highlightHTML, languageBadge } from './highlight.mjs'
 import { createVisualizer, mountVisualizer } from './visualizers.mjs'
 import { filterAndSortProblems, ratingTier, unpackProblems } from './codeforces.mjs'
@@ -25,10 +22,6 @@ import './style.css'
 
 const $ = id => document.getElementById(id)
 const $qs = selector => document.querySelector(selector)
-const filmChapters = {
-  PythonGuide: buildFilmChapters(filmScripts.PythonGuide, pythonVtt, 'PythonGuide'),
-  ContestGuide: buildFilmChapters(filmScripts.ContestGuide, contestVtt, 'ContestGuide')
-}
 const starter = '# Read from standard input and print your result.\n'
 let courseKey = 'python'
 const storage = {
@@ -139,7 +132,7 @@ if (document.readyState === 'complete') runnerReady = true
 window.addEventListener('load', () => { runnerReady = true })
 
 function renderMarkdown(source) {
-  const markdown = source.replace(/(^```[^\n]*\n[\s\S]*?^```[^\n]*$)|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/gm, (match, code, path, label) => {
+  const markdown = source.replace(/(^```[^\n]*\n[\s\S]*?^```[^\n]*$)|\[\[([^\]|\\]+)(?:\\?\|([^\]]+))?\]\]/gm, (match, code, path, label) => {
     if (code) return match
     const parts = path.replace(/^ComProg\//, '').split('#')[0].split('/')
     const file = parts.at(-1)
@@ -147,7 +140,7 @@ function renderMarkdown(source) {
     const noteName = file.endsWith('.md') ? file : file.replace(/\.py$/, '') + '.md'
     const note = target.notes.find(item => item.name === noteName)
     if (note) return '[' + (label || note.title) + '](' + lessonURL(target.id, note.name) + ')'
-    if (parts[0] === 'Home') return '[Course outline](' + lessonURL(course[0].id) + ')'
+    if (parts[0] === 'Home') return '[Training plan](' + planURL() + ')'
     if (course.some(item => item.id === parts[0])) {
       return '[' + (label || target.title) + '](' + lessonURL(target.id, firstStep(target)) + ')'
     }
@@ -243,7 +236,7 @@ function steps(chapter) {
   const drills = chapter.assessments ?? []
   const placed = new Set()
   for (const note of chapter.notes.filter(n => n.taught)) {
-    const isVid = Boolean(note.film ?? filmNotes[note.name])
+    const isVid = Boolean(note.film && note.chapters?.length)
     material.push({ id: note.name, title: note.title, markdown: note.markdown, kind: isVid ? 'video' : 'read' })
     for (const drill of drills) {
       if (drill.afterNote === note.name) {
@@ -303,6 +296,7 @@ let cfLeaderboardData = null
 let cfLeaderboardMeta = null
 let cfChallenge = null
 let cfLeaderboardRerender = null
+let cfLeaderboardReqId = 0
 const cfState = {
   tags: [],
   tagMode: 'all',
@@ -352,10 +346,13 @@ function saveLinkedAccount(profile) {
 }
 
 async function fetchLeaderboard() {
+  const reqId = ++cfLeaderboardReqId
   try {
     const res = await fetch('/api/codeforces/leaderboard?period=' + encodeURIComponent(cfState.lbPeriod))
+    if (reqId !== cfLeaderboardReqId) return cfLeaderboardData ?? []
     if (!res.ok) return cfLeaderboardData ?? []
     const data = await res.json()
+    if (reqId !== cfLeaderboardReqId) return cfLeaderboardData ?? []
     cfLeaderboardData = Array.isArray(data?.entries) ? data.entries : []
     cfLeaderboardMeta = { ...data, fetchedAt: Date.now() }
     return cfLeaderboardData
@@ -1676,6 +1673,7 @@ function renderTopicPractice(reading, noteName) {
   const head = node('div', '', 'rec-header')
   const seen = node('button', lessonSeen(noteName) ? 'Lesson done ✓' : 'Mark lesson done', 'cf-mini-btn')
   seen.type = 'button'
+  seen.dataset.lessonSeen = noteName
   seen.setAttribute('aria-pressed', String(lessonSeen(noteName)))
   seen.onclick = () => {
     if (lessonSeen(noteName)) storage.remove('seen:' + noteName)
@@ -1982,9 +1980,9 @@ function render() {
   const practice = Boolean(drill || (lesson.lab && tab === 'practice'))
   const isQuizTab = tab === 'quiz' && Boolean(lesson.quizzes?.length)
   const isRecommendedTab = tab === 'recommended' && Boolean(lesson.recommended?.problems?.length)
-  const film = note && (note.film ?? filmNotes[note.name])
-  const chapters = note && (note.chapters ?? (film && filmChapters[film]))
-  const isVideo = Boolean(film && chapters)
+  const film = note?.film
+  const chapters = note?.chapters
+  const isVideo = Boolean(film && chapters?.length)
   const showEditor = Boolean(practice)
   activeDrill = drill
   const reading = $('reading')
@@ -2087,8 +2085,16 @@ function render() {
       video.controls = true
       video.playsInline = true
       video.preload = 'metadata'
-      video.src = '/' + film + '.mp4'
       video.setAttribute('aria-label', note.title)
+      video.addEventListener('error', () => {
+        if (videoStage.dataset.failed) return
+        videoStage.dataset.failed = '1'
+        const fallback = node('p', 'Video unavailable right now. The full written lesson and narration transcript are open below.', 'assignment-note')
+        fallback.setAttribute('role', 'status')
+        videoStage.replaceWith(fallback)
+        notes.open = true
+      })
+      video.src = '/' + film + '.mp4'
       const captions = node('track')
       captions.kind = 'captions'
       captions.srclang = 'en'
@@ -2135,6 +2141,11 @@ function render() {
         markChapter(video.currentTime)
         if (video.duration && video.currentTime > video.duration * 0.9 && !lessonSeen(note.name)) {
           storage.set('seen:' + note.name, '1')
+          const seenBtn = reading.querySelector('[data-lesson-seen]')
+          if (seenBtn) {
+            setText(seenBtn, 'Lesson done ✓')
+            seenBtn.setAttribute('aria-pressed', 'true')
+          }
           renderProgress()
         }
       })
@@ -2149,7 +2160,10 @@ function render() {
       for (const { title, speech } of chapters) {
         transcript.append(node('h3', title), node('p', speech))
       }
-      reading.replaceChildren(videoStage, transcript, notes)
+      const cppVideoNote = courseKey === 'cpp'
+        ? [node('p', 'Concept walkthrough (examples shown in Python; C++20 implementation in the notes below).', 'lesson-modules')]
+        : []
+      reading.replaceChildren(videoStage, ...cppVideoNote, transcript, notes)
     }
     if (note.taught) mountVisualizerPanel(note.name, { isNote: true })
     const modules = planStages().flatMap(stage => stage.topics).find(topic => topic.note === note.name)?.modules ?? []
