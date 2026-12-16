@@ -68,7 +68,7 @@ Only 3 iterations!
 
 ## 5. Clean C++20 Implementation
 
-Uses `__int128` for exact `sumDivisorCountsHyperbola` (avoiding 64-bit overflow when $n = 10^{12}$, where $\sum d(k) \approx 2.8 \times 10^{13}$ still fits in `long long`, and safe up to $n = 10^{16}$), plus modular `sumOfDivisorsMod` and `sumOfRemaindersMod`.
+Uses `__int128` for exact `sumDivisorCountsHyperbola` (avoiding 64-bit overflow in `2 * total - s * s` and the returned sum, even when $n$ approaches $10^{18}$), plus modular `sumOfDivisorsMod` and `sumOfRemaindersMod`.
 
 ```cpp
 #include <bits/stdc++.h>
@@ -78,18 +78,33 @@ constexpr long long MOD = 1'000'000'007;
 constexpr long long INV2 = (MOD + 1) / 2;
 
 long long isqrt64(long long n) {
+    if (n <= 0) return 0;
     long long s = (long long)sqrt((long double)n);
-    while ((s + 1) * (s + 1) <= n) s++;
-    while (s * s > n) s--;
+    while (s + 1 <= n / (s + 1)) s++;
+    while (s > 0 && s > n / s) s--;
+    return s;
+}
+
+string toString(__int128 x) {
+    if (x == 0) return "0";
+    bool neg = x < 0;
+    if (neg) x = -x;
+    string s;
+    while (x > 0) {
+        s.push_back(char('0' + (int)(x % 10)));
+        x /= 10;
+    }
+    if (neg) s.push_back('-');
+    reverse(s.begin(), s.end());
     return s;
 }
 
 // Exact sum_{k=1..n} d(k) = sum_{i=1..n} floor(n / i) in O(sqrt(n)).
-long long sumDivisorCountsHyperbola(long long n) {
+__int128 sumDivisorCountsHyperbola(long long n) {
     long long s = isqrt64(n);
-    long long total = 0;
+    __int128 total = 0;
     for (long long x = 1; x <= s; x++) total += n / x;
-    return 2 * total - s * s;
+    return 2 * total - (__int128)s * s;
 }
 
 // Compute sum_{k=1..n} sigma(k) = sum_{i=1..n} i * floor(n / i) mod MOD in O(sqrt(n)).
@@ -125,7 +140,7 @@ long long sumOfRemaindersMod(long long n, long long m) {
 int main() {
     long long n;
     if (!(cin >> n)) return 0;
-    cout << sumDivisorCountsHyperbola(n) << ' ' << sumOfDivisorsMod(n) << '\n';
+    cout << toString(sumDivisorCountsHyperbola(n)) << ' ' << sumOfDivisorsMod(n) << '\n';
 }
 ```
 

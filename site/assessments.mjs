@@ -405,7 +405,7 @@ int main() {
       afterNote: 'two_pointers_templates.md',
       title: 'Drill 1: Two-Sum on a Sorted Array',
       difficulty: 'Warmup',
-      task: 'Read n and target (2 ≤ n ≤ 200,000), then n sorted integers a₁..aₙ. Find if two distinct indices i < j satisfy aᵢ + aⱼ = target. Print "i j" (1-based, smallest i if multiple) or "-1" if no pair exists.',
+      task: 'Read n and target (2 ≤ n ≤ 200,000), then n sorted integers a₁..aₙ. Find if two distinct indices i < j satisfy aᵢ + aⱼ = target. Print "i j" (1-based; smallest i, then smallest j if multiple pairs exist) or "-1" if no pair exists.',
       cases: [
         tc('Standard pair found', '5 9\n1 2 4 7 11', '2 4'),
         tc('No pair exists', '4 10\n1 2 3 5', '-1'),
@@ -417,7 +417,7 @@ int main() {
       hints: [
         'Place L = 0 and R = n - 1.',
         'If a[L] + a[R] < target, increment L; if > target, decrement R.',
-        'When a[L] + a[R] == target, print L + 1 and R + 1 immediately.'
+        'When a[L] + a[R] == target, step R left while R - 1 > L and a[R - 1] == a[R] (for duplicate values), then print L + 1 and R + 1.'
       ],
       pythonStarter: pyBase + 'n, target = map(int, input().split())\na = list(map(int, input().split()))\n',
       cppStarter: `#include <bits/stdc++.h>
@@ -770,7 +770,7 @@ int main() {
       ],
       hints: [
         'Precompute st[j][i] = min over the 2^j elements starting at index i using st[j][i] = min(st[j-1][i], st[j-1][i + (1 << (j-1))]).',
-        'For a 0-based inclusive range [l, r], let j = floor(log2(r - l + 1)).',
+        'Convert each 1-based query [l, r] to 0-based indices (l--, r-- to match a[0..n-1]), then let j = floor(log2(r - l + 1)).',
         'Answer with min(st[j][l], st[j][r - (1 << j) + 1]); overlapping blocks do not affect min.'
       ],
       pythonStarter: pyBase + 'n, q = map(int, input().split())\na = list(map(int, input().split()))\n',
