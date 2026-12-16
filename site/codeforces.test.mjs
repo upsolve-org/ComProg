@@ -69,7 +69,7 @@ test('filterAndSortProblems filters per tag and sorts by rating ascending and de
 
 test('scrapeCodeforcesProblems merges problems and solved counts from API response', async () => {
   const list = await scrapeCodeforcesProblems({
-    apiKey: '0b15d623a1cf566781d4bd1f22e88279bdffac02',
+    apiKey: 'test-api-key',
     fetchImpl: async () => ({
       ok: true,
       json: async () => ({
@@ -96,9 +96,25 @@ test('scrapeCodeforcesProblems merges problems and solved counts from API respon
 test('buildSignedUrl and parseProblemsetHTML and ratingTier handle edge cases', () => {
   const publicUrl = buildSignedUrl('problemset.problems', {}, 'key-only', '')
   assert.equal(publicUrl, 'https://codeforces.com/api/problemset.problems')
-  const signedUrl = buildSignedUrl('problemset.problems', { tags: 'dp' }, 'myKey', 'mySecret')
-  assert.match(signedUrl, /apiKey=myKey/)
-  assert.match(signedUrl, /apiSig=123456[0-9a-f]{128}/)
+  const randomSignedUrl = buildSignedUrl('problemset.problems', { tags: 'dp' }, 'myKey', 'mySecret')
+  assert.match(randomSignedUrl, /apiKey=myKey/)
+  assert.match(randomSignedUrl, /apiSig=\d{6}[0-9a-f]{128}/)
+
+  const deterministicUrl = buildSignedUrl(
+    'problemset.problems',
+    { tags: 'binary search&x=1#frag', Zebra: '1', alpha: '2' },
+    'myKey',
+    'mySecret',
+    '654321'
+  )
+  assert.match(deterministicUrl, /apiSig=654321[0-9a-f]{128}$/)
+  // ASCII order puts uppercase 'Zebra' before lowercase 'alpha' and 'apiKey'.
+  const queryPart = deterministicUrl.split('?')[1].split('&apiSig=')[0]
+  const keys = queryPart.split('&').map(pair => pair.split('=')[0])
+  assert.deepEqual(keys, ['Zebra', 'alpha', 'apiKey', 'tags', 'time'])
+  // Special characters in parameter values are properly URL-encoded.
+  assert.ok(queryPart.includes('tags=binary%20search%26x%3D1%23frag'))
+  assert.equal(new URL(deterministicUrl).searchParams.get('tags'), 'binary search&x=1#frag')
 
   const html = `
     <tr>
@@ -208,6 +224,26 @@ test('fetchCodeforcesAccount leaves upstream failures without NOT_FOUND and pass
   })
   await assert.rejects(fetchCodeforcesAccount('tourist', { fetchImpl: serverError }), err => {
     assert.notEqual(err.code, 'NOT_FOUND')
+    return true
+  })
+
+  const rateLimited = async () => ({
+    ok: true,
+    json: async () => ({ status: 'FAILED', comment: 'Call limit exceeded' })
+  })
+  await assert.rejects(fetchCodeforcesAccount('tourist', { fetchImpl: rateLimited }), err => {
+    assert.notEqual(err.code, 'NOT_FOUND')
+    assert.match(err.message, /Call limit exceeded/)
+    return true
+  })
+
+  const badSig = async () => ({
+    ok: true,
+    json: async () => ({ status: 'FAILED', comment: 'apiSig: Incorrect signature' })
+  })
+  await assert.rejects(fetchCodeforcesAccount('tourist', { fetchImpl: badSig }), err => {
+    assert.notEqual(err.code, 'NOT_FOUND')
+    assert.match(err.message, /Incorrect signature/)
     return true
   })
 })

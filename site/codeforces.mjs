@@ -9,19 +9,29 @@ function sha512Hex(input) {
   return ''
 }
 
-export function buildSignedUrl(method, params = {}, apiKey = '', apiSecret = '') {
+function randomSixDigits() {
+  if (typeof process !== 'undefined' && typeof process.getBuiltinModule === 'function') {
+    const crypto = process.getBuiltinModule('node:crypto')
+    if (crypto?.randomInt) return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
+  }
+  return String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')
+}
+
+const asciiCmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
+export function buildSignedUrl(method, params = {}, apiKey = '', apiSecret = '', rand) {
   const query = new URLSearchParams(params)
   if (apiKey && apiSecret) {
-    const rand = '123456'
+    const nonce = rand !== undefined && rand !== null ? String(rand) : randomSixDigits()
     query.set('apiKey', apiKey)
     query.set('time', String(Math.floor(Date.now() / 1000)))
-    const sorted = Array.from(query.entries())
-      .sort(([a, va], [b, vb]) => (a === b ? va.localeCompare(vb) : a.localeCompare(b)))
-      .map(([k, v]) => `${k}=${v}`)
-      .join('&')
-    const sigBase = `${rand}/${method}?${sorted}#${apiSecret}`
+    const entries = Array.from(query.entries())
+      .sort(([a, va], [b, vb]) => asciiCmp(a, b) || asciiCmp(va, vb))
+    const sigParams = entries.map(([k, v]) => `${k}=${v}`).join('&')
+    const sigBase = `${nonce}/${method}?${sigParams}#${apiSecret}`
     const hash = sha512Hex(sigBase)
-    return `https://codeforces.com/api/${method}?${sorted}&apiSig=${rand}${hash}`
+    const encoded = entries.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')
+    return `https://codeforces.com/api/${method}?${encoded}&apiSig=${encodeURIComponent(nonce)}${hash}`
   }
   const qs = query.toString()
   return `https://codeforces.com/api/${method}${qs ? '?' + qs : ''}`
@@ -269,9 +279,12 @@ export async function fetchCodeforcesAccount(handle, {
   // leaderboard refresher calls this for every linked user.
   const infoRes = await fetchImpl(infoUrl, { headers, signal: AbortSignal.timeout(15_000) })
   const infoPayload = await infoRes.json().catch(() => null)
-  // An unknown handle is definitive: the API answers FAILED with a comment. Anything
-  // else is an upstream/transport problem and must not be reported as "not found".
-  if (infoPayload?.status === 'FAILED' || (infoRes.ok && infoPayload?.status === 'OK' && !infoPayload?.result?.[0])) {
+  // An unknown handle is definitive: the API answers FAILED with a "not found" comment
+  // (or an empty OK result). Rate-limit or signature errors must not be tagged NOT_FOUND.
+  if (
+    (infoPayload?.status === 'FAILED' && /not found/i.test(infoPayload?.comment ?? '')) ||
+    (infoRes.ok && infoPayload?.status === 'OK' && !infoPayload?.result?.[0])
+  ) {
     const notFound = new Error(infoPayload?.comment || `Codeforces user "${cleanHandle}" was not found.`)
     notFound.code = 'NOT_FOUND'
     throw notFound
