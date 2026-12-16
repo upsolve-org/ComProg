@@ -6,8 +6,15 @@ await mkdir(folder, { recursive: true })
 const headers = { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' }
 const base = 'https://generativelanguage.googleapis.com/v1beta/'
 const listing = await fetch(base + 'models?pageSize=1000', { headers })
-if (!listing.ok) throw Error('Gemini model lookup HTTP ' + listing.status + ': ' + (await listing.json()).error?.status)
-const allModels = (await listing.json()).models
+if (!listing.ok) {
+  const errBody = await listing.json().catch(() => ({}))
+  throw Error('Gemini model lookup HTTP ' + listing.status + ': ' + (errBody.error?.status || errBody.error?.message || listing.statusText || 'unknown error'))
+}
+const listingData = await listing.json().catch(() => ({}))
+if (!Array.isArray(listingData.models)) {
+  throw Error('Gemini model lookup returned invalid JSON payload')
+}
+const allModels = listingData.models
 const candidates = [
   'gemini-3.1-flash-tts-preview',
   'gemini-3.8-flash-tts',
@@ -47,13 +54,13 @@ async function recordClip(item, attempt = 0) {
         }
       })
     })
-    const result = await response.json()
+    const result = await response.json().catch(() => ({}))
     if (!response.ok) {
       if (attempt < 8 && (response.status === 429 || response.status >= 500)) {
         await new Promise(r => setTimeout(r, 800 * (attempt + 1)))
         return recordClip(item, attempt + 1)
       }
-      throw Error('Gemini speech HTTP ' + response.status + ': ' + result.error?.status)
+      throw Error('Gemini speech HTTP ' + response.status + ': ' + (result.error?.status || result.error?.message || response.statusText || 'unknown error'))
     }
     const audio = result.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData
     if (!audio?.data) {
