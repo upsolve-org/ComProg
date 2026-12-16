@@ -31,12 +31,45 @@ test('C++20 course has 12 labs with starter templates and hints', () => {
   }
 })
 
-test('built dist/course-cpp.json contains all 13 modules, 12 labs, and 42 quizzes', async () => {
+test('built dist/course-cpp.json contains all 13 modules, 12 labs, and 63 quizzes', async () => {
   const courseCpp = JSON.parse(await readFile(new URL('dist/course-cpp.json', root), 'utf8'))
   assert.equal(courseCpp.length, 13)
   assert.equal(courseCpp.filter(ch => ch.lab).length, 12)
-  assert.equal(courseCpp.reduce((sum, ch) => sum + (ch.quizzes?.length ?? 0), 0), 42)
+  assert.equal(courseCpp.reduce((sum, ch) => sum + (ch.quizzes?.length ?? 0), 0), 63)
   assert.ok(courseCpp.every(ch => ch.sections.length > 0 && ch.notes.length > 0))
+})
+
+test('all 21 NOI.PH topics have quiz coverage in both Python and C++20 courses', async () => {
+  const noiTopics = [
+    'contest_strategy_and_debugging',
+    'complete_search_and_backtracking',
+    'sparse_table',
+    'lazy_segment_tree',
+    'persistent_segment_tree',
+    'treap',
+    'digit_dp',
+    'matrix_exponentiation',
+    'dp_optimizations',
+    'strongly_connected_components',
+    'euler_paths',
+    'max_flow_and_matching',
+    'offline_dynamic_connectivity',
+    'heavy_light_decomposition',
+    'centroid_decomposition',
+    'divisor_block_sums',
+    'chinese_remainder_and_lucas',
+    'geometry_basics',
+    'floating_point_and_randomness',
+    'set_and_tree_hashing',
+    'sprague_grundy'
+  ]
+  for (const file of ['dist/course.json', 'dist/course-cpp.json']) {
+    const course = JSON.parse(await readFile(new URL(file, root), 'utf8'))
+    const covered = new Set(course.flatMap(ch => (ch.quizzes ?? []).map(item => item.note)))
+    for (const stem of noiTopics) {
+      assert.ok(covered.has(stem + '.md'), `${file} is missing a quiz for ${stem}`)
+    }
+  }
 })
 
 test('C++ starters stay plain, without the fast I/O lines', () => {
