@@ -8,9 +8,31 @@ export class JudgeQueue {
   #jobs = new Map()
   #recent = new Map()
   #active = 0
+  #sweepTimer = null
 
-  constructor({ concurrency = 1, maxWaiting = 60, perClient = 12, perAddress = 120, window = 60_000, keep = 300_000, now = Date.now } = {}) {
-    Object.assign(this, { concurrency, maxWaiting, perClient, perAddress, window, keep, now })
+  constructor({
+    concurrency = 1,
+    maxWaiting = 60,
+    maxJobs = 500,
+    perClient = 12,
+    perAddress = 120,
+    window = 60_000,
+    keep = 300_000,
+    sweepInterval = 60_000,
+    now = Date.now
+  } = {}) {
+    Object.assign(this, { concurrency, maxWaiting, maxJobs, perClient, perAddress, window, keep, sweepInterval, now })
+    if (this.sweepInterval > 0) {
+      this.#sweepTimer = setInterval(() => this.#sweep(), this.sweepInterval)
+      this.#sweepTimer.unref?.()
+    }
+  }
+
+  close() {
+    if (this.#sweepTimer) {
+      clearInterval(this.#sweepTimer)
+      this.#sweepTimer = null
+    }
   }
 
   #count(key) {
@@ -18,9 +40,23 @@ export class JudgeQueue {
     return (this.#recent.get(key) ?? []).filter(time => time > since)
   }
 
+  #evictOverflow() {
+    if (this.#jobs.size <= this.maxJobs) return
+    const finished = []
+    for (const [id, job] of this.#jobs) {
+      if (job.doneAt !== undefined) finished.push([id, job.doneAt])
+    }
+    finished.sort((a, b) => a[1] - b[1])
+    const excess = this.#jobs.size - this.maxJobs
+    for (let i = 0; i < excess && i < finished.length; i++) {
+      this.#jobs.delete(finished[i][0])
+    }
+  }
+
   #sweep() {
     const time = this.now()
     for (const [id, job] of this.#jobs) if (job.doneAt !== undefined && time - job.doneAt > this.keep) this.#jobs.delete(id)
+    this.#evictOverflow()
     for (const key of this.#recent.keys()) if (!this.#count(key).length) this.#recent.delete(key)
   }
 
@@ -36,6 +72,7 @@ export class JudgeQueue {
     for (const [key] of keys) this.#recent.set(key, [...this.#count(key), this.now()])
     const id = randomUUID()
     this.#jobs.set(id, { owner: keys[0][0], task })
+    this.#evictOverflow()
     this.#waiting.push(id)
     this.#next()
     return { id }
@@ -52,12 +89,14 @@ export class JudgeQueue {
       }).then(result => {
         Object.assign(job, { result, doneAt: this.now(), task: undefined })
         this.#active--
+        this.#evictOverflow()
         this.#next()
       })
     }
   }
 
   view(id) {
+    this.#sweep()
     const job = this.#jobs.get(id)
     if (!job) return
     if (job.doneAt !== undefined) return { state: 'done', result: job.result }

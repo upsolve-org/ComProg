@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -72,6 +72,25 @@ test('migrateStore upgrades the old array file', () => {
   assert.deepEqual(store.users.bob.solves, {})
 })
 
+test('upsert migrates renamed handles while preserving firstLinkedAt and tokens', () => {
+  const store = emptyStore()
+  upsertUser(store, { handle: 'OldHandle', solvedCount: 10, solves: { '4A': nowSec - day } }, now)
+  const token = issueDeviceToken(store, 'OldHandle')
+
+  const renamed = upsertUser(
+    store,
+    { handle: 'NewHandle', rating: 1700, solvedCount: 12, solves: { '4A': nowSec - day, '71A': nowSec } },
+    now + 5000,
+    'OldHandle'
+  )
+
+  assert.equal(renamed.handle, 'NewHandle')
+  assert.deepEqual(Object.keys(store.users), ['newhandle'])
+  assert.equal(store.users.oldhandle, undefined)
+  assert.equal(renamed.firstLinkedAt, new Date(now).toISOString())
+  assert.ok(checkDeviceToken(store, 'NewHandle', token))
+})
+
 test('challenge passes only for a fresh compilation error on the named problem', () => {
   const challenge = createChallenge('carol', now, () => 0)
   const ce = { verdict: 'COMPILATION_ERROR', creationTimeSeconds: nowSec + 60, problem: { contestId: 4, index: 'A' } }
@@ -80,6 +99,34 @@ test('challenge passes only for a fresh compilation error on the named problem',
   assert.ok(!challengeSatisfied(challenge, [{ ...ce, problem: { contestId: 4, index: 'B' } }]))
   assert.ok(!challengeSatisfied(challenge, [{ ...ce, creationTimeSeconds: nowSec - 3600 }]))
   assert.equal(challenge.expiresAt - challenge.issuedAt, 10 * 60_000)
+})
+
+test('challenge rejects pre-existing CE within 30s skew window when afterSubmissionId is set', () => {
+  const challenge = createChallenge('carol', now, () => 0, 5000)
+  assert.equal(challenge.afterSubmissionId, 5000)
+  const preExisting = {
+    id: 5000,
+    verdict: 'COMPILATION_ERROR',
+    creationTimeSeconds: nowSec - 5,
+    problem: { contestId: 4, index: 'A' }
+  }
+  const older = { ...preExisting, id: 4999 }
+  const missingId = {
+    verdict: 'COMPILATION_ERROR',
+    creationTimeSeconds: nowSec + 5,
+    problem: { contestId: 4, index: 'A' }
+  }
+  const newer = { ...preExisting, id: 5001, creationTimeSeconds: nowSec + 2 }
+
+  assert.equal(challengeSatisfied(challenge, [preExisting]), false)
+  assert.equal(challengeSatisfied(challenge, [older]), false)
+  assert.equal(challengeSatisfied(challenge, [missingId]), false)
+  assert.equal(challengeSatisfied(challenge, [preExisting, newer]), true)
+
+  const fromOpts = createChallenge('carol', now, () => 0, { afterSubmissionId: 5000 })
+  assert.equal(fromOpts.afterSubmissionId, 5000)
+  assert.equal(challengeSatisfied(fromOpts, [preExisting]), false)
+  assert.equal(challengeSatisfied(fromOpts, [newer]), true)
 })
 
 test('fetchRecentSubmissions flags unknown handles', async () => {
@@ -101,4 +148,6 @@ test('saveStore writes atomically and loadStore falls back to the backup', async
   const recovered = await loadStore(file)
   assert.deepEqual(Object.keys(recovered.users), ['dave'], 'previous good copy is restored from .bak')
   assert.ok(JSON.parse(await readFile(new URL(file.href + '.bak'), 'utf8')).users.dave)
+  const files = await readdir(join(dir, 'data'))
+  assert.deepEqual(files.sort(), ['board.json', 'board.json.bak'], 'no stale temp files remain after saveStore')
 })

@@ -5,7 +5,7 @@
 // Joining requires proving ownership of the handle: the user submits a compilation
 // error to a named problem, which only the account owner can do.
 import { createHash, randomBytes } from 'node:crypto'
-import { readFile, rename, writeFile, mkdir, copyFile } from 'node:fs/promises'
+import { copyFile, mkdir, open, readFile, rename, unlink } from 'node:fs/promises'
 import { buildSignedUrl, validateHandle } from './codeforces.mjs'
 
 export const STORE_VERSION = 2
@@ -70,12 +70,27 @@ export function periodStart(period, nowMs = Date.now(), offsetHours = 8) {
   return start - shift
 }
 
-export function upsertUser(store, profile, now = Date.now()) {
+export function upsertUser(store, profile, now = Date.now(), previousHandle = null) {
   const handle = validateHandle(profile?.handle)
   if (!handle) throw new Error('Profile has no valid handle.')
-  const existing = store.users[key(handle)]
+  const newKey = key(handle)
+  const oldKey = previousHandle ? key(previousHandle) : ''
+  const oldEntry = oldKey && oldKey !== newKey ? store.users[oldKey] : null
+  const existing = store.users[newKey]
   const stamp = new Date(now).toISOString()
-  store.users[key(handle)] = {
+
+  const mergedTokens = oldEntry
+    ? [...new Set([...(oldEntry.tokens ?? []), ...(existing?.tokens ?? [])])].slice(-MAX_DEVICE_TOKENS)
+    : (existing?.tokens ?? [])
+
+  let firstLinkedAt = existing?.firstLinkedAt ?? oldEntry?.firstLinkedAt ?? stamp
+  if (existing?.firstLinkedAt && oldEntry?.firstLinkedAt) {
+    firstLinkedAt = oldEntry.firstLinkedAt < existing.firstLinkedAt
+      ? oldEntry.firstLinkedAt
+      : existing.firstLinkedAt
+  }
+
+  store.users[newKey] = {
     handle,
     rating: profile.rating ?? null,
     maxRating: profile.maxRating ?? null,
@@ -83,12 +98,13 @@ export function upsertUser(store, profile, now = Date.now()) {
     maxRank: profile.maxRank ?? 'unrated',
     avatar: profile.avatar ?? '',
     solvedCount: Number(profile.solvedCount) || 0,
-    solves: profile.solves && typeof profile.solves === 'object' ? { ...profile.solves } : (existing?.solves ?? {}),
-    tokens: existing?.tokens ?? [],
-    firstLinkedAt: existing?.firstLinkedAt ?? stamp,
+    solves: profile.solves && typeof profile.solves === 'object' ? { ...profile.solves } : (existing?.solves ?? oldEntry?.solves ?? {}),
+    tokens: mergedTokens,
+    firstLinkedAt,
     updatedAt: stamp
   }
-  return store.users[key(handle)]
+  if (oldEntry) delete store.users[oldKey]
+  return store.users[newKey]
 }
 
 export function getUser(store, handle) {
@@ -154,27 +170,35 @@ export function rankBoard(store, period = 'all', nowMs = Date.now(), offsetHours
   })
 }
 
-export function createChallenge(handle, now = Date.now(), pick = Math.random) {
+export function createChallenge(handle, now = Date.now(), pick = Math.random, afterSubmissionId = 0) {
   const problem = CHALLENGE_PROBLEMS[Math.floor(pick() * CHALLENGE_PROBLEMS.length) % CHALLENGE_PROBLEMS.length]
+  const rawAfter = typeof afterSubmissionId === 'object' && afterSubmissionId !== null
+    ? Number(afterSubmissionId.afterSubmissionId ?? 0)
+    : Number(afterSubmissionId ?? 0)
+  const normalizedAfter = Number.isFinite(rawAfter) && rawAfter > 0 ? rawAfter : 0
   return {
     id: randomBytes(12).toString('base64url'),
     handle,
     problem,
     issuedAt: now,
-    expiresAt: now + CHALLENGE_TTL_MS
+    expiresAt: now + CHALLENGE_TTL_MS,
+    afterSubmissionId: normalizedAfter
   }
 }
 
 // A challenge passes when the account submitted a compilation error to the named
-// problem after the challenge was issued (with a little clock-skew slack).
+// problem after the challenge was issued (with a little clock-skew slack) and strictly
+// newer than the latest submission ID observed when the challenge was created.
 export function challengeSatisfied(challenge, submissions) {
   if (!challenge || !Array.isArray(submissions)) return false
   const since = Math.floor(challenge.issuedAt / 1000) - 30
+  const afterId = Number(challenge.afterSubmissionId ?? 0)
   return submissions.some(sub =>
     sub?.verdict === 'COMPILATION_ERROR' &&
     Number(sub?.problem?.contestId) === challenge.problem.contestId &&
     String(sub?.problem?.index) === challenge.problem.index &&
-    Number(sub?.creationTimeSeconds) >= since)
+    Number(sub?.creationTimeSeconds) >= since &&
+    (!(afterId > 0) || Number(sub?.id) > afterId))
 }
 
 export async function fetchRecentSubmissions(handle, {
@@ -206,13 +230,40 @@ export async function loadStore(fileUrl) {
   return emptyStore()
 }
 
-// Write to a temp file and rename, so a crash mid-write never corrupts the board.
-// The previous good file is kept as .bak.
+// Write to a unique temp file, fsync, atomically refresh .bak, and rename into place
+// so a crash mid-write never corrupts either the live board or the backup.
 export async function saveStore(fileUrl, store) {
   const dir = new URL('./', fileUrl)
   await mkdir(dir, { recursive: true })
-  const tmp = new URL(fileUrl.href + '.tmp')
-  await writeFile(tmp, JSON.stringify(store), 'utf8')
-  await copyFile(fileUrl, new URL(fileUrl.href + '.bak')).catch(() => {})
-  await rename(tmp, fileUrl)
+  const suffix = `${process.pid}-${randomBytes(4).toString('hex')}`
+  const tmp = new URL(`${fileUrl.href}.tmp-${suffix}`)
+  const payload = JSON.stringify(store)
+
+  const fh = await open(tmp, 'w')
+  try {
+    await fh.writeFile(payload, 'utf8')
+    await fh.sync()
+  } catch (err) {
+    await fh.close().catch(() => {})
+    await unlink(tmp).catch(() => {})
+    throw err
+  }
+  await fh.close()
+
+  const bakTmp = new URL(`${fileUrl.href}.bak.tmp-${suffix}`)
+  const bak = new URL(`${fileUrl.href}.bak`)
+  try {
+    await copyFile(fileUrl, bakTmp)
+    await rename(bakTmp, bak)
+  } catch (err) {
+    await unlink(bakTmp).catch(() => {})
+    if (err?.code !== 'ENOENT') throw err
+  }
+
+  try {
+    await rename(tmp, fileUrl)
+  } catch (err) {
+    await unlink(tmp).catch(() => {})
+    throw err
+  }
 }

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { createReadStream } from 'node:fs'
 import { readFile, readdir, stat } from 'node:fs/promises'
@@ -53,8 +54,20 @@ const judgeQueue = new JudgeQueue()
 let cfCache = null
 let cfLastRefresh = 0
 let cfRefreshPromise = null
+const cfLinkLimits = new Map()
 let cfLinkBudget = { until: 0, count: 0 }
 const cdn = 'https://cdn.jsdelivr.net'
+const MAX_CF_CHALLENGES_PER_HANDLE = 3
+const MAX_CF_CHALLENGES_GLOBAL = 500
+const CF_LINK_PER_IP = 8
+const CF_LINK_GLOBAL = 40
+
+export function parseFiniteNumber(raw, fallback, { min = -Infinity, max = Infinity } = {}) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return fallback
+  const value = Number(raw)
+  if (!Number.isFinite(value)) return fallback
+  return Math.min(max, Math.max(min, value))
+}
 
 try {
   cfCache = await readFile(new URL('codeforces-problems.json', dist))
@@ -64,8 +77,8 @@ try {
 const cfStore = await loadStore(leaderboardFile)
 const cfChallenges = new Map()
 const cfSyncedAt = new Map()
-const cfOffsetHours = Number(process.env.LEADERBOARD_UTC_OFFSET ?? 8)
-const cfRefreshMs = Math.max(2, Number(process.env.LEADERBOARD_REFRESH_MINUTES ?? 10)) * 60_000
+const cfOffsetHours = parseFiniteNumber(process.env.LEADERBOARD_UTC_OFFSET, 8, { min: -14, max: 14 })
+const cfRefreshMs = parseFiniteNumber(process.env.LEADERBOARD_REFRESH_MINUTES, 10, { min: 2, max: 1440 }) * 60_000
 const cfApi = () => ({ apiKey: process.env.CF_API_KEY, apiSecret: process.env.CF_API_SECRET })
 let cfBoardRefresh = { lastAt: 0, nextAt: Date.now() + 15_000, running: false }
 let cfSaveChain = Promise.resolve()
@@ -78,14 +91,14 @@ function saveLeaderboard() {
   return cfSaveChain
 }
 
-function boardPayload(period) {
+function buildBoardPayload(store, boardRefresh, period, nowMs = Date.now()) {
   return {
     period,
-    entries: rankBoard(cfStore, period, Date.now(), cfOffsetHours),
-    totalUsers: Object.keys(cfStore.users).length,
-    lastRefreshAt: cfBoardRefresh.lastAt ? new Date(cfBoardRefresh.lastAt).toISOString() : null,
-    nextRefreshAt: new Date(cfBoardRefresh.nextAt).toISOString(),
-    refreshing: cfBoardRefresh.running
+    entries: rankBoard(store, period, nowMs, cfOffsetHours),
+    totalUsers: Object.keys(store.users).length,
+    lastRefreshAt: boardRefresh.lastAt ? new Date(boardRefresh.lastAt).toISOString() : null,
+    nextRefreshAt: new Date(boardRefresh.nextAt).toISOString(),
+    refreshing: boardRefresh.running
   }
 }
 
@@ -105,25 +118,51 @@ function publicProfile(user, extra = {}) {
 
 // Re-sync every linked account on a timer, one at a time with a gap between users,
 // so standings move without anyone pressing a button.
-async function refreshAllLinkedUsers() {
-  if (cfBoardRefresh.running) return
-  cfBoardRefresh.running = true
+export async function refreshAllLinkedUsers({
+  store = cfStore,
+  syncedAt = cfSyncedAt,
+  fetchAccount = fetchCodeforcesAccount,
+  save = saveLeaderboard,
+  getBoardRefresh = () => cfBoardRefresh,
+  setBoardRefresh = next => { cfBoardRefresh = next },
+  delayMs = 2_500,
+  now = Date.now
+} = {}) {
+  const current = getBoardRefresh()
+  if (current.running) return 0
+  setBoardRefresh({ ...current, running: true })
+  let refreshed = 0
   try {
-    for (const user of Object.values(cfStore.users)) {
-      if (Date.now() - (cfSyncedAt.get(user.handle.toLowerCase()) ?? 0) < 60_000) continue
+    const snapshot = Object.values(store.users)
+    for (let i = 0; i < snapshot.length; i++) {
+      const user = snapshot[i]
+      const oldLower = user.handle.toLowerCase()
+      if (now() - (syncedAt.get(oldLower) ?? 0) < 60_000) continue
       try {
-        const profile = await fetchCodeforcesAccount(user.handle, cfApi())
-        if (getUser(cfStore, user.handle)) upsertUser(cfStore, profile)
-        cfSyncedAt.set(user.handle.toLowerCase(), Date.now())
+        const profile = await fetchAccount(user.handle, cfApi())
+        if (getUser(store, user.handle)) {
+          const updated = upsertUser(store, profile, now(), user.handle)
+          const newLower = updated.handle.toLowerCase()
+          syncedAt.set(newLower, now())
+          if (newLower !== oldLower) syncedAt.delete(oldLower)
+          refreshed++
+        }
       } catch (err) {
         if (err?.code === 'NOT_FOUND') console.warn('leaderboard: handle vanished:', user.handle)
         else console.warn('leaderboard refresh failed:', user.handle, err?.message ?? err)
       }
-      await new Promise(resolve => setTimeout(resolve, 2_500))
+      if (delayMs > 0 && i < snapshot.length - 1) await new Promise(resolve => setTimeout(resolve, delayMs))
     }
-    await saveLeaderboard()
+    if (refreshed > 0) await save()
+    return refreshed
   } finally {
-    cfBoardRefresh = { lastAt: Date.now(), nextAt: Date.now() + cfRefreshMs, running: false }
+    const ts = now()
+    const prev = getBoardRefresh()
+    setBoardRefresh({
+      lastAt: refreshed > 0 ? ts : prev.lastAt,
+      nextAt: ts + cfRefreshMs,
+      running: false
+    })
   }
 }
 
@@ -177,12 +216,58 @@ async function readJSON(req, limit) {
 
 const tooLarge = body => body?.__tooLarge === true
 
-// Behind a reverse proxy the socket address is the proxy, so the first hop of
-// the forwarded chain is the real client used for per-client budgeting.
-function clientIp(req) {
-  const forwarded = req.headers['x-forwarded-for']
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim()
-  return first || req.socket.remoteAddress || 'unknown'
+function timingSafeTokenEqual(expected, actual) {
+  if (typeof expected !== 'string' || typeof actual !== 'string' || !expected || !actual) return false
+  const a = createHash('sha256').update(expected).digest()
+  const b = createHash('sha256').update(actual).digest()
+  return timingSafeEqual(a, b)
+}
+
+function normalizeIp(raw) {
+  const ip = String(raw ?? '').trim()
+  if (!ip) return ''
+  return ip.startsWith('::ffff:') ? ip.slice(7) : ip
+}
+
+function isTrustedProxy(remoteAddress) {
+  const raw = String(remoteAddress ?? '').trim().toLowerCase()
+  if (!raw) return false
+  if (raw === '::1' || raw === '127.0.0.1' || raw === '::ffff:127.0.0.1') return true
+  const ip = normalizeIp(raw)
+  if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip)) return true
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip)
+  if (!m) return false
+  const [a, b, c, d] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])]
+  if (a > 255 || b > 255 || c > 255 || d > 255) return false
+  if (a === 10) return true
+  if (a === 172 && b >= 16 && b <= 31) return true
+  if (a === 192 && b === 168) return true
+  return false
+}
+
+// Behind a local/private reverse proxy, trust the rightmost non-proxy hop of
+// X-Forwarded-For (or X-Real-IP). Direct public callers cannot spoof proxy headers.
+export function clientIp(req) {
+  const remote = req?.socket?.remoteAddress || ''
+  if (!isTrustedProxy(remote)) {
+    return remote || 'unknown'
+  }
+  const realIpHeader = req.headers?.['x-real-ip']
+  const realIp = (Array.isArray(realIpHeader) ? realIpHeader[0] : realIpHeader)?.trim()
+  const forwardedHeader = req.headers?.['x-forwarded-for']
+  const forwardedRaw = Array.isArray(forwardedHeader) ? forwardedHeader.join(',') : (forwardedHeader ?? '')
+  if (forwardedRaw) {
+    const hops = forwardedRaw.split(',').map(s => s.trim()).filter(Boolean)
+    for (let i = hops.length - 1; i >= 0; i--) {
+      if (!isTrustedProxy(hops[i])) return hops[i]
+    }
+  }
+  if (realIp) return realIp
+  if (forwardedRaw) {
+    const hops = forwardedRaw.split(',').map(s => s.trim()).filter(Boolean)
+    if (hops.length) return hops[hops.length - 1]
+  }
+  return remote || 'unknown'
 }
 
 function originMismatch(req) {
@@ -213,7 +298,53 @@ function enqueue(req, res, body, task) {
   return error ? json(res, 429, { error }) : json(res, 202, { id, ...judgeQueue.view(id) })
 }
 
-export function createAppServer() {
+export function createAppServer(options = {}) {
+  const isolated = Boolean(options.store)
+  const store = options.store ?? cfStore
+  const challenges = options.challenges ?? (isolated ? new Map() : cfChallenges)
+  const syncedAt = options.syncedAt ?? (isolated ? new Map() : cfSyncedAt)
+  const linkLimits = options.linkLimits ?? (isolated ? new Map() : cfLinkLimits)
+  let localLinkBudget = { until: 0, count: 0 }
+  const getLinkBudget = isolated ? () => localLinkBudget : () => cfLinkBudget
+  const setLinkBudget = isolated ? next => { localLinkBudget = next } : next => { cfLinkBudget = next }
+  let localBoardRefresh = { lastAt: 0, nextAt: Date.now() + 15_000, running: false }
+  const getBoardRefresh = isolated ? () => localBoardRefresh : () => cfBoardRefresh
+  const save = options.save ?? (isolated ? async () => {} : saveLeaderboard)
+  const fetchRecent = options.fetchRecent ?? fetchRecentSubmissions
+  const fetchAccount = options.fetchAccount ?? fetchCodeforcesAccount
+  const nowFn = options.now ?? Date.now
+  const pickFn = options.pick ?? Math.random
+  const maxChallengesPerHandle = options.maxChallengesPerHandle ?? MAX_CF_CHALLENGES_PER_HANDLE
+  const maxChallengesGlobal = options.maxChallengesGlobal ?? MAX_CF_CHALLENGES_GLOBAL
+  const linkPerIp = options.linkPerIp ?? CF_LINK_PER_IP
+  const linkGlobal = options.linkGlobal ?? CF_LINK_GLOBAL
+
+  const boardPayload = period => buildBoardPayload(store, getBoardRefresh(), period, nowFn())
+
+  function cfLinkAllowed(ip, now) {
+    let cur = getLinkBudget()
+    if (now >= cur.until) {
+      cur = { until: now + 60_000, count: 0 }
+      setLinkBudget(cur)
+      linkLimits.clear()
+    }
+    const count = linkLimits.get(ip) ?? 0
+    if (count >= linkPerIp || cur.count >= linkGlobal) return false
+    linkLimits.set(ip, count + 1)
+    cur.count++
+    return true
+  }
+
+  function pruneChallenges(now) {
+    for (const [k, c] of challenges) if (c.expiresAt < now) challenges.delete(k)
+  }
+
+  function activeChallengesForHandle(lower) {
+    let count = 0
+    for (const c of challenges.values()) if (c.handle.toLowerCase() === lower) count++
+    return count
+  }
+
   return createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff')
   res.setHeader('referrer-policy', 'no-referrer')
@@ -224,7 +355,7 @@ export function createAppServer() {
       judgeConfigured: judgeConfigured(),
       drillCount: drills.size,
       problemCacheLoaded: Boolean(cfCache),
-      leaderboardUsers: Object.keys(cfStore.users).length,
+      leaderboardUsers: Object.keys(store.users).length,
       uptimeSec: Math.floor(process.uptime())
     })
   }
@@ -260,10 +391,12 @@ export function createAppServer() {
   if (path === '/api/codeforces/leaderboard' && req.method === 'DELETE') {
     // Moderation: remove a handle. Disabled unless ADMIN_TOKEN is configured.
     const admin = process.env.ADMIN_TOKEN
-    if (!admin || req.headers.authorization !== `Bearer ${admin}`) return json(res, 403, { error: 'Forbidden.' })
+    if (!admin || !timingSafeTokenEqual(`Bearer ${admin}`, req.headers.authorization)) {
+      return json(res, 403, { error: 'Forbidden.' })
+    }
     const handle = validateHandle(new URL(req.url, 'http://x').searchParams.get('handle'))
-    if (!handle || !removeUser(cfStore, handle)) return json(res, 404, { error: 'No such handle on the board.' })
-    await saveLeaderboard()
+    if (!handle || !removeUser(store, handle)) return json(res, 404, { error: 'No such handle on the board.' })
+    await save()
     return json(res, 200, { removed: handle })
   }
   if (['/api/codeforces/link', '/api/codeforces/verify', '/api/codeforces/leave'].includes(path) && req.method === 'POST') {
@@ -277,53 +410,69 @@ export function createAppServer() {
     if (!handle) {
       return json(res, 400, { error: 'Enter a valid Codeforces handle (3–24 characters).' })
     }
-    const now = Date.now()
-    if (now >= cfLinkBudget.until) cfLinkBudget = { until: now + 60_000, count: 0 }
-    if (cfLinkBudget.count >= 20) {
+    const now = nowFn()
+    if (!cfLinkAllowed(clientIp(req), now)) {
       return json(res, 429, { error: 'Too many account requests. Try again in a minute.' })
     }
-    cfLinkBudget.count++
     const lower = handle.toLowerCase()
-    const trusted = checkDeviceToken(cfStore, handle, body?.token)
+    const trusted = checkDeviceToken(store, handle, body?.token)
 
     if (path === '/api/codeforces/leave') {
       if (!trusted) return json(res, 403, { error: 'Only the device that linked this handle can remove it.' })
-      removeUser(cfStore, handle)
-      await saveLeaderboard()
+      removeUser(store, handle)
+      await save()
       return json(res, 200, { removed: handle })
     }
 
     try {
       if (path === '/api/codeforces/link' && !trusted) {
         // New handle, or a known handle from a new device: prove ownership first.
-        await fetchRecentSubmissions(handle, { ...cfApi(), count: 1 })
-        const challenge = createChallenge(handle, now)
-        cfChallenges.set(lower, challenge)
-        for (const [k, c] of cfChallenges) if (c.expiresAt < now) cfChallenges.delete(k)
+        pruneChallenges(now)
+        if (activeChallengesForHandle(lower) >= maxChallengesPerHandle) {
+          return json(res, 429, { error: 'Too many active verification challenges for this handle. Try again shortly.' })
+        }
+        if (challenges.size >= maxChallengesGlobal) {
+          return json(res, 429, { error: 'Too many active verification challenges right now. Try again shortly.' })
+        }
+        const latest = await fetchRecent(handle, { ...cfApi(), count: 1 })
+        const checkNow = nowFn()
+        pruneChallenges(checkNow)
+        if (activeChallengesForHandle(lower) >= maxChallengesPerHandle || challenges.size >= maxChallengesGlobal) {
+          return json(res, 429, { error: 'Too many active verification challenges. Try again shortly.' })
+        }
+        const rawId = Number(latest[0]?.id)
+        const afterSubmissionId = Number.isFinite(rawId) && rawId > 0 ? rawId : 0
+        const challenge = createChallenge(handle, checkNow, pickFn, afterSubmissionId)
+        challenges.set(challenge.id, challenge)
         return json(res, 202, { challenge })
       }
       if (path === '/api/codeforces/verify') {
-        const challenge = cfChallenges.get(lower)
-        if (!challenge || challenge.id !== body?.challengeId || challenge.expiresAt < now) {
+        const challengeId = typeof body?.challengeId === 'string' ? body.challengeId : ''
+        const challenge = challengeId ? challenges.get(challengeId) : undefined
+        if (!challenge || challenge.handle.toLowerCase() !== lower || challenge.expiresAt < now) {
+          if (challenge && challenge.expiresAt < now) challenges.delete(challengeId)
           return json(res, 410, { error: 'That verification expired. Start linking again.' })
         }
-        const recent = await fetchRecentSubmissions(handle, { ...cfApi(), count: 20 })
+        const recent = await fetchRecent(handle, { ...cfApi(), count: 20 })
         if (!challengeSatisfied(challenge, recent)) {
           return json(res, 409, {
             error: `No compilation error on ${challenge.problem.contestId}${challenge.problem.index} from ${handle} yet. Codeforces can take a few seconds to show it.`
           })
         }
-        cfChallenges.delete(lower)
-      } else if (now - (cfSyncedAt.get(lower) ?? 0) < 30_000 && getUser(cfStore, handle)) {
+        challenges.delete(challenge.id)
+      } else if (now - (syncedAt.get(lower) ?? 0) < 30_000 && getUser(store, handle)) {
         // Trusted re-sync pressed twice in a row: answer from the store.
-        const user = getUser(cfStore, handle)
+        const user = getUser(store, handle)
         return json(res, 200, { profile: publicProfile(user, { solvedIds: Object.keys(user.solves ?? {}).filter(k => !k.startsWith('name:')) }), leaderboard: boardPayload('all').entries })
       }
-      const profile = await fetchCodeforcesAccount(handle, cfApi())
-      const user = upsertUser(cfStore, profile)
-      cfSyncedAt.set(lower, Date.now())
-      const token = path === '/api/codeforces/verify' ? issueDeviceToken(cfStore, handle) : undefined
-      await saveLeaderboard()
+      const profile = await fetchAccount(handle, cfApi())
+      const syncNow = nowFn()
+      const user = upsertUser(store, profile, syncNow, handle)
+      const canonicalLower = user.handle.toLowerCase()
+      syncedAt.set(canonicalLower, syncNow)
+      if (canonicalLower !== lower) syncedAt.delete(lower)
+      const token = path === '/api/codeforces/verify' ? issueDeviceToken(store, user.handle) : undefined
+      await save()
       return json(res, 200, {
         profile: publicProfile(user, { solvedIds: profile.solvedIds }),
         token,
@@ -407,7 +556,7 @@ export function createAppServer() {
   if (!file || !['GET', 'HEAD'].includes(req.method)) return json(res, 404, { error: 'Page not found.' })
   const runner = file === 'runner.html'
   res.setHeader('content-security-policy', runner
-    ? "sandbox allow-scripts; default-src 'none'; script-src 'self' blob: " + cdn + " 'wasm-unsafe-eval'; worker-src blob:; connect-src " + cdn + "; base-uri 'none'; form-action 'none'"
+    ? "sandbox allow-scripts; default-src 'none'; script-src 'self' blob: " + cdn + " 'wasm-unsafe-eval'; worker-src blob:; connect-src " + cdn + "; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"
     : "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
   try {
     if (file.endsWith('.mp4')) {
@@ -440,10 +589,38 @@ export function createAppServer() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  setTimeout(function tick() {
-    refreshAllLinkedUsers().finally(() => setTimeout(tick, cfRefreshMs).unref())
-  }, 15_000).unref()
-  createAppServer().listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1', function () {
+  let refreshTimer = null
+  let shuttingDown = false
+  const scheduleRefresh = delay => {
+    if (shuttingDown) return
+    refreshTimer = setTimeout(function tick() {
+      refreshTimer = null
+      refreshAllLinkedUsers().finally(() => scheduleRefresh(cfRefreshMs))
+    }, delay)
+    refreshTimer.unref()
+  }
+  scheduleRefresh(15_000)
+
+  const server = createAppServer()
+  server.listen(parseFiniteNumber(process.env.PORT, 3000, { min: 0, max: 65535 }), process.env.HOST || '127.0.0.1', function () {
     console.log('ComProg listening on http://' + this.address().address + ':' + this.address().port)
   })
+
+  const shutdown = signal => {
+    if (shuttingDown) return
+    shuttingDown = true
+    console.log(`Received ${signal}, shutting down...`)
+    if (refreshTimer) {
+      clearTimeout(refreshTimer)
+      refreshTimer = null
+    }
+    judgeQueue.close()
+    const closeServer = new Promise(resolve => server.close(resolve))
+    server.closeIdleConnections?.()
+    Promise.allSettled([closeServer, cfSaveChain]).then(() => {
+      process.exit(0)
+    })
+  }
+  process.on('SIGTERM', () => shutdown('SIGTERM'))
+  process.on('SIGINT', () => shutdown('SIGINT'))
 }
