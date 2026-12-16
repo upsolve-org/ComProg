@@ -12,6 +12,7 @@ export const recommendedByChapter = {
       { id: '282A', note: 'python_cp_guide', topic: 'String inspection', tier: 'Foundation', why: 'Simple state simulation across operations.' },
       { id: '266A', note: 'codeforces_platform_guide', topic: 'Adjacent character scan', tier: 'Foundation', why: 'Count consecutive matching stones in one linear pass and verify against the sample cases.' },
       { id: '158A', note: 'codeforces_platform_guide', topic: 'Threshold filtering', tier: 'Core', why: 'Combines 1-indexed array lookup with a positivity guard.' },
+      { id: '96A', note: 'codeforces_platform_guide', topic: 'Consecutive run detection', tier: 'Core', why: 'Track the current run length of identical players in one linear scan and verify the exact length-7 boundary against the samples.' },
       { id: '158B', note: 'codeforces_platform_guide', topic: 'Frequency grouping & greedy packing', tier: 'Challenge', why: 'Pair groups of 3 with 1s, pair 2s together, and pack leftover 1s into four-seat taxis.' },
       { id: '1A', note: 'contest_strategy_and_debugging', topic: 'Ceiling division and overflow', tier: 'Foundation', why: 'The answer does not fit in 32 bits. Check the largest input before you submit.' },
       { id: '50A', note: 'contest_strategy_and_debugging', topic: 'Find the formula first', tier: 'Foundation', why: 'Work small boards out on paper, then write one line.' },
@@ -25,6 +26,7 @@ export const recommendedByChapter = {
     subtitle: 'Master O(1) prefix-sum queries, difference arrays, and hash-map prefix counting.',
     problems: [
       { id: '1742A', note: 'fast_io_and_templates', topic: 'Reading many tests', tier: 'Foundation', why: 'Read T tests fast and print one answer per line.' },
+      { id: '1352A', note: 'fast_io_and_templates', topic: 'Buffered multi-line output', tier: 'Foundation', why: 'Decompose each integer into nonzero place-value summands and join output lines into a single buffer across 10⁴ test cases.' },
       { id: '1328A', note: 'fast_io_and_templates', topic: 'O(1) per test case', tier: 'Core', why: 'Compute (b - a % b) % b in O(1) across 10⁴ test cases instead of incrementing a in a loop.' },
       { id: '1475A', note: 'fast_io_and_templates', topic: '64-bit input & O(1) check', tier: 'Challenge', why: 'Test 10⁴ inputs up to 10¹⁴ in O(1) by checking whether n is a pure power of two.' },
       { id: '363B', note: 'prefix_sums_and_diff_arrays', topic: 'Prefix sums / fixed window', tier: 'Foundation', why: 'Direct application of O(n) cumulative sums to find the minimum k-span.' },
@@ -47,6 +49,7 @@ export const recommendedByChapter = {
       { id: '1613C', note: 'binary_search_templates', topic: 'Binary search on the answer', tier: 'Core', why: 'Monotonic damage check: find the smallest poison duration k.' },
       { id: '1201C', note: 'binary_search_templates', topic: 'Binary search on median', tier: 'Core', why: 'Check whether raising all right-half elements to target M fits within k operations.' },
       { id: '1288A', note: 'ternary_search', topic: 'Unimodal integer minimum', tier: 'Foundation', why: 'Minimize x + ceil(d / (x + 1)) over integer x using ternary search on a convex curve.' },
+      { id: '1730B', note: 'ternary_search', topic: 'Continuous ternary search on reals', tier: 'Core', why: 'Minimize the convex pointwise maximum max(t[i] + |x - x[i]|) over real meeting points x using fixed-iteration ternary search.' },
       { id: '439D', note: 'ternary_search', topic: 'Ternary search on integers', tier: 'Core', why: 'The total cost falls and then rises as the target level moves.' },
       { id: '1355E', note: 'ternary_search', topic: 'Ternary search on convex cost', tier: 'Challenge', why: 'Minimize convex brick-moving cost over target height H using ternary search.' }
     ]
@@ -71,9 +74,12 @@ export const recommendedByChapter = {
     problems: [
       { id: '160A', note: 'greedy_templates', topic: 'Sorting + greedy prefix', tier: 'Foundation', why: 'Sort descending and take the fewest coins exceeding half the total.' },
       { id: '230A', note: 'sorting_and_custom_keys', topic: 'Custom key sorting', tier: 'Foundation', why: 'Sort dragons by strength ascending so bonus power accumulates early.' },
+      { id: '166A', note: 'sorting_and_custom_keys', topic: 'Multi-key tuple sorting', tier: 'Foundation', why: 'Sort teams by (-solved, penalty) and count how many entries tie with the k-th ranked team.' },
       { id: '492B', note: 'sorting_and_custom_keys', topic: 'Gap sweep after sorting', tier: 'Core', why: 'Compute maximum interior half-gap plus boundary distances.' },
+      { id: '845C', note: 'sorting_and_custom_keys', topic: 'Closed-interval sweep-line sort', tier: 'Core', why: 'Sort show start and end events with starts before ends on ties and verify active overlap never exceeds 2.' },
       { id: '632C', note: 'sorting_and_custom_keys', topic: 'Pairwise exchange comparator', tier: 'Challenge', why: 'Sort strings with custom comparator a + b < b + a to minimize the concatenated result.' },
       { id: '1343C', note: 'greedy_templates', topic: 'Greedy block partitioning', tier: 'Core', why: 'Pick the maximum element from every maximal same-sign contiguous block.' },
+      { id: '479C', note: 'greedy_templates', topic: 'Greedy stays-ahead scheduling', tier: 'Core', why: 'Sort exams by (a[i], b[i]) and pick the earlier date b[i] whenever it stays at or after the previous exam day.' },
       { id: '1526C2', note: 'greedy_templates', topic: 'Regret greedy with min-heap', tier: 'Challenge', why: 'Take every potion and pop the most negative one from a min-heap whenever health < 0.' }
     ]
   },
