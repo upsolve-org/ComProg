@@ -175,6 +175,45 @@ export const PRESETS = {
     { n: 6, source: 0, sink: 5, edges: [[0, 1, 10], [0, 2, 10], [1, 2, 2], [1, 3, 4], [1, 4, 8], [2, 4, 9], [3, 5, 10], [4, 3, 6], [4, 5, 10]] },
     { n: 8, source: 0, sink: 7, edges: [[0, 1, 1], [0, 2, 1], [0, 3, 1], [1, 4, 1], [1, 5, 1], [2, 4, 1], [3, 5, 1], [3, 6, 1], [4, 7, 1], [5, 7, 1], [6, 7, 1]] },
     { n: 4, source: 0, sink: 3, edges: [[0, 1, 5], [0, 2, 4], [1, 2, 3], [1, 3, 4], [2, 3, 6]] }
+  ],
+  prefix_sums_and_diff_arrays: [
+    { values: [2, 1, 3, 0, 2, 1], updates: [[1, 4, 3], [0, 2, 2], [3, 5, -1]], query: [1, 4] },
+    { values: [0, 0, 0, 0, 0, 0], updates: [[0, 3, 4], [2, 5, 2], [1, 4, -3]], query: [2, 5] },
+    { values: [5, 2, 4, 1, 3], updates: [[0, 1, 3], [2, 4, -2]], query: [0, 3] }
+  ],
+  complete_search_and_backtracking: [
+    { n: 4 },
+    { n: 5 }
+  ],
+  ternary_search: [
+    { values: [18, 13, 9, 6, 4, 3, 5, 8, 12, 17, 22], kind: 'discrete' },
+    { values: [25, 16, 9, 4, 1, 0, 1, 4, 9, 16], kind: 'quadratic' },
+    { values: [24, 19, 15, 11, 8, 5, 3, 2, 6, 14], kind: 'valley' }
+  ],
+  two_pointers_templates: [
+    { values: [1, 3, 4, 6, 8, 10, 14], target: 14 },
+    { values: [2, 5, 7, 11, 15, 20], target: 19 },
+    { values: [-6, -2, 1, 3, 5, 8, 11], target: 6 }
+  ],
+  lis_and_lcs: [
+    { values: [10, 9, 2, 5, 3, 7, 101, 18] },
+    { values: [3, 1, 5, 2, 6, 4, 9] },
+    { values: [4, 1, 2, 6, 3, 5, 7, 2] }
+  ],
+  interval_and_range_dp: [
+    { piles: [4, 1, 3, 2] },
+    { piles: [3, 2, 4, 1, 5] },
+    { piles: [5, 1, 2, 6] }
+  ],
+  heavy_light_decomposition: [
+    { parent: [-1, 0, 0, 1, 1, 3, 2], values: [4, 2, 5, 3, 7, 6, 1], query: [5, 6] },
+    { parent: [-1, 0, 0, 1, 1, 3, 2], values: [4, 2, 5, 3, 7, 6, 1], query: [4, 6] },
+    { parent: [-1, 0, 0, 1, 2, 2, 4], values: [3, 5, 2, 8, 4, 1, 6], query: [3, 6] }
+  ],
+  mo_algorithm_and_sqrt_decomp: [
+    { values: [1, 2, 1, 3, 2, 4, 2, 3, 1], queries: [[0, 4], [2, 7], [1, 5], [4, 8]] },
+    { values: [5, 1, 5, 2, 5, 3, 2, 1], queries: [[3, 7], [0, 2], [1, 6], [0, 7]] },
+    { values: [2, 2, 2, 3, 1, 3, 1, 2, 4], queries: [[0, 2], [2, 6], [4, 8], [1, 4]] }
   ]
 }
 
@@ -204,7 +243,15 @@ export const presetLabels = {
   bitmask_dp: (_, index) => ['classic 4-node TSP', 'shortcut beats greedy', 'cross-edge 4-node graph'][index] ?? '4-node graph',
   trie_prefix_tree: preset => preset.words.join(', ') + ' | "' + preset.prefix + '"',
   z_algorithm: preset => '"' + preset.text + '"',
-  max_flow_and_matching: (_, index) => ['6-node multi-phase network', 'bipartite matching (3×3)', '4-node diamond network'][index] ?? 'Flow network'
+  max_flow_and_matching: (_, index) => ['6-node multi-phase network', 'bipartite matching (3×3)', '4-node diamond network'][index] ?? 'Flow network',
+  prefix_sums_and_diff_arrays: (preset, index) => ['3 updates · sum[' + preset.query[0] + '..' + preset.query[1] + ']', 'zero base · 3 updates', '5 elems · 2 updates'][index] ?? 'sum[' + preset.query[0] + '..' + preset.query[1] + ']',
+  complete_search_and_backtracking: preset => preset.n + '-Queens (first solution)',
+  ternary_search: (_, index) => ['discrete unimodal array', 'quadratic valley (x−5)²', 'asymmetric V-curve'][index] ?? 'Unimodal curve',
+  two_pointers_templates: (preset, index) => ['target ' + preset.target + ' (match found)', 'target ' + preset.target + ' (no pair)', 'negatives · target ' + preset.target][index] ?? 'target ' + preset.target,
+  lis_and_lcs: preset => '[' + preset.values.join(', ') + ']',
+  interval_and_range_dp: preset => preset.piles.length + ' piles: [' + preset.piles.join(', ') + ']',
+  heavy_light_decomposition: (preset, index) => ['7-node tree · path(5, 6)', '7-node tree · path(4, 6)', 'right-heavy tree · path(3, 6)'][index] ?? 'path(' + preset.query[0] + ', ' + preset.query[1] + ')',
+  mo_algorithm_and_sqrt_decomp: (preset, index) => ['n=9 (B=3) · 4 distinct queries', 'n=8 (B=2) · 4 distinct queries', 'clustered repeats · 4 queries'][index] ?? preset.queries.length + ' distinct queries'
 }
 
 export default { SVG_NS, Frames, splitNumbers, clampPreset, formatVars, SPEEDS, speedOf, svg, cell, label, viewFrame, drawArray, PRESETS, presetLabels }
@@ -4160,6 +4207,1760 @@ export function renderMaxFlow(g, frame) {
   return { width, height: footY + 14 }
 }
 
+// ---- lesson: prefix_sums_and_diff_arrays (Difference Array Updates + Prefix Sum Query) ----
+export function parsePrefixDiff(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length < 2 || parts.length > 3) return undefined
+  const values = splitNumbers(parts[0])
+  if (values.length < 3 || values.length > 8 || values.some(v => !Number.isInteger(v) || v < -20 || v > 50)) return undefined
+  const n = values.length
+  const updTokens = parts[1].split(/[,;]+/).map(s => s.trim()).filter(Boolean)
+  if (!updTokens.length || updTokens.length > 4) return undefined
+  const updates = []
+  for (const tok of updTokens) {
+    const nums = splitNumbers(tok)
+    if (nums.length !== 3 || nums.some(v => !Number.isInteger(v))) return undefined
+    const [l, r, v] = nums
+    if (l < 0 || r < l || r >= n || v === 0 || v < -20 || v > 20) return undefined
+    updates.push([l, r, v])
+  }
+  let query = [0, Math.min(n - 1, 2)]
+  if (parts.length === 3) {
+    const q = splitNumbers(parts[2])
+    if (q.length !== 2 || q.some(v => !Number.isInteger(v))) return undefined
+    const [ql, qr] = q
+    if (ql < 0 || qr < ql || qr >= n) return undefined
+    query = [ql, qr]
+  }
+  return { values, updates, query }
+}
+
+export function buildPrefixDiff(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  const updates = preset.updates.map(([l, r, v]) => [l, r, v])
+  const [ql, qr] = preset.query
+  const diff = new Array(n + 1).fill(0)
+  const finalArr = new Array(n).fill(null)
+  const pref = new Array(n + 1).fill(null)
+  pref[0] = 0
+  const view = { values, updates, query: [ql, qr] }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    diff: diff.slice(),
+    final: finalArr.slice(),
+    pref: pref.slice(),
+    vars: { phase: 'init', n, updates: updates.length, query: `[${ql}..${qr}]` },
+    explain: 'Apply ' + updates.length + ' range update(s) in O(1) each on diff[0..n], sweep once to build final[] and pref[], then answer sum[' + ql + '..' + qr + '] in O(1).'
+  })
+
+  updates.forEach(([l, r, v], idx) => {
+    const sign = v >= 0 ? '+' + v : String(v)
+    const cancel = -v >= 0 ? '+' + (-v) : String(-v)
+    diff[l] += v
+    frames.push({
+      view,
+      phase: 'update',
+      updIdx: idx,
+      activeRange: [l, r],
+      diffAt: l,
+      diffKind: 'start',
+      diff: diff.slice(),
+      final: finalArr.slice(),
+      pref: pref.slice(),
+      vars: { phase: 'update #' + (idx + 1), range: `[${l}..${r}]`, delta: sign, write: `diff[${l}] ${sign}` },
+      explain: 'Update #' + (idx + 1) + ' ([' + l + '..' + r + '] ' + sign + '): add ' + sign + ' at diff[' + l + '] = ' + diff[l] + ' so the prefix sweep lifts every index ≥ ' + l + '.'
+    })
+    diff[r + 1] -= v
+    frames.push({
+      view,
+      phase: 'update',
+      updIdx: idx,
+      activeRange: [l, r],
+      diffAt: r + 1,
+      diffKind: 'end',
+      diff: diff.slice(),
+      final: finalArr.slice(),
+      pref: pref.slice(),
+      vars: { phase: 'update #' + (idx + 1), range: `[${l}..${r}]`, delta: sign, write: `diff[${r + 1}] ${cancel}` },
+      explain: 'Cancel Update #' + (idx + 1) + ' after r = ' + r + ': diff[' + (r + 1) + '] ' + cancel + ' → ' + diff[r + 1] + '. Two writes finish the entire range update.'
+    })
+  })
+
+  let running = 0
+  for (let i = 0; i < n; i++) {
+    running += diff[i]
+    finalArr[i] = values[i] + running
+    pref[i + 1] = pref[i] + finalArr[i]
+    frames.push({
+      view,
+      phase: 'sweep',
+      sweepIdx: i,
+      running,
+      diff: diff.slice(),
+      final: finalArr.slice(),
+      pref: pref.slice(),
+      vars: { phase: 'sweep', i, runningDelta: running, [`final[${i}]`]: finalArr[i], [`pref[${i + 1}]`]: pref[i + 1] },
+      explain: 'Sweep i = ' + i + ': running Δ = ' + running + ', final[' + i + '] = ' + values[i] + ' + (' + running + ') = ' + finalArr[i] + ', pref[' + (i + 1) + '] = ' + pref[i + 1] + '.'
+    })
+  }
+
+  const answer = pref[qr + 1] - pref[ql]
+  frames.push({
+    view,
+    phase: 'query',
+    diff: diff.slice(),
+    final: finalArr.slice(),
+    pref: pref.slice(),
+    answer,
+    vars: { phase: 'query', range: `[${ql}..${qr}]`, [`pref[${qr + 1}]`]: pref[qr + 1], [`pref[${ql}]`]: pref[ql], answer },
+    explain: 'O(1) range sum [' + ql + '..' + qr + '] = pref[' + (qr + 1) + '] − pref[' + ql + '] = ' + pref[qr + 1] + ' − ' + pref[ql] + ' = ' + answer + '.'
+  })
+
+  frames.push({
+    view,
+    phase: 'done',
+    diff: diff.slice(),
+    final: finalArr.slice(),
+    pref: pref.slice(),
+    answer,
+    vars: { phase: 'done', final: finalArr.slice(), query: `[${ql}..${qr}]`, answer },
+    explain: 'Done: final = [' + finalArr.join(', ') + '] and sum[' + ql + '..' + qr + '] = ' + answer + ' in O(U + n) total time.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'sum[' + ql + '..' + qr + '] = ' + answer,
+    diff: diff.slice(),
+    final: finalArr.slice(),
+    pref: pref.slice(),
+    answer
+  }
+}
+
+export function renderPrefixDiff(g, frame) {
+  const { values, updates, query } = frame.view
+  const n = values.length
+  const labelW = 46
+  const stride = Math.max(36, Math.min(46, Math.floor(380 / (n + 1))))
+  const cellW = stride - 5
+  const cellH = 26
+  const xOf = idx => labelW + idx * stride
+  const cxOf = idx => xOf(idx) + cellW / 2
+
+  // Column indices
+  for (let i = 0; i <= n; i++) {
+    label(g, cxOf(i), 12, i === n ? n + '*' : i, 'is-muted')
+  }
+
+  // Row 1: initial array a[]
+  const aY = 18
+  label(g, labelW - 8, aY + 17, 'a', 'is-right is-muted')
+  for (let i = 0; i < n; i++) {
+    let cls = ''
+    if (frame.activeRange && i >= frame.activeRange[0] && i <= frame.activeRange[1]) cls = 'is-window'
+    if (frame.sweepIdx === i) cls = 'is-active'
+    cell(g, xOf(i), aY, cellW, cellH, values[i], cls)
+  }
+  if (frame.activeRange) {
+    const [l, r] = frame.activeRange
+    const x1 = xOf(l) - 2
+    const x2 = xOf(r) + cellW + 2
+    g.append(svg('rect', { x: x1, y: aY - 2, width: x2 - x1, height: cellH + 4, class: 'viz-outline' }))
+  }
+
+  // Row 2: diff[0..n]
+  const dY = aY + cellH + 14
+  label(g, labelW - 8, dY + 17, 'diff', 'is-right is-muted')
+  for (let i = 0; i <= n; i++) {
+    const val = frame.diff[i]
+    let cls = i === n ? 'is-dim' : 'is-alt'
+    if (frame.sweepIdx !== undefined && i <= frame.sweepIdx) cls = 'is-window'
+    if (frame.diffAt === i) cls = frame.diffKind === 'end' ? 'is-bad' : 'is-active'
+    if (frame.sweepIdx === i) cls = 'is-active'
+    const text = val > 0 ? '+' + val : String(val)
+    cell(g, xOf(i), dY, cellW, cellH, text, cls)
+  }
+
+  // Row 3: reconstructed final[0..n-1]
+  const fY = dY + cellH + 14
+  label(g, labelW - 8, fY + 17, 'final', 'is-right is-muted')
+  for (let i = 0; i < n; i++) {
+    const val = frame.final[i]
+    const ready = val !== null && val !== undefined
+    let cls = ready ? 'is-alt' : 'is-dim'
+    if ((frame.phase === 'query' || frame.phase === 'done') && i >= query[0] && i <= query[1]) cls = 'is-good'
+    if (frame.sweepIdx === i) cls = 'is-active'
+    cell(g, xOf(i), fY, cellW, cellH, ready ? val : '·', cls)
+  }
+  if (frame.phase === 'query' || frame.phase === 'done') {
+    const x1 = xOf(query[0]) - 2
+    const x2 = xOf(query[1]) + cellW + 2
+    g.append(svg('rect', { x: x1, y: fY - 2, width: x2 - x1, height: cellH + 4, class: 'viz-outline' }))
+  }
+
+  // Row 4: pref[0..n]
+  const pY = fY + cellH + 14
+  label(g, labelW - 8, pY + 17, 'pref', 'is-right is-muted')
+  for (let i = 0; i <= n; i++) {
+    const val = frame.pref[i]
+    const ready = val !== null && val !== undefined
+    let cls = ready ? 'is-alt' : 'is-dim'
+    if (frame.sweepIdx !== undefined && i === frame.sweepIdx + 1) cls = 'is-active'
+    if (frame.phase === 'query' || frame.phase === 'done') {
+      if (i === query[1] + 1) cls = 'is-good'
+      else if (i === query[0]) cls = 'is-bad'
+    }
+    cell(g, xOf(i), pY, cellW, cellH, ready ? val : '·', cls)
+  }
+
+  const footY = pY + cellH + 18
+  const updSummary = frame.phase === 'update'
+    ? 'update #' + (frame.updIdx + 1) + '/' + updates.length + ': [' + frame.activeRange[0] + '..' + frame.activeRange[1] + '] ' + (updates[frame.updIdx][2] >= 0 ? '+' : '') + updates[frame.updIdx][2]
+    : frame.phase === 'query' || frame.phase === 'done'
+      ? 'sum[' + query[0] + '..' + query[1] + '] = pref[' + (query[1] + 1) + '] (' + frame.pref[query[1] + 1] + ') − pref[' + query[0] + '] (' + frame.pref[query[0]] + ') = ' + frame.answer
+      : frame.phase === 'sweep'
+        ? 'prefix sweep: running Δ = ' + frame.running
+        : updates.length + ' queued O(1) range updates  ·  query [' + query[0] + '..' + query[1] + ']'
+  label(g, labelW + ((n + 1) * stride) / 2, footY, updSummary, frame.phase === 'query' || frame.phase === 'done' ? 'is-bright' : 'is-muted')
+
+  return { width: Math.max(360, labelW + (n + 1) * stride + 14), height: footY + 12 }
+}
+
+// ---- lesson: complete_search_and_backtracking (N-Queens Backtracking) ----
+export function parseBacktracking(text) {
+  const cleaned = String(text ?? '').trim().toLowerCase()
+  if (!cleaned) return undefined
+  const match = cleaned.match(/^(?:n\s*=?\s*)?(\d+)(?:\s*-?\s*queens?)?$/)
+  if (!match) return undefined
+  const n = Number(match[1])
+  return n === 4 || n === 5 ? { n } : undefined
+}
+
+export function buildBacktracking(preset) {
+  const n = preset.n === 5 ? 5 : 4
+  const queens = new Array(n).fill(-1)
+  const view = { n }
+  const frames = new Frames()
+  let tried = 0
+  let pruned = 0
+  let backtracks = 0
+  let solved = false
+
+  const findConflict = (row, col) => {
+    for (let r = 0; r < row; r++) {
+      const c = queens[r]
+      if (c === col) return { type: 'col', withRow: r, withCol: c }
+      if (r - c === row - col) return { type: 'diag1', withRow: r, withCol: c }
+      if (r + c === row + col) return { type: 'diag2', withRow: r, withCol: c }
+    }
+    return null
+  }
+
+  frames.push({
+    view,
+    phase: 'init',
+    queens: queens.slice(),
+    probe: null,
+    conflict: null,
+    depth: 0,
+    tried: 0,
+    pruned: 0,
+    backtracks: 0,
+    vars: { phase: 'init', n, depth: 0, tried: 0, pruned: 0, backtracks: 0 },
+    explain: 'Place ' + n + ' queens one per row so no two share a column or diagonal; prune conflicts immediately and backtrack on dead ends.'
+  })
+
+  const dfs = row => {
+    if (row === n) {
+      solved = true
+      return true
+    }
+    for (let col = 0; col < n; col++) {
+      tried++
+      const conflict = findConflict(row, col)
+      if (conflict) {
+        pruned++
+        const reason = conflict.type === 'col' ? 'column ' + col : 'diagonal'
+        frames.push({
+          view,
+          phase: 'prune',
+          queens: queens.slice(),
+          probe: [row, col],
+          conflict,
+          depth: row,
+          tried,
+          pruned,
+          backtracks,
+          vars: { phase: 'prune', row, col, depth: row, tried, pruned, backtracks },
+          explain: 'Try (' + row + ', ' + col + '): attacked on ' + reason + ' by Q at (' + conflict.withRow + ', ' + conflict.withCol + ') — prune branch.'
+        })
+        continue
+      }
+      queens[row] = col
+      frames.push({
+        view,
+        phase: 'place',
+        queens: queens.slice(),
+        probe: [row, col],
+        conflict: null,
+        depth: row + 1,
+        tried,
+        pruned,
+        backtracks,
+        vars: { phase: 'place', row, col, depth: row + 1, tried, pruned, backtracks },
+        explain: 'Place Q at (' + row + ', ' + col + '): safe from all earlier rows; descend to depth ' + (row + 1) + '.'
+      })
+      if (dfs(row + 1)) return true
+      queens[row] = -1
+      backtracks++
+      frames.push({
+        view,
+        phase: 'backtrack',
+        queens: queens.slice(),
+        probe: [row, col],
+        conflict: null,
+        depth: row,
+        tried,
+        pruned,
+        backtracks,
+        vars: { phase: 'backtrack', removed: `(${row},${col})`, depth: row, tried, pruned, backtracks },
+        explain: 'Dead end below row ' + row + ': backtrack by removing Q from (' + row + ', ' + col + ') and trying the next column.'
+      })
+    }
+    return false
+  }
+
+  dfs(0)
+
+  frames.push({
+    view,
+    phase: 'done',
+    queens: queens.slice(),
+    probe: null,
+    conflict: null,
+    depth: n,
+    tried,
+    pruned,
+    backtracks,
+    vars: { phase: 'done', solution: queens.slice(), tried, pruned, backtracks },
+    explain: 'Solved ' + n + '-Queens with columns [' + queens.join(', ') + '] after ' + tried + ' probes, ' + pruned + ' pruned conflicts, and ' + backtracks + ' backtrack(s).'
+  })
+
+  return {
+    frames: frames.list,
+    summary: n + '-Queens: cols [' + queens.join(', ') + ']',
+    n,
+    solved,
+    solution: queens.slice(),
+    tried,
+    pruned,
+    backtracks
+  }
+}
+
+export function renderBacktracking(g, frame) {
+  const { n } = frame.view
+  const queens = frame.queens ?? new Array(n).fill(-1)
+  const sq = n === 5 ? 36 : 42
+  const boardX = 28
+  const boardY = 24
+  const boardSize = n * sq
+
+  const isAttacked = (r, c) => {
+    for (let qr = 0; qr < n; qr++) {
+      const qc = queens[qr]
+      if (qc < 0 || (qr === r && qc === c)) continue
+      if (qc === c || qr === r || Math.abs(qr - r) === Math.abs(qc - c)) return true
+    }
+    return false
+  }
+
+  for (let c = 0; c < n; c++) label(g, boardX + c * sq + sq / 2, boardY - 8, 'c' + c, 'is-muted')
+  for (let r = 0; r < n; r++) label(g, boardX - 12, boardY + r * sq + sq / 2 + 4, 'r' + r, 'is-muted')
+
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const x = boardX + c * sq
+      const y = boardY + r * sq
+      const hasQueen = queens[r] === c
+      const isProbe = frame.probe && frame.probe[0] === r && frame.probe[1] === c
+      const attacked = !hasQueen && isAttacked(r, c)
+      let fill = (r + c) % 2 === 0 ? '#171717' : '#202020'
+      let stroke = '#2d2d32'
+      let strokeW = 1
+      if (attacked) fill = '#261c1b'
+      if (hasQueen) {
+        fill = frame.phase === 'done' ? '#157a1a' : '#1b3320'
+        stroke = '#46c94c'
+        strokeW = 1.6
+      }
+      if (isProbe) {
+        if (frame.phase === 'place') {
+          fill = '#157a1a'
+          stroke = '#46c94c'
+          strokeW = 2
+        } else {
+          fill = '#331a17'
+          stroke = '#f26b61'
+          strokeW = 2
+        }
+      }
+      g.append(svg('rect', { x, y, width: sq - 2, height: sq - 2, fill, stroke, 'stroke-width': strokeW }))
+      if (hasQueen) {
+        g.append(svg('text', {
+          x: x + (sq - 2) / 2,
+          y: y + (sq - 2) / 2,
+          class: 'viz-text',
+          fill: '#f2f2ef',
+          'text-anchor': 'middle',
+          'dominant-baseline': 'central'
+        }, 'Q'))
+      } else if (isProbe) {
+        g.append(svg('text', {
+          x: x + (sq - 2) / 2,
+          y: y + (sq - 2) / 2,
+          class: 'viz-text',
+          fill: frame.phase === 'place' ? '#f2f2ef' : '#f26b61',
+          'text-anchor': 'middle',
+          'dominant-baseline': 'central'
+        }, frame.phase === 'backtrack' ? '←' : '×'))
+      } else if (attacked) {
+        g.append(svg('circle', { cx: x + (sq - 2) / 2, cy: y + (sq - 2) / 2, r: 2.2, fill: '#f26b61', opacity: '0.45' }))
+      }
+    }
+  }
+
+  // Conflict ray between attacking queen and pruned cell
+  if (frame.phase === 'prune' && frame.probe && frame.conflict) {
+    const x1 = boardX + frame.conflict.withCol * sq + (sq - 2) / 2
+    const y1 = boardY + frame.conflict.withRow * sq + (sq - 2) / 2
+    const x2 = boardX + frame.probe[1] * sq + (sq - 2) / 2
+    const y2 = boardY + frame.probe[0] * sq + (sq - 2) / 2
+    g.append(svg('line', { x1, y1, x2, y2, stroke: '#f26b61', 'stroke-width': 2, 'stroke-dasharray': '4 2' }))
+  }
+
+  // Right panel: recursion depth stack + search counters
+  const panelX = boardX + boardSize + 24
+  label(g, panelX, boardY - 8, 'CALL STACK (DEPTH ' + frame.depth + '/' + n + ')', 'is-left is-muted')
+  for (let r = 0; r < n; r++) {
+    const ry = boardY + r * 24
+    const col = queens[r]
+    const isCurrent = frame.probe && frame.probe[0] === r
+    const cls = col >= 0 ? (frame.phase === 'done' ? 'is-good' : 'is-window') : isCurrent ? (frame.phase === 'prune' || frame.phase === 'backtrack' ? 'is-bad' : 'is-active') : 'is-dim'
+    const txt = col >= 0 ? 'row ' + r + ' → col ' + col : isCurrent ? 'row ' + r + ' · probe c' + frame.probe[1] : 'row ' + r + ' · empty'
+    cell(g, panelX, ry, 138, 20, txt, cls)
+  }
+
+  const statY = boardY + n * 24 + 10
+  const stats = [
+    ['tried', frame.tried, 'is-alt'],
+    ['pruned', frame.pruned, frame.phase === 'prune' ? 'is-bad' : 'is-alt'],
+    ['backtrack', frame.backtracks, frame.phase === 'backtrack' ? 'is-bad' : 'is-alt']
+  ]
+  stats.forEach(([name, val, cls], idx) => {
+    const sx = panelX + idx * 48
+    cell(g, sx, statY, 44, 28, val, cls)
+    label(g, sx + 22, statY + 40, name, 'is-muted')
+  })
+
+  const totalW = Math.max(380, panelX + 150)
+  const totalH = Math.max(boardY + boardSize + 14, statY + 50)
+  return { width: totalW, height: totalH }
+}
+
+// ---- lesson: ternary_search (Unimodal Minimum Search) ----
+export function parseTernarySearch(text) {
+  const nums = splitNumbers(text)
+  if (nums.length < 5 || nums.length > 14) return undefined
+  if (nums.some(v => !Number.isInteger(v) || v < -50 || v > 99)) return undefined
+  // Require strict unimodal valley (no adjacent equal values; once rising, never falls again)
+  let rising = false
+  for (let i = 1; i < nums.length; i++) {
+    if (nums[i] === nums[i - 1]) return undefined
+    if (nums[i] > nums[i - 1]) rising = true
+    else if (rising && nums[i] < nums[i - 1]) return undefined
+  }
+  return { values: nums, kind: 'custom' }
+}
+
+export function buildTernarySearch(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  let lo = 0
+  let hi = n - 1
+  const view = { values, kind: preset.kind ?? 'discrete' }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    lo,
+    hi,
+    vars: { phase: 'init', lo, hi, span: hi - lo + 1 },
+    explain: 'Find the minimum of a unimodal curve on [' + lo + '..' + hi + '] by probing thirds m1 and m2 and discarding 1/3 each round.'
+  })
+
+  let step = 0
+  while (hi - lo >= 3) {
+    step++
+    const third = Math.floor((hi - lo) / 3)
+    const m1 = lo + third
+    const m2 = hi - third
+    const v1 = values[m1]
+    const v2 = values[m2]
+
+    frames.push({
+      view,
+      phase: 'probe',
+      step,
+      lo,
+      hi,
+      m1,
+      m2,
+      vars: { step, lo, hi, m1, m2, [`f(${m1})`]: v1, [`f(${m2})`]: v2 },
+      explain: 'Step ' + step + ': probe m1 = ' + m1 + ' (f=' + v1 + ') and m2 = ' + m2 + ' (f=' + v2 + ') inside [' + lo + '..' + hi + '].'
+    })
+
+    if (v1 < v2) {
+      const discarded = [m2, hi]
+      const nextHi = m2 - 1
+      frames.push({
+        view,
+        phase: 'discard',
+        step,
+        lo,
+        hi: nextHi,
+        prevLo: lo,
+        prevHi: hi,
+        m1,
+        m2,
+        discarded,
+        vars: { step, compare: `f(${m1})=${v1} < f(${m2})=${v2}`, drop: `[${m2}..${hi}]`, next: `[${lo}..${nextHi}]` },
+        explain: 'f(' + m1 + ') = ' + v1 + ' < f(' + m2 + ') = ' + v2 + ': minimum cannot lie in [' + m2 + '..' + hi + '], so shrink hi to ' + nextHi + '.'
+      })
+      hi = nextHi
+    } else if (v1 > v2) {
+      const discarded = [lo, m1]
+      const nextLo = m1 + 1
+      frames.push({
+        view,
+        phase: 'discard',
+        step,
+        lo: nextLo,
+        hi,
+        prevLo: lo,
+        prevHi: hi,
+        m1,
+        m2,
+        discarded,
+        vars: { step, compare: `f(${m1})=${v1} > f(${m2})=${v2}`, drop: `[${lo}..${m1}]`, next: `[${nextLo}..${hi}]` },
+        explain: 'f(' + m1 + ') = ' + v1 + ' > f(' + m2 + ') = ' + v2 + ': minimum cannot lie in [' + lo + '..' + m1 + '], so raise lo to ' + nextLo + '.'
+      })
+      lo = nextLo
+    } else {
+      const nextLo = m1
+      const nextHi = m2
+      frames.push({
+        view,
+        phase: 'discard',
+        step,
+        lo: nextLo,
+        hi: nextHi,
+        prevLo: lo,
+        prevHi: hi,
+        m1,
+        m2,
+        discardedBoth: [[lo, m1 - 1], [m2 + 1, hi]],
+        vars: { step, compare: `f(${m1}) = f(${m2}) = ${v1}`, next: `[${nextLo}..${nextHi}]` },
+        explain: 'f(' + m1 + ') = f(' + m2 + ') = ' + v1 + ': valley lies between m1 and m2, so narrow bracket to [' + nextLo + '..' + nextHi + '].'
+      })
+      lo = nextLo
+      hi = nextHi
+    }
+  }
+
+  let minIndex = lo
+  for (let i = lo + 1; i <= hi; i++) {
+    if (values[i] < values[minIndex]) minIndex = i
+  }
+  const minValue = values[minIndex]
+
+  frames.push({
+    view,
+    phase: 'done',
+    lo,
+    hi,
+    minIndex,
+    minValue,
+    vars: { phase: 'done', finalBracket: `[${lo}..${hi}]`, minIndex, minValue },
+    explain: 'Bracket [' + lo + '..' + hi + '] has ≤ 3 points; direct scan finds minimum f(' + minIndex + ') = ' + minValue + ' in ' + step + ' ternary step(s).'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'min f(' + minIndex + ') = ' + minValue,
+    minIndex,
+    minValue
+  }
+}
+
+export function renderTernarySearch(g, frame) {
+  const { values } = frame.view
+  const n = values.length
+  const padX = 26
+  const topY = 26
+  const chartH = 112
+  const baseY = topY + chartH
+  const stride = Math.max(26, Math.min(36, Math.floor(376 / n)))
+  const barW = Math.max(14, stride - 8)
+  const minV = Math.min(...values)
+  const maxV = Math.max(...values)
+  const spanV = Math.max(1, maxV - minV)
+  const xCenter = i => padX + i * stride + barW / 2
+  const yTopOf = v => baseY - 14 - ((v - minV) / spanV) * (chartH - 22)
+
+  // Baseline
+  g.append(svg('line', { x1: padX - 8, y1: baseY, x2: padX + n * stride, y2: baseY, stroke: '#3f3f46', 'stroke-width': 1 }))
+
+  // Shaded discarded third(s) on discard frames
+  const shadeRange = (l, r) => {
+    if (l > r) return
+    const sx1 = padX + l * stride - 3
+    const sx2 = padX + r * stride + barW + 3
+    g.append(svg('rect', { x: sx1, y: topY - 4, width: sx2 - sx1, height: chartH + 4, fill: '#f26b61', opacity: '0.13', stroke: '#f26b61', 'stroke-dasharray': '3 2', 'stroke-width': 1 }))
+  }
+  if (frame.discarded) shadeRange(frame.discarded[0], frame.discarded[1])
+  if (frame.discardedBoth) {
+    for (const [dl, dr] of frame.discardedBoth) shadeRange(dl, dr)
+  }
+
+  // Bars
+  const points = []
+  for (let i = 0; i < n; i++) {
+    const v = values[i]
+    const y = yTopOf(v)
+    const cx = xCenter(i)
+    points.push(`${cx.toFixed(1)},${y.toFixed(1)}`)
+    const inBracket = i >= frame.lo && i <= frame.hi
+    const isM1 = frame.m1 === i && frame.phase !== 'done'
+    const isM2 = frame.m2 === i && frame.phase !== 'done'
+    const isMin = frame.phase === 'done' && frame.minIndex === i
+    let fill = inBracket ? '#28282d' : '#1b1b1e'
+    let stroke = inBracket ? '#4a4a52' : '#27272a'
+    if (isM1) { fill = '#1b3320'; stroke = '#46c94c' }
+    if (isM2) { fill = '#2e1d1b'; stroke = '#f26b61' }
+    if (isMin) { fill = '#157a1a'; stroke = '#46c94c' }
+    g.append(svg('rect', { x: padX + i * stride, y, width: barW, height: baseY - y, fill, stroke, 'stroke-width': isMin || isM1 || isM2 ? 1.8 : 1 }))
+    label(g, cx, y - 5, v, isMin ? 'is-bright' : isM1 ? 'is-good' : isM2 ? 'is-bad' : inBracket ? '' : 'is-muted')
+    label(g, cx, baseY + 13, i, isMin ? 'is-bright' : inBracket ? 'is-muted' : 'is-muted')
+  }
+
+  // Unimodal curve polyline through bar tops
+  g.append(svg('polyline', { points: points.join(' '), fill: 'none', stroke: '#a1a1aa', 'stroke-width': 1.4, opacity: '0.75' }))
+  for (let i = 0; i < n; i++) {
+    const isMin = frame.phase === 'done' && frame.minIndex === i
+    const isM1 = frame.m1 === i && frame.phase !== 'done'
+    const isM2 = frame.m2 === i && frame.phase !== 'done'
+    const r = isMin ? 4.5 : isM1 || isM2 ? 3.8 : 2.3
+    const fill = isMin || isM1 ? '#46c94c' : isM2 ? '#f26b61' : '#f2f2ef'
+    g.append(svg('circle', { cx: xCenter(i), cy: yTopOf(values[i]), r, fill }))
+  }
+
+  // Probe tags for m1 / m2
+  if (frame.phase !== 'done' && frame.m1 !== undefined && frame.m2 !== undefined) {
+    label(g, xCenter(frame.m1), topY - 10, 'm1', 'is-good')
+    label(g, xCenter(frame.m2), topY - 10, 'm2', 'is-bad')
+  }
+
+  // Active [lo, hi] bracket below indices
+  const bx1 = padX + frame.lo * stride - 2
+  const bx2 = padX + frame.hi * stride + barW + 2
+  const by = baseY + 26
+  g.append(svg('path', {
+    d: `M ${bx1} ${by - 6} L ${bx1} ${by} L ${bx2} ${by} L ${bx2} ${by - 6}`,
+    fill: 'none',
+    stroke: '#46c94c',
+    'stroke-width': 1.8
+  }))
+  const bracketText = frame.phase === 'done'
+    ? 'minimum at index ' + frame.minIndex + '  (value = ' + frame.minValue + ')'
+    : 'active bracket [' + frame.lo + '..' + frame.hi + ']'
+  label(g, (bx1 + bx2) / 2, by + 13, bracketText, 'is-bright')
+
+  return { width: Math.max(360, padX * 2 + n * stride), height: by + 24 }
+}
+
+// ---- lesson: two_pointers_templates (Opposite-End 2-Sum on Sorted Array) ----
+export function parseTwoPointers(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const nums = splitNumbers(parts[0])
+  const tNums = splitNumbers(parts[1])
+  if (nums.length < 2 || nums.length > 10 || tNums.length !== 1) return undefined
+  if (nums.some(v => !Number.isInteger(v) || v < -50 || v > 99)) return undefined
+  const target = tNums[0]
+  if (!Number.isInteger(target) || target < -100 || target > 198) return undefined
+  const values = nums.slice().sort((a, b) => a - b)
+  return { values, target }
+}
+
+export function buildTwoPointers(preset) {
+  const values = preset.values.slice().sort((a, b) => a - b)
+  const target = preset.target
+  const n = values.length
+  const view = { values, target }
+  const frames = new Frames()
+  const eliminated = new Set()
+  let l = 0
+  let r = n - 1
+  let pair = null
+
+  frames.push({
+    view,
+    phase: 'init',
+    l,
+    r,
+    eliminated: [],
+    vars: { phase: 'init', L: l, R: r, target },
+    explain: 'Place L = 0 and R = ' + r + ' at opposite ends of the sorted array and converge toward target sum ' + target + '.'
+  })
+
+  while (l < r) {
+    const sum = values[l] + values[r]
+    if (sum === target) {
+      pair = [l, r]
+      frames.push({
+        view,
+        phase: 'found',
+        l,
+        r,
+        sum,
+        pair: [l, r],
+        eliminated: [...eliminated],
+        vars: { phase: 'found', L: l, R: r, sum: `${values[l]}+${values[r]}=${sum}`, target },
+        explain: 'a[' + l + '] + a[' + r + '] = ' + values[l] + ' + ' + values[r] + ' = ' + target + ': exact pair found!'
+      })
+      break
+    }
+    if (sum < target) {
+      frames.push({
+        view,
+        phase: 'step',
+        decision: 'inc_l',
+        l,
+        r,
+        sum,
+        dropping: l,
+        eliminated: [...eliminated],
+        vars: { L: l, R: r, sum, target, action: 'sum < target → L++' },
+        explain: 'a[' + l + '] + a[' + r + '] = ' + sum + ' < ' + target + ': even paired with the largest remaining element, a[' + l + '] is too small — eliminate index ' + l + ' and advance L.'
+      })
+      eliminated.add(l)
+      l++
+    } else {
+      frames.push({
+        view,
+        phase: 'step',
+        decision: 'dec_r',
+        l,
+        r,
+        sum,
+        dropping: r,
+        eliminated: [...eliminated],
+        vars: { L: l, R: r, sum, target, action: 'sum > target → R--' },
+        explain: 'a[' + l + '] + a[' + r + '] = ' + sum + ' > ' + target + ': even paired with the smallest remaining element, a[' + r + '] is too large — eliminate index ' + r + ' and decrement R.'
+      })
+      eliminated.add(r)
+      r--
+    }
+  }
+
+  if (!pair) {
+    frames.push({
+      view,
+      phase: 'none',
+      l,
+      r,
+      eliminated: [...eliminated],
+      vars: { phase: 'done', L: l, R: r, target, result: 'no pair' },
+      explain: 'Pointers met at index ' + l + ' with every other candidate eliminated: proven no pair sums to ' + target + '.'
+    })
+  }
+
+  return {
+    frames: frames.list,
+    summary: pair ? 'found a[' + pair[0] + '] + a[' + pair[1] + '] = ' + target : 'no pair sums to ' + target,
+    found: Boolean(pair),
+    pair,
+    target
+  }
+}
+
+export function renderTwoPointers(g, frame) {
+  const { values, target } = frame.view
+  const n = values.length
+  const padX = 24
+  const stride = Math.max(36, Math.min(48, Math.floor(390 / n)))
+  const cellW = stride - 6
+  const cellH = 34
+  const arrY = 60
+  const xOf = idx => padX + idx * stride
+  const cxOf = idx => xOf(idx) + cellW / 2
+  const elimSet = new Set(frame.eliminated ?? [])
+
+  // Target chip at top-right
+  const totalW = Math.max(340, padX * 2 + n * stride)
+  cell(g, totalW - 102, 8, 86, 22, 'target = ' + target, frame.phase === 'found' ? 'is-good' : frame.phase === 'none' ? 'is-bad' : 'is-alt')
+
+  // Pair arc above array when L < R
+  if (frame.l < frame.r) {
+    const stroke = frame.phase === 'found' ? '#46c94c' : frame.phase === 'step' ? '#f26b61' : '#71717a'
+    const arcText = frame.sum !== undefined
+      ? values[frame.l] + ' + ' + values[frame.r] + ' = ' + frame.sum + (frame.sum === target ? ' = ' + target : frame.sum < target ? ' < ' + target : ' > ' + target)
+      : 'check L + R'
+    drawJumpArc(g, cxOf(frame.l), arrY - 2, cxOf(frame.r), arrY - 2, -26, {
+      stroke,
+      width: 2,
+      arrow: false,
+      text: arcText,
+      textCls: frame.phase === 'found' ? 'is-bright' : frame.phase === 'step' ? 'is-bad' : 'is-muted'
+    })
+  }
+
+  for (let i = 0; i < n; i++) {
+    let cls = ''
+    if (elimSet.has(i)) cls = 'is-dim'
+    else if (i >= frame.l && i <= frame.r) cls = 'is-window'
+    if (frame.phase === 'found' && (i === frame.l || i === frame.r)) cls = 'is-good'
+    else if (frame.dropping === i) cls = 'is-bad'
+    else if (frame.phase !== 'none' && (i === frame.l || i === frame.r)) cls = 'is-active'
+    cell(g, xOf(i), arrY, cellW, cellH, values[i], cls)
+    label(g, cxOf(i), arrY + cellH + 14, i, elimSet.has(i) ? 'is-muted' : '')
+    if (elimSet.has(i)) {
+      label(g, cxOf(i), arrY + cellH + 28, '×', 'is-bad')
+    }
+  }
+
+  // Pointer labels L and R
+  const ptrY = arrY + cellH + 30
+  if (frame.l === frame.r) {
+    label(g, cxOf(frame.l), ptrY, 'L=R', 'is-bad')
+  } else {
+    label(g, cxOf(frame.l), ptrY, frame.decision === 'inc_l' ? 'L→' : 'L', frame.decision === 'inc_l' ? 'is-bad' : 'is-bright')
+    label(g, cxOf(frame.r), ptrY, frame.decision === 'dec_r' ? '←R' : 'R', frame.decision === 'dec_r' ? 'is-bad' : 'is-bright')
+  }
+
+  const footY = ptrY + 20
+  const foot = frame.phase === 'found'
+    ? 'matched pair: indices (' + frame.l + ', ' + frame.r + ') → ' + values[frame.l] + ' + ' + values[frame.r] + ' = ' + target
+    : frame.phase === 'none'
+      ? 'L met R: all pairs ruled out, no pair sums to ' + target
+      : frame.decision === 'inc_l'
+        ? 'sum too small (' + frame.sum + ' < ' + target + ') → eliminate a[' + frame.l + '] and advance L'
+        : frame.decision === 'dec_r'
+          ? 'sum too large (' + frame.sum + ' > ' + target + ') → eliminate a[' + frame.r + '] and decrement R'
+          : 'sorted array · each comparison eliminates one endpoint in O(1)'
+  label(g, totalW / 2, footY, foot, frame.phase === 'found' ? 'is-bright' : frame.phase === 'none' ? 'is-bad' : 'is-muted')
+
+  return { width: totalW, height: footY + 12 }
+}
+
+// ---- lesson: lis_and_lcs (Patience Sorting O(N log N) LIS with tails[]) ----
+export function parseLis(text) {
+  const nums = splitNumbers(text)
+  if (nums.length < 3 || nums.length > 10) return undefined
+  if (nums.some(v => !Number.isInteger(v) || v < -99 || v > 999)) return undefined
+  return { values: nums }
+}
+
+export function buildLis(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  const tails = []
+  const tailIdx = []
+  const parent = new Array(n).fill(-1)
+  const view = { values }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    tails: [],
+    tailIdx: [],
+    parent: parent.slice(),
+    vars: { phase: 'init', n, lisLen: 0 },
+    explain: 'Maintain tails[k] = smallest ending value of any strictly increasing subsequence of length k + 1, binary searching lower_bound for each a[i].'
+  })
+
+  for (let i = 0; i < n; i++) {
+    const x = values[i]
+    let lo = 0
+    let hi = tails.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (tails[mid] < x) lo = mid + 1
+      else hi = mid
+    }
+    const pos = lo
+    const action = pos === tails.length ? 'extend' : 'replace'
+    const prevVal = action === 'replace' ? tails[pos] : null
+    parent[i] = pos > 0 ? tailIdx[pos - 1] : -1
+    tails[pos] = x
+    tailIdx[pos] = i
+
+    frames.push({
+      view,
+      phase: 'step',
+      i,
+      x,
+      pos,
+      action,
+      prevVal,
+      linkedParent: parent[i],
+      tails: tails.slice(),
+      tailIdx: tailIdx.slice(),
+      parent: parent.slice(),
+      vars: { i, [`a[${i}]`]: x, lowerBound: pos, action, parent: parent[i], lisLen: tails.length },
+      explain: action === 'extend'
+        ? 'a[' + i + '] = ' + x + ' > all tails: append at tails[' + pos + '] (new LIS length ' + tails.length + ')' + (parent[i] >= 0 ? ', parent[' + i + '] = ' + parent[i] + '.' : ', starts chain.')
+        : 'a[' + i + '] = ' + x + ': lower_bound finds tails[' + pos + '] = ' + prevVal + ' → replace with ' + x + ' (keeps length ' + tails.length + ' easier to extend)' + (parent[i] >= 0 ? ', parent[' + i + '] = ' + parent[i] + '.' : '.')
+    })
+  }
+
+  const lisIndices = []
+  let cur = tailIdx[tails.length - 1]
+  while (cur !== -1) {
+    lisIndices.push(cur)
+    cur = parent[cur]
+  }
+  lisIndices.reverse()
+  const lisValues = lisIndices.map(idx => values[idx])
+
+  frames.push({
+    view,
+    phase: 'done',
+    tails: tails.slice(),
+    tailIdx: tailIdx.slice(),
+    parent: parent.slice(),
+    lisIndices: lisIndices.slice(),
+    lisValues: lisValues.slice(),
+    vars: { phase: 'done', lisLength: tails.length, lis: lisValues.slice(), indices: lisIndices.slice() },
+    explain: 'Follow parent[] backwards from tailIdx[' + (tails.length - 1) + '] = ' + tailIdx[tails.length - 1] + ': reconstructed LIS = [' + lisValues.join(', ') + '] (length ' + tails.length + ').'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'LIS length ' + tails.length + ' [' + lisValues.join(', ') + ']',
+    length: tails.length,
+    lisIndices,
+    lisValues,
+    tails: tails.slice(),
+    parent: parent.slice()
+  }
+}
+
+export function renderLis(g, frame) {
+  const { values } = frame.view
+  const n = values.length
+  const labelW = 48
+  const stride = Math.max(36, Math.min(44, Math.floor(380 / n)))
+  const cellW = stride - 5
+  const cellH = 28
+  const xOf = idx => labelW + idx * stride
+  const cxOf = idx => xOf(idx) + cellW / 2
+  const lisSet = new Set(frame.lisIndices ?? [])
+
+  // Reconstruction arcs above a[] on done frame
+  const aY = 38
+  if (frame.phase === 'done' && frame.lisIndices?.length > 1) {
+    for (let k = 0; k + 1 < frame.lisIndices.length; k++) {
+      const u = frame.lisIndices[k]
+      const v = frame.lisIndices[k + 1]
+      drawJumpArc(g, cxOf(u), aY - 2, cxOf(v), aY - 2, -22, { stroke: '#46c94c', width: 1.8 })
+    }
+  } else if (frame.phase === 'step' && frame.linkedParent >= 0) {
+    drawJumpArc(g, cxOf(frame.linkedParent), aY - 2, cxOf(frame.i), aY - 2, -20, { stroke: '#46c94c', width: 1.6, dash: '3 2', text: 'parent', textCls: 'is-muted' })
+  }
+
+  // Row 1: input array a[]
+  label(g, labelW - 8, aY + 18, 'a', 'is-right is-muted')
+  for (let idx = 0; idx < n; idx++) {
+    let cls = frame.i !== undefined && idx > frame.i ? 'is-dim' : ''
+    if (frame.linkedParent === idx) cls = 'is-window'
+    if (frame.i === idx) cls = 'is-active'
+    if (frame.phase === 'done') cls = lisSet.has(idx) ? 'is-good' : 'is-dim'
+    cell(g, xOf(idx), aY, cellW, cellH, values[idx], cls)
+    label(g, cxOf(idx), aY + cellH + 12, idx, frame.i === idx || lisSet.has(idx) ? 'is-bright' : 'is-muted')
+  }
+
+  // Row 2: tails[]
+  const tY = aY + cellH + 26
+  label(g, labelW - 8, tY + 18, 'tails', 'is-right is-muted')
+  const tCount = Math.max(frame.tails.length, 1)
+  if (!frame.tails.length) {
+    cell(g, xOf(0), tY, cellW * 2, cellH, 'empty', 'is-dim')
+  } else {
+    frame.tails.forEach((tv, k) => {
+      let cls = 'is-alt'
+      if (frame.phase === 'step' && frame.pos === k) cls = frame.action === 'extend' ? 'is-good' : 'is-active'
+      if (frame.phase === 'done' && k === frame.tails.length - 1) cls = 'is-good'
+      cell(g, xOf(k), tY, cellW, cellH, tv, cls)
+      label(g, cxOf(k), tY + cellH + 12, 'L' + (k + 1) + '·i' + frame.tailIdx[k], frame.pos === k ? 'is-bright' : 'is-muted')
+    })
+  }
+  void tCount
+
+  // Row 3: parent[]
+  const pY = tY + cellH + 26
+  label(g, labelW - 8, pY + 16, 'parent', 'is-right is-muted')
+  for (let idx = 0; idx < n; idx++) {
+    const p = frame.parent[idx]
+    const seen = frame.phase === 'done' || (frame.i !== undefined && idx <= frame.i)
+    let cls = seen ? 'is-alt' : 'is-dim'
+    if (frame.i === idx) cls = 'is-window'
+    if (frame.phase === 'done' && lisSet.has(idx)) cls = 'is-good'
+    cell(g, xOf(idx), pY, cellW, 24, !seen ? '·' : p < 0 ? '—' : p, cls)
+  }
+
+  const footY = pY + 38
+  const foot = frame.phase === 'done'
+    ? 'reconstructed LIS: [' + frame.lisValues.join(', ') + ']  (length ' + frame.lisValues.length + ')'
+    : frame.phase === 'step'
+      ? (frame.action === 'extend' ? 'extend tails[' + frame.pos + '] = ' + frame.x : 'replace tails[' + frame.pos + ']: ' + frame.prevVal + ' → ' + frame.x)
+      : 'patience sorting: tails[] stays strictly increasing'
+  label(g, labelW + (n * stride) / 2, footY, foot, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+
+  return { width: Math.max(360, labelW + n * stride + 14), height: footY + 12 }
+}
+
+// ---- lesson: interval_and_range_dp (Stone Merging Interval DP) ----
+export function parseIntervalDp(text) {
+  const nums = splitNumbers(text)
+  if (nums.length < 3 || nums.length > 6) return undefined
+  if (nums.some(v => !Number.isInteger(v) || v < 1 || v > 50)) return undefined
+  return { piles: nums }
+}
+
+export function buildIntervalDp(preset) {
+  const piles = preset.piles.slice()
+  const n = piles.length
+  const pref = new Array(n + 1).fill(0)
+  for (let i = 0; i < n; i++) pref[i + 1] = pref[i] + piles[i]
+  const rangeSum = (l, r) => pref[r + 1] - pref[l]
+
+  const dp = Array.from({ length: n }, () => new Array(n).fill(null))
+  const optK = Array.from({ length: n }, () => new Array(n).fill(-1))
+  for (let i = 0; i < n; i++) dp[i][i] = 0
+  const snap = () => dp.map(row => row.slice())
+  const view = { piles, n }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    dp: snap(),
+    vars: { phase: 'init', piles: n, base: 'dp[i][i] = 0' },
+    explain: 'Base case: merging 1 pile costs 0 (main diagonal). Fill upper-triangular dp[l][r] diagonal-by-diagonal for len = 2..' + n + '.'
+  })
+
+  for (let len = 2; len <= n; len++) {
+    for (let l = 0; l + len - 1 < n; l++) {
+      const r = l + len - 1
+      const mergeWeight = rangeSum(l, r)
+      let best = Infinity
+      let bestK = l
+      for (let k = l; k < r; k++) {
+        const leftCost = dp[l][k]
+        const rightCost = dp[k + 1][r]
+        const cand = leftCost + rightCost + mergeWeight
+        const improved = cand < best
+        if (improved) {
+          best = cand
+          bestK = k
+          dp[l][r] = best
+          optK[l][r] = bestK
+        }
+        frames.push({
+          view,
+          phase: 'split',
+          len,
+          l,
+          r,
+          k,
+          leftCost,
+          rightCost,
+          mergeWeight,
+          cand,
+          best,
+          bestK,
+          improved,
+          dp: snap(),
+          vars: { len, interval: `[${l}..${r}]`, splitK: k, mergeSum: mergeWeight, cost: cand, best },
+          explain: 'dp[' + l + '][' + r + '] split k=' + k + ': dp[' + l + '][' + k + '](' + leftCost + ') + dp[' + (k + 1) + '][' + r + '](' + rightCost + ') + sum(' + l + '..' + r + ')(' + mergeWeight + ') = ' + cand + (improved ? ' → new best!' : ' ≥ ' + best + ', keep best.')
+        })
+      }
+    }
+  }
+
+  const formatTree = (l, r) => {
+    if (l === r) return String(piles[l])
+    const k = optK[l][r]
+    return '(' + formatTree(l, k) + '+' + formatTree(k + 1, r) + ')'
+  }
+  const answer = dp[0][n - 1]
+  const expr = formatTree(0, n - 1)
+
+  frames.push({
+    view,
+    phase: 'done',
+    l: 0,
+    r: n - 1,
+    bestK: optK[0][n - 1],
+    answer,
+    expr,
+    dp: snap(),
+    vars: { phase: 'done', answer, topSplit: optK[0][n - 1], mergeOrder: expr },
+    explain: 'Minimum stone-merging cost dp[0][' + (n - 1) + '] = ' + answer + ' with optimal merge order ' + expr + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'min merge cost = ' + answer,
+    answer,
+    dp: snap(),
+    optK: optK.map(row => row.slice()),
+    expr
+  }
+}
+
+export function renderIntervalDp(g, frame) {
+  const { piles, n } = frame.view
+  const leftPad = 36
+  const pileStride = 42
+  const pileW = 36
+  const pileY = 18
+
+  // Top strip: stone piles with active interval [l, r] and split divider k | k+1
+  label(g, leftPad - 8, pileY + 16, 'piles', 'is-right is-muted')
+  for (let i = 0; i < n; i++) {
+    const inRange = frame.l !== undefined && i >= frame.l && i <= frame.r
+    let cls = inRange ? 'is-window' : 'is-alt'
+    if (frame.phase === 'split' && inRange) cls = i <= frame.k ? 'is-good' : 'is-window'
+    if (frame.phase === 'done') cls = 'is-good'
+    cell(g, leftPad + i * pileStride, pileY, pileW, 24, piles[i], cls)
+    label(g, leftPad + i * pileStride + pileW / 2, pileY - 5, i, inRange ? 'is-bright' : 'is-muted')
+  }
+  if (frame.phase === 'split') {
+    const splitX = leftPad + (frame.k + 1) * pileStride - 3
+    g.append(svg('line', { x1: splitX, y1: pileY - 4, x2: splitX, y2: pileY + 28, stroke: '#46c94c', 'stroke-width': 2.2 }))
+    label(g, leftPad + n * pileStride + 8, pileY + 16, 'sum=' + frame.mergeWeight, 'is-left is-bright')
+  }
+
+  // Upper-triangular dp[l][r] matrix
+  const matX = leftPad
+  const matY = pileY + 46
+  const cellS = n >= 6 ? 34 : 38
+  const boxS = cellS - 4
+
+  for (let r = 0; r < n; r++) {
+    label(g, matX + r * cellS + boxS / 2, matY - 6, 'r=' + r, frame.r === r ? 'is-bright' : 'is-muted')
+  }
+  for (let l = 0; l < n; l++) {
+    label(g, matX - 8, matY + l * cellS + boxS / 2 + 4, 'l=' + l, 'is-right ' + (frame.l === l ? 'is-bright' : 'is-muted'))
+    for (let r = 0; r < n; r++) {
+      const x = matX + r * cellS
+      const y = matY + l * cellS
+      if (l > r) {
+        g.append(svg('rect', { x, y, width: boxS, height: boxS, fill: '#171717', stroke: '#222226', 'stroke-width': 1 }))
+        continue
+      }
+      const val = frame.dp[l][r]
+      const isTarget = frame.l === l && frame.r === r
+      const isLeftSub = frame.phase === 'split' && l === frame.l && r === frame.k
+      const isRightSub = frame.phase === 'split' && l === frame.k + 1 && r === frame.r
+      let cls = l === r ? 'is-dim' : val !== null ? 'is-alt' : 'is-dim'
+      if (isLeftSub || isRightSub) cls = 'is-window'
+      if (isTarget) cls = frame.phase === 'done' ? 'is-good' : frame.improved ? 'is-active' : 'is-bad'
+      cell(g, x, y, boxS, boxS, val === null ? '·' : val, cls)
+    }
+  }
+
+  // Right-side transition readout box
+  const infoX = matX + n * cellS + 16
+  const infoW = 152
+  const infoY = matY + 4
+  g.append(svg('rect', { x: infoX, y: infoY, width: infoW, height: 102, fill: '#202020', stroke: '#323238', 'stroke-width': 1 }))
+  if (frame.phase === 'split') {
+    label(g, infoX + 10, infoY + 18, 'LEN = ' + frame.len + '  ·  [' + frame.l + '..' + frame.r + ']', 'is-left is-bright')
+    label(g, infoX + 10, infoY + 38, 'split k = ' + frame.k, 'is-left is-muted')
+    label(g, infoX + 10, infoY + 56, 'left  dp[' + frame.l + '][' + frame.k + '] = ' + frame.leftCost, 'is-left is-good')
+    label(g, infoX + 10, infoY + 72, 'right dp[' + (frame.k + 1) + '][' + frame.r + '] = ' + frame.rightCost, 'is-left is-good')
+    label(g, infoX + 10, infoY + 90, '+ sum(' + frame.mergeWeight + ') = ' + frame.cand, 'is-left ' + (frame.improved ? 'is-bright' : 'is-bad'))
+  } else if (frame.phase === 'done') {
+    label(g, infoX + 10, infoY + 22, 'OPTIMAL MERGE', 'is-left is-bright')
+    label(g, infoX + 10, infoY + 46, 'dp[0][' + (n - 1) + '] = ' + frame.answer, 'is-left is-good')
+    label(g, infoX + 10, infoY + 68, 'top split k = ' + frame.bestK, 'is-left is-muted')
+    label(g, infoX + 10, infoY + 88, frame.expr, 'is-left')
+  } else {
+    label(g, infoX + 10, infoY + 24, 'DIAGONAL ORDER', 'is-left is-bright')
+    label(g, infoX + 10, infoY + 46, 'len = 1: cost 0', 'is-left is-muted')
+    label(g, infoX + 10, infoY + 64, 'len = 2..' + n + ': try all k', 'is-left is-muted')
+    label(g, infoX + 10, infoY + 82, 'goal: dp[0][' + (n - 1) + ']', 'is-left is-good')
+  }
+
+  return { width: Math.max(400, infoX + infoW + 12), height: Math.max(matY + n * cellS + 14, infoY + 118) }
+}
+
+// ---- lesson: heavy_light_decomposition (HLD Chains & Path Query) ----
+export function parseHld(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length < 2 || parts.length > 3) return undefined
+  const parent = splitNumbers(parts[0])
+  const n = parent.length
+  if (n < 3 || n > 9 || parent[0] !== -1) return undefined
+  for (let i = 1; i < n; i++) {
+    if (!Number.isInteger(parent[i]) || parent[i] < 0 || parent[i] >= n || parent[i] === i) return undefined
+  }
+  const children = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) children[parent[i]].push(i)
+  const seen = new Set([0])
+  const queue = [0]
+  while (queue.length) {
+    const u = queue.shift()
+    for (const c of children[u]) {
+      if (seen.has(c)) return undefined
+      seen.add(c)
+      queue.push(c)
+    }
+  }
+  if (seen.size !== n) return undefined
+
+  let values
+  let qPart
+  if (parts.length === 3) {
+    values = splitNumbers(parts[1])
+    if (values.length !== n || values.some(v => !Number.isInteger(v) || v < -50 || v > 99)) return undefined
+    qPart = parts[2]
+  } else {
+    values = Array.from({ length: n }, (_, i) => i + 1)
+    qPart = parts[1]
+  }
+  const q = splitNumbers(qPart)
+  if (q.length !== 2 || q.some(v => !Number.isInteger(v) || v < 0 || v >= n)) return undefined
+  return { parent, values, query: [q[0], q[1]] }
+}
+
+export function buildHld(preset) {
+  const parent = preset.parent.slice()
+  const n = parent.length
+  const values = (preset.values ?? Array.from({ length: n }, (_, i) => i + 1)).slice()
+  const [origU, origV] = preset.query
+  const children = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) children[parent[i]].push(i)
+
+  const depth = new Array(n).fill(0)
+  const sz = new Array(n).fill(1)
+  const heavy = new Array(n).fill(-1)
+
+  const dfs1 = u => {
+    let bestSize = 0
+    for (const c of children[u]) {
+      depth[c] = depth[u] + 1
+      dfs1(c)
+      sz[u] += sz[c]
+      if (sz[c] > bestSize) {
+        bestSize = sz[c]
+        heavy[u] = c
+      }
+    }
+  }
+  dfs1(0)
+
+  const head = new Array(n).fill(0)
+  const pos = new Array(n).fill(0)
+  const invPos = new Array(n).fill(0)
+  const endPos = new Array(n).fill(0)
+  let timer = 0
+
+  const dfs2 = (u, h) => {
+    head[u] = h
+    pos[u] = timer
+    invPos[timer] = u
+    timer++
+    if (heavy[u] !== -1) dfs2(heavy[u], h)
+    for (const c of children[u]) {
+      if (c !== heavy[u]) dfs2(c, c)
+    }
+    endPos[u] = timer - 1
+  }
+  dfs2(0, 0)
+
+  // Tree coordinates (leaf-slot layout)
+  const slot = new Array(n).fill(0)
+  let leaves = 0
+  const place = u => {
+    if (!children[u].length) {
+      slot[u] = leaves++
+      return slot[u]
+    }
+    const mine = children[u].map(place)
+    slot[u] = (mine[0] + mine.at(-1)) / 2
+    return slot[u]
+  }
+  place(0)
+  const maxDepth = Math.max(...depth)
+  const xGap = leaves > 1 ? Math.max(54, Math.min(76, Math.floor(330 / (leaves - 1)))) : 0
+  const padX = 46
+  const topY = 26
+  const yGap = 46
+  const coords = slot.map((s, u) => [padX + s * xGap, topY + depth[u] * yGap])
+  const treeW = Math.max(360, padX * 2 + Math.max(1, leaves - 1) * xGap + 24)
+  const treeH = topY + maxDepth * yGap + 30
+
+  const view = { n, parent, values, depth, sz, heavy, head, pos, invPos, endPos, coords, treeW, treeH, query: [origU, origV] }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'decompose',
+    u: origU,
+    v: origV,
+    segments: [],
+    totalSum: 0,
+    vars: { phase: 'decompose', nodes: n, heavyEdges: heavy.filter(h => h !== -1).length, query: `(${origU}, ${origV})` },
+    explain: 'Heavy-Light Decomposition picks each node’s largest-subtree child as heavy (thick green); light edges (dashed) start new chains.'
+  })
+
+  frames.push({
+    view,
+    phase: 'flatten',
+    u: origU,
+    v: origV,
+    segments: [],
+    totalSum: 0,
+    vars: { phase: 'flatten', posOrder: invPos.slice(), heads: head.slice() },
+    explain: 'Heavy-child-first DFS flattens the tree into pos[0..' + (n - 1) + ']: every heavy chain and every subtree becomes one contiguous slice.'
+  })
+
+  let u = origU
+  let v = origV
+  let totalSum = 0
+  const segments = []
+  const visitedNodes = []
+
+  while (head[u] !== head[v]) {
+    if (depth[head[u]] < depth[head[v]]) [u, v] = [v, u]
+    const h = head[u]
+    const segL = pos[h]
+    const segR = pos[u]
+    let segSum = 0
+    const segNodes = []
+    for (let p = segL; p <= segR; p++) {
+      const node = invPos[p]
+      segSum += values[node]
+      segNodes.push(node)
+      visitedNodes.push(node)
+    }
+    totalSum += segSum
+    const seg = { l: segL, r: segR, head: h, from: u, sum: segSum, nodes: segNodes }
+    segments.push(seg)
+    const nextU = parent[h]
+
+    frames.push({
+      view,
+      phase: 'climb',
+      u,
+      v,
+      activeSeg: seg,
+      jumpEdge: [h, nextU],
+      segments: segments.slice(),
+      visitedNodes: visitedNodes.slice(),
+      totalSum,
+      vars: { phase: 'climb', u, v, chainHead: h, flatSlice: `[${segL}..${segR}]`, segSum, totalSum },
+      explain: 'Climb deeper chain head[' + u + '] = ' + h + ': query contiguous slice pos[' + segL + '..' + segR + '] (+' + segSum + ' → ' + totalSum + '), then jump light edge to parent[' + h + '] = ' + nextU + '.'
+    })
+    u = nextU
+  }
+
+  if (depth[u] > depth[v]) [u, v] = [v, u]
+  const lca = u
+  const segL = pos[u]
+  const segR = pos[v]
+  let segSum = 0
+  const segNodes = []
+  for (let p = segL; p <= segR; p++) {
+    const node = invPos[p]
+    segSum += values[node]
+    segNodes.push(node)
+    visitedNodes.push(node)
+  }
+  totalSum += segSum
+  const finalSeg = { l: segL, r: segR, head: head[u], from: v, sum: segSum, nodes: segNodes }
+  segments.push(finalSeg)
+
+  frames.push({
+    view,
+    phase: 'same_chain',
+    u,
+    v,
+    lca,
+    activeSeg: finalSeg,
+    segments: segments.slice(),
+    visitedNodes: visitedNodes.slice(),
+    totalSum,
+    vars: { phase: 'same chain', u, v, lca, flatSlice: `[${segL}..${segR}]`, segSum, totalSum },
+    explain: 'u = ' + u + ' and v = ' + v + ' share chain head ' + head[u] + ' (LCA = ' + lca + '): query final slice pos[' + segL + '..' + segR + '] (+' + segSum + ' → ' + totalSum + ').'
+  })
+
+  frames.push({
+    view,
+    phase: 'done',
+    u: origU,
+    v: origV,
+    lca,
+    segments: segments.slice(),
+    visitedNodes: visitedNodes.slice(),
+    totalSum,
+    vars: { phase: 'done', path: `(${origU}, ${origV})`, lca, segments: segments.length, answer: totalSum },
+    explain: 'Path sum(' + origU + ', ' + origV + ') = ' + totalSum + ' via ' + segments.length + ' contiguous segment(s) in pos[] (LCA = ' + lca + ').'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'path(' + origU + ', ' + origV + ') = ' + totalSum + ' (' + segments.length + ' segs)',
+    pos: pos.slice(),
+    invPos: invPos.slice(),
+    endPos: endPos.slice(),
+    head: head.slice(),
+    heavy: heavy.slice(),
+    sz: sz.slice(),
+    depth: depth.slice(),
+    lca,
+    answer: totalSum,
+    segments: segments.slice()
+  }
+}
+
+export function renderHld(g, frame) {
+  const { n, parent, values, heavy, head, invPos, coords, treeW, treeH } = frame.view
+  const radius = 13
+  const activeNodes = new Set(frame.activeSeg?.nodes ?? [])
+  const visitedSet = new Set(frame.visitedNodes ?? [])
+
+  // Tree edges: heavy solid thick green, light dashed muted
+  for (let node = 1; node < n; node++) {
+    const p = parent[node]
+    const isHeavy = heavy[p] === node
+    const isJump = frame.jumpEdge && frame.jumpEdge[0] === node && frame.jumpEdge[1] === p
+    const onActive = activeNodes.has(node) && activeNodes.has(p)
+    const attrs = {
+      x1: coords[p][0],
+      y1: coords[p][1],
+      x2: coords[node][0],
+      y2: coords[node][1],
+      stroke: isJump ? '#f26b61' : onActive ? '#46c94c' : isHeavy ? '#157a1a' : '#52525b',
+      'stroke-width': isJump ? 2.4 : onActive ? 3.5 : isHeavy ? 2.8 : 1.4
+    }
+    if (!isHeavy) attrs['stroke-dasharray'] = '4 3'
+    g.append(svg('line', attrs))
+  }
+
+  // Tree nodes
+  for (let node = 0; node < n; node++) {
+    const [x, y] = coords[node]
+    const isLca = frame.lca === node
+    const isU = frame.u === node
+    const isV = frame.v === node
+    const isAct = activeNodes.has(node)
+    const isVis = visitedSet.has(node)
+    let cls = isLca || isAct ? ' is-active' : isVis ? ' is-good' : ''
+    const attrs = { cx: x, cy: y, r: radius, class: 'viz-node' + cls }
+    if (isV && !isAct && !isLca && frame.phase !== 'done') {
+      attrs.fill = '#331a17'
+      attrs.stroke = '#f26b61'
+      attrs['stroke-width'] = 2
+    } else if (isU && !isAct && !isLca && frame.phase !== 'done') {
+      attrs.fill = '#1b3320'
+      attrs.stroke = '#46c94c'
+      attrs['stroke-width'] = 2
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 3.5, node, isAct || isLca || isU || isV ? 'is-bright' : '')
+    const tag = isLca ? 'LCA·' + values[node] : 'v=' + values[node]
+    label(g, x, y + radius + 11, tag, isLca || isAct ? 'is-good' : 'is-muted')
+  }
+
+  // Flattened pos[] array underneath
+  const flatY = treeH + 18
+  const labelW = 48
+  const stride = Math.max(38, Math.min(48, Math.floor((treeW - labelW - 14) / n)))
+  const cellW = stride - 5
+  const cellH = 30
+  const xOf = p => labelW + p * stride
+  const cxOf = p => xOf(p) + cellW / 2
+
+  label(g, labelW - 8, flatY + 18, 'pos[]', 'is-right is-muted')
+  for (let p = 0; p < n; p++) {
+    const node = invPos[p]
+    // Chain separator between different chain heads
+    if (p > 0 && head[invPos[p - 1]] !== head[node]) {
+      const divX = xOf(p) - 3
+      g.append(svg('line', { x1: divX, y1: flatY - 6, x2: divX, y2: flatY + cellH + 16, stroke: '#52525b', 'stroke-dasharray': '2 2', 'stroke-width': 1 }))
+    }
+    const inActive = frame.activeSeg && p >= frame.activeSeg.l && p <= frame.activeSeg.r
+    const inPrev = (frame.segments ?? []).some(s => p >= s.l && p <= s.r)
+    let cls = 'is-alt'
+    if (inPrev) cls = 'is-good'
+    if (inActive) cls = 'is-active'
+    cell(g, xOf(p), flatY, cellW, cellH, node + ':' + values[node], cls)
+    label(g, cxOf(p), flatY + cellH + 12, 'p' + p + '·h' + head[node], inActive ? 'is-bright' : 'is-muted')
+  }
+
+  if (frame.activeSeg) {
+    const bx1 = xOf(frame.activeSeg.l) - 2
+    const bx2 = xOf(frame.activeSeg.r) + cellW + 2
+    g.append(svg('rect', { x: bx1, y: flatY - 2, width: bx2 - bx1, height: cellH + 4, class: 'viz-outline' }))
+    label(g, (bx1 + bx2) / 2, flatY - 7, 'seg [' + frame.activeSeg.l + '..' + frame.activeSeg.r + '] = +' + frame.activeSeg.sum, 'is-bright')
+  }
+
+  const footY = flatY + cellH + 28
+  const foot = frame.phase === 'done'
+    ? 'path sum = ' + frame.totalSum + '  ·  ' + frame.segments.length + ' heavy-chain segment(s)  ·  LCA = ' + frame.lca
+    : 'heavy edges: solid green  ·  light edges: dashed  ·  running sum = ' + (frame.totalSum ?? 0)
+  const totalW = Math.max(treeW, labelW + n * stride + 14)
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+
+  return { width: totalW, height: footY + 12 }
+}
+
+// ---- lesson: mo_algorithm_and_sqrt_decomp (Mo's Offline Block-Sorted Distinct Queries) ----
+export function parseMo(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const values = splitNumbers(parts[0])
+  if (values.length < 4 || values.length > 12) return undefined
+  if (values.some(v => !Number.isInteger(v) || v < 0 || v > 99)) return undefined
+  const n = values.length
+  const qTokens = parts[1].split(/[,;]+/).map(s => s.trim()).filter(Boolean)
+  if (qTokens.length < 2 || qTokens.length > 5) return undefined
+  const queries = []
+  for (const tok of qTokens) {
+    const nums = splitNumbers(tok)
+    if (nums.length !== 2 || nums.some(v => !Number.isInteger(v))) return undefined
+    const [l, r] = nums
+    if (l < 0 || r < l || r >= n) return undefined
+    queries.push([l, r])
+  }
+  return { values, queries }
+}
+
+export function buildMo(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  const B = Math.max(1, Math.floor(Math.sqrt(n)))
+  const rawQueries = preset.queries.map(([l, r], id) => ({ id, l, r, block: Math.floor(l / B) }))
+  const sortedQueries = rawQueries.slice().sort((a, b) =>
+    a.block - b.block || (a.block % 2 === 0 ? a.r - b.r : b.r - a.r) || a.id - b.id
+  )
+  const uniqueVals = [...new Set(values)].sort((a, b) => a - b)
+  const freq = Object.fromEntries(uniqueVals.map(v => [v, 0]))
+  const answers = new Array(rawQueries.length).fill(null)
+  const view = { values, n, B, uniqueVals, rawQueries, sortedQueries }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    curL: 0,
+    curR: -1,
+    activeQuery: -1,
+    freq: { ...freq },
+    distinct: 0,
+    answers: answers.slice(),
+    moves: 0,
+    vars: { phase: 'init', n, blockSize: B, order: sortedQueries.map(q => 'Q' + q.id) },
+    explain: 'Split array into blocks of size B = ⌊√' + n + '⌋ = ' + B + ' and sort queries by (l // B, serpentine r): ' + sortedQueries.map(q => 'Q' + q.id + '[' + q.l + '..' + q.r + ']').join(', ') + '.'
+  })
+
+  let curL = 0
+  let curR = -1
+  let distinct = 0
+  let moves = 0
+
+  const stepMove = (qi, op, idx) => {
+    const val = values[idx]
+    moves++
+    let delta = 0
+    if (op === 'add') {
+      if (freq[val] === 0) {
+        distinct++
+        delta = 1
+      }
+      freq[val]++
+    } else {
+      freq[val]--
+      if (freq[val] === 0) {
+        distinct--
+        delta = -1
+      }
+    }
+    const q = sortedQueries[qi]
+    frames.push({
+      view,
+      phase: 'move',
+      op,
+      changedIdx: idx,
+      changedVal: val,
+      deltaDistinct: delta,
+      curL,
+      curR,
+      activeQuery: qi,
+      freq: { ...freq },
+      distinct,
+      answers: answers.slice(),
+      moves,
+      vars: { query: `Q${q.id}[${q.l}..${q.r}]`, curL, curR, op: `${op} a[${idx}]=${val}`, distinct, moves },
+      explain: (op === 'add' ? 'Expand to include a[' + idx + '] = ' + val : 'Shrink by removing a[' + idx + '] = ' + val) + ': freq[' + val + '] = ' + freq[val] + (delta === 1 ? ' (new distinct → ' + distinct + ').' : delta === -1 ? ' (last copy gone → ' + distinct + ').' : ' (distinct stays ' + distinct + ').')
+    })
+  }
+
+  sortedQueries.forEach((q, qi) => {
+    while (curL > q.l) {
+      curL--
+      stepMove(qi, 'add', curL)
+    }
+    while (curR < q.r) {
+      curR++
+      stepMove(qi, 'add', curR)
+    }
+    while (curL < q.l) {
+      const idx = curL
+      curL++
+      stepMove(qi, 'remove', idx)
+    }
+    while (curR > q.r) {
+      const idx = curR
+      curR--
+      stepMove(qi, 'remove', idx)
+    }
+    answers[q.id] = distinct
+    frames.push({
+      view,
+      phase: 'answer',
+      curL,
+      curR,
+      activeQuery: qi,
+      freq: { ...freq },
+      distinct,
+      answers: answers.slice(),
+      moves,
+      vars: { phase: 'answer', query: `Q${q.id}[${q.l}..${q.r}]`, distinct, moves },
+      explain: 'Window [' + curL + '..' + curR + '] matches Q' + q.id + ' [' + q.l + '..' + q.r + ']: record answer = ' + distinct + ' distinct value(s).'
+    })
+  })
+
+  frames.push({
+    view,
+    phase: 'done',
+    curL,
+    curR,
+    activeQuery: -1,
+    freq: { ...freq },
+    distinct,
+    answers: answers.slice(),
+    moves,
+    vars: { phase: 'done', answers: answers.slice(), totalMoves: moves, blockSize: B },
+    explain: 'All ' + rawQueries.length + ' offline queries answered in ' + moves + ' pointer moves: answers = [' + answers.join(', ') + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'answers [' + answers.join(', ') + '] (' + moves + ' moves)',
+    blockSize: B,
+    order: sortedQueries.map(q => q.id),
+    answers: answers.slice(),
+    moves
+  }
+}
+
+export function renderMo(g, frame) {
+  const { values, n, B, uniqueVals, sortedQueries } = frame.view
+  const labelW = 42
+  const stride = Math.max(32, Math.min(40, Math.floor(380 / n)))
+  const cellW = stride - 5
+  const cellH = 26
+  const arrY = 26
+  const xOf = idx => labelW + idx * stride
+  const cxOf = idx => xOf(idx) + cellW / 2
+
+  // Block headers and vertical block separators
+  for (let b = 0; b * B < n; b++) {
+    const start = b * B
+    const end = Math.min(n - 1, start + B - 1)
+    if (b > 0) {
+      const dx = xOf(start) - 3
+      g.append(svg('line', { x1: dx, y1: arrY - 12, x2: dx, y2: arrY + cellH + 18, stroke: '#52525b', 'stroke-dasharray': '3 2', 'stroke-width': 1.2 }))
+    }
+    label(g, (xOf(start) + xOf(end) + cellW) / 2, arrY - 8, 'B' + b, 'is-muted')
+  }
+
+  label(g, labelW - 8, arrY + 17, 'a', 'is-right is-muted')
+  for (let i = 0; i < n; i++) {
+    const inWin = frame.curR >= frame.curL && i >= frame.curL && i <= frame.curR
+    let cls = inWin ? (frame.phase === 'answer' ? 'is-good' : 'is-window') : 'is-dim'
+    if (frame.phase === 'move' && frame.changedIdx === i) cls = frame.op === 'add' ? 'is-active' : 'is-bad'
+    cell(g, xOf(i), arrY, cellW, cellH, values[i], cls)
+    label(g, cxOf(i), arrY + cellH + 12, i, inWin ? '' : 'is-muted')
+  }
+
+  if (frame.curR >= frame.curL) {
+    const bx1 = xOf(frame.curL) - 2
+    const bx2 = xOf(frame.curR) + cellW + 2
+    g.append(svg('rect', { x: bx1, y: arrY - 2, width: bx2 - bx1, height: cellH + 4, class: 'viz-outline' }))
+    if (frame.curL === frame.curR) {
+      label(g, cxOf(frame.curL), arrY + cellH + 24, 'L=R', 'is-bright')
+    } else {
+      label(g, cxOf(frame.curL), arrY + cellH + 24, 'curL', 'is-bright')
+      label(g, cxOf(frame.curR), arrY + cellH + 24, 'curR', 'is-bright')
+    }
+  }
+
+  // Row 2: Live freq[] counts + distinct counter
+  const fY = arrY + cellH + 38
+  label(g, labelW - 8, fY + 16, 'freq', 'is-right is-muted')
+  const fStride = Math.max(40, Math.min(52, Math.floor(290 / Math.max(1, uniqueVals.length))))
+  uniqueVals.forEach((val, idx) => {
+    const c = frame.freq[val] ?? 0
+    const isHit = frame.phase === 'move' && frame.changedVal === val
+    let cls = c > 0 ? 'is-window' : 'is-dim'
+    if (isHit) cls = frame.op === 'add' ? 'is-active' : 'is-bad'
+    cell(g, labelW + idx * fStride, fY, fStride - 5, 24, val + ':' + c, cls)
+  })
+  const distX = labelW + uniqueVals.length * fStride + 8
+  cell(g, distX, fY, 74, 24, 'dist = ' + frame.distinct, frame.phase === 'answer' ? 'is-good' : 'is-alt')
+
+  // Row 3: Block-sorted offline queries
+  const qY = fY + 38
+  label(g, labelW - 8, qY + 15, 'order', 'is-right is-muted')
+  const qW = Math.max(66, Math.min(84, Math.floor(360 / sortedQueries.length)))
+  sortedQueries.forEach((q, qi) => {
+    const ans = frame.answers[q.id]
+    const isAct = frame.activeQuery === qi
+    let cls = ans !== null ? 'is-good' : 'is-alt'
+    if (isAct) cls = frame.phase === 'answer' ? 'is-good' : 'is-active'
+    const txt = 'Q' + q.id + '[' + q.l + '..' + q.r + ']' + (ans !== null ? '=' + ans : '')
+    cell(g, labelW + qi * (qW + 5), qY, qW, 24, txt, cls)
+    label(g, labelW + qi * (qW + 5) + qW / 2, qY + 35, 'B' + q.block + (q.block % 2 ? '↓' : '↑'), isAct ? 'is-bright' : 'is-muted')
+  })
+
+  const totalW = Math.max(400, labelW + n * stride + 14, distX + 82, labelW + sortedQueries.length * (qW + 5) + 12)
+  return { width: totalW, height: qY + 46 }
+}
+
 // ---- registry: module id → visualizer ----
 // `extra` may return extra renderers; every entry shares the same control contract.
 export const VISUALIZERS = {
@@ -4307,6 +6108,86 @@ export const LESSON_VISUALIZERS = {
     parse: parseMaxFlow,
     inputLabel: 'n: u->v/cap edges (e.g. 4: 0->1/5 0->2/4 1->2/3 1->3/4 2->3/6)',
     render: renderMaxFlow
+  },
+  prefix_sums_and_diff_arrays: {
+    title: 'Prefix sums & difference array range updates',
+    summary: 'Apply each range update in O(1) via two writes on diff[], sweep once to reconstruct final[] and pref[], then answer range sums in O(1).',
+    presets: PRESETS.prefix_sums_and_diff_arrays,
+    labels: presetLabels.prefix_sums_and_diff_arrays,
+    build: buildPrefixDiff,
+    parse: parsePrefixDiff,
+    inputLabel: 'Array | l r v, ... | ql qr (e.g. 2 1 3 0 2 1 | 1 4 3, 0 2 2 | 1 4)',
+    render: renderPrefixDiff
+  },
+  complete_search_and_backtracking: {
+    title: 'Backtracking search tree: N-Queens placement',
+    summary: 'Place queens row by row, prune attacked columns and diagonals immediately, and backtrack out of dead ends.',
+    presets: PRESETS.complete_search_and_backtracking,
+    labels: presetLabels.complete_search_and_backtracking,
+    build: buildBacktracking,
+    parse: parseBacktracking,
+    inputLabel: 'Board size n=4 or n=5 (e.g. n=4)',
+    render: renderBacktracking
+  },
+  ternary_search: {
+    title: 'Ternary search on a unimodal curve',
+    summary: 'Probe thirds m1 and m2 on [lo, hi] and discard one third per step to isolate the unimodal minimum.',
+    presets: PRESETS.ternary_search,
+    labels: presetLabels.ternary_search,
+    build: buildTernarySearch,
+    parse: parseTernarySearch,
+    inputLabel: 'Unimodal valley values (e.g. 16 9 4 1 0 1 4 9)',
+    render: renderTernarySearch
+  },
+  two_pointers_templates: {
+    title: 'Opposite-end two pointers: sorted 2-Sum',
+    summary: 'Converge L and R from opposite ends of a sorted array, eliminating one endpoint after every comparison.',
+    presets: PRESETS.two_pointers_templates,
+    labels: presetLabels.two_pointers_templates,
+    build: buildTwoPointers,
+    parse: parseTwoPointers,
+    inputLabel: 'Sorted array | target (e.g. 1 3 4 6 8 10 14 | 14)',
+    render: renderTwoPointers
+  },
+  lis_and_lcs: {
+    title: 'Patience sorting O(N log N) LIS with tails[]',
+    summary: 'Binary search lower_bound in tails[] to maintain minimal subsequence endings, then trace parent[] to reconstruct an exact LIS.',
+    presets: PRESETS.lis_and_lcs,
+    labels: presetLabels.lis_and_lcs,
+    build: buildLis,
+    parse: parseLis,
+    inputLabel: 'Integer sequence (e.g. 10 9 2 5 3 7 101 18)',
+    render: renderLis
+  },
+  interval_and_range_dp: {
+    title: 'Interval DP: stone merging table dp[l][r]',
+    summary: 'Fill the upper-triangular dp[l][r] table diagonal-by-diagonal, testing every split point k to minimize total merge cost.',
+    presets: PRESETS.interval_and_range_dp,
+    labels: presetLabels.interval_and_range_dp,
+    build: buildIntervalDp,
+    parse: parseIntervalDp,
+    inputLabel: '3–6 positive pile weights (e.g. 4 1 3 2)',
+    render: renderIntervalDp
+  },
+  heavy_light_decomposition: {
+    title: 'Heavy-Light Decomposition: chains and path query',
+    summary: 'Flatten heavy chains into contiguous slices of pos[] so any tree path query climbs O(log n) chain segments to the LCA.',
+    presets: PRESETS.heavy_light_decomposition,
+    labels: presetLabels.heavy_light_decomposition,
+    build: buildHld,
+    parse: parseHld,
+    inputLabel: 'Parents | values | u v (e.g. -1 0 0 1 1 3 2 | 4 2 5 3 7 6 1 | 5 6)',
+    render: renderHld
+  },
+  mo_algorithm_and_sqrt_decomp: {
+    title: 'Mo’s algorithm: block-sorted offline distinct queries',
+    summary: 'Sort offline queries by (l // B, serpentine r) and slide curL/curR with live freq[] updates to count distinct values.',
+    presets: PRESETS.mo_algorithm_and_sqrt_decomp,
+    labels: presetLabels.mo_algorithm_and_sqrt_decomp,
+    build: buildMo,
+    parse: parseMo,
+    inputLabel: 'Array | l1 r1, l2 r2, ... (e.g. 1 2 1 3 2 4 2 3 1 | 0 4, 2 7, 1 5)',
+    render: renderMo
   }
 }
 
