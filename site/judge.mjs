@@ -10,10 +10,12 @@ export const judgeConfigured = (env = process.env) =>
   Boolean(env.JUDGE_URL && env.JUDGE_TOKEN && env.JUDGE_CERT)
 
 // JUDGE_CERT is the judge's own certificate, base64 encoded. Only that certificate is trusted.
-export function callJudge(job, { env = process.env, timeout = 150_000 } = {}) {
+export function callJudge(job, {
+  env = process.env, timeout = 150_000, maxReply = MAX_REPLY, request: send = request
+} = {}) {
   return new Promise((resolve, reject) => {
     const body = Buffer.from(JSON.stringify(job))
-    const req = request(new URL('/judge', env.JUDGE_URL), {
+    const req = send(new URL('/judge', env.JUDGE_URL), {
       method: 'POST',
       ca: Buffer.from(env.JUDGE_CERT, 'base64'),
       signal: AbortSignal.timeout(timeout),
@@ -26,7 +28,11 @@ export function callJudge(job, { env = process.env, timeout = 150_000 } = {}) {
         let bytes = 0
         for await (const chunk of res) {
           bytes += chunk.length
-          if (bytes > MAX_REPLY) throw new Error('judge reply is too large')
+          if (bytes > maxReply) {
+            res.destroy()
+            req.destroy()
+            throw new Error('judge reply is too large')
+          }
           chunks.push(chunk)
         }
         if (res.statusCode !== 200) throw new Error('judge answered ' + res.statusCode)

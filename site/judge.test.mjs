@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { createServer, request as httpRequest } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
-import { normalize, sanitize } from '../judge/sandbox.mjs'
+import { cgroupCandidates, execute, normalize, resolveCgroupDir, sanitize } from '../judge/sandbox.mjs'
 import { JudgeQueue } from './judge-queue.mjs'
 import { privateCases } from './judge-cases.mjs'
-import { judgeConfigured, judgeSubmission, runCpp } from './judge.mjs'
+import { callJudge, judgeConfigured, judgeSubmission, runCpp } from './judge.mjs'
 import { labs } from './labs.mjs'
 
 const configured = true
@@ -138,4 +142,220 @@ test('results expire and unknown submissions are not found', async () => {
   queue.add({ client: 'b', address: 'x' }, async () => ({ status: 'accepted' }))
   assert.equal(queue.view(id), undefined)
   assert.equal(queue.view('nope'), undefined)
+})
+
+test('sanitize strips ANSI escapes, handles fatal errors, falls back cleanly, and truncates long output', () => {
+  const colored = '\x1b[01mmain.cpp:1:10:\x1b[m \x1b[01;31mfatal error: \x1b[mno_such.h: No such file\r\n' +
+    'main.cpp:1:10: fatal error: no_such.h: No such file\r\n'
+  assert.equal(
+    sanitize(colored, '#include <no_such.h>\r\nint main() {}'),
+    'main.cpp:1:10: fatal error: no_such.h: No such file\n  #include <no_such.h>'
+  )
+
+  const fallback = sanitize('\x1b[31mcollect2: error: ld returned 1 exit status\x1b[0m\n\nline two', '')
+  assert.equal(fallback, 'collect2: error: ld returned 1 exit status\nline two')
+
+  const longDiag = Array.from({ length: 6 }, (_, i) => `main.cpp:${i + 1}:1: error: ${'x'.repeat(300)}`).join('\n')
+  const truncated = sanitize(longDiag, 'int a;\n'.repeat(6))
+  assert.equal(truncated.length, 1502)
+  assert.ok(truncated.endsWith('\n…'))
+})
+
+test('normalize collapses tabs and spaces per line and trims outer blank lines', () => {
+  assert.equal(normalize('\n  \t1\t\t2   3 \r\n\t4   5\t\r\n\n'), '1 2 3\n4 5')
+  assert.equal(normalize('   \r\n  '), '')
+})
+
+test('resolveCgroupDir supports both systemd and cgroupfs Docker layouts', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'comprog-cgroup-'))
+  try {
+    const id = 'abc123def456'
+    const [systemdDir, cgroupfsDir] = cgroupCandidates(id, root)
+    await mkdir(cgroupfsDir, { recursive: true })
+    await writeFile(join(cgroupfsDir, 'cpu.stat'), 'usage_usec 1000\n')
+    assert.equal(await resolveCgroupDir(id, { root }), cgroupfsDir)
+
+    await mkdir(systemdDir, { recursive: true })
+    await writeFile(join(systemdDir, 'cpu.stat'), 'usage_usec 1000\n')
+    assert.equal(await resolveCgroupDir(id, { root }), systemdDir)
+
+    await assert.rejects(() => resolveCgroupDir('missing', { root }), /cgroup directory not found/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('execute ignores an in-flight usage poll that settles after docker exec finishes', async () => {
+  let resolveExec
+  let resolvePoll
+  let usageCalls = 0
+  const kills = []
+
+  const runPromise = execute('cid', ['python3', '/tmp/.prog/main.py'], {
+    cpu: 2,
+    pollMs: 5,
+    runDocker: (args) => {
+      if (args[0] === 'kill') {
+        kills.push(args)
+        return Promise.resolve({ exit: 0, stdout: '', stderr: '' })
+      }
+      return new Promise(resolve => { resolveExec = resolve })
+    },
+    readUsage: () => {
+      usageCalls++
+      if (usageCalls === 1) return Promise.resolve({ cpu: 1.0, oom: 0 })
+      if (usageCalls === 2) return new Promise(resolve => { resolvePoll = resolve })
+      return Promise.resolve({ cpu: 1.2, oom: 0 })
+    }
+  })
+
+  // Wait until the interval poll has started and is awaiting readUsage().
+  while (!resolvePoll) await settle()
+  // Test finishes while the poll is still in flight.
+  resolveExec({ exit: 0, stdout: '42\n', stderr: '' })
+  const result = await runPromise
+  // Now the stale poll resolves above the CPU limit; it must NOT kill the container.
+  resolvePoll({ cpu: 99, oom: 0 })
+  await settle()
+
+  assert.equal(result.status, 'ok')
+  assert.equal(result.stdout, '42\n')
+  assert.deepEqual(kills, [])
+})
+
+test('execute awaits docker kill completion before returning time_limit or output_limit', async () => {
+  let killFinished = false
+  let resolveKill
+  let resolveExec
+
+  const tlPromise = execute('cid-tl', ['/tmp/.prog/main'], {
+    cpu: 1,
+    pollMs: 5,
+    runDocker: (args) => {
+      if (args[0] === 'kill') {
+        // Simulate docker exec exiting as soon as kill starts, while kill finishes slightly later.
+        setTimeout(() => resolveExec({ exit: 137, stdout: '', stderr: '' }), 5)
+        return new Promise(resolve => {
+          resolveKill = () => {
+            killFinished = true
+            resolve({ exit: 0, stdout: '', stderr: '' })
+          }
+        })
+      }
+      return new Promise(resolve => { resolveExec = resolve })
+    },
+    readUsage: (() => {
+      let n = 0
+      return () => Promise.resolve({ cpu: ++n === 1 ? 0 : 2, oom: 0 })
+    })()
+  })
+
+  while (!resolveKill) await settle()
+  let settledEarly = false
+  tlPromise.then(() => { settledEarly = true })
+  await new Promise(resolve => setTimeout(resolve, 25))
+  assert.equal(settledEarly, false, 'execute must wait for killPromise before resolving')
+  resolveKill()
+  assert.deepEqual(await tlPromise, { status: 'time_limit' })
+  assert.equal(killFinished, true)
+
+  let outputKillFinished = false
+  let resolveOutputKill
+  const olPromise = execute('cid-ol', ['/tmp/.prog/main'], {
+    cpu: 5,
+    pollMs: 50,
+    runDocker: (args, opts) => {
+      if (args[0] === 'kill') {
+        return new Promise(resolve => {
+          resolveOutputKill = () => {
+            outputKillFinished = true
+            resolve({ exit: 0, stdout: '', stderr: '' })
+          }
+        })
+      }
+      opts.onData('overflow')
+      return Promise.resolve({ exit: 137, stdout: '', stderr: '' })
+    },
+    readUsage: () => Promise.resolve({ cpu: 0, oom: 0 })
+  })
+
+  while (!resolveOutputKill) await settle()
+  resolveOutputKill()
+  assert.deepEqual(await olPromise, { status: 'output_limit' })
+  assert.equal(outputKillFinished, true)
+})
+
+test('callJudge handles valid replies, HTTP errors, invalid JSON, and destroys oversized streams', async () => {
+  let mode = 'ok'
+  let streamClosed = false
+  let sawAuth = ''
+  let sawBody = ''
+
+  const server = createServer(async (req, res) => {
+    sawAuth = req.headers.authorization ?? ''
+    const chunks = []
+    for await (const chunk of req) chunks.push(chunk)
+    sawBody = Buffer.concat(chunks).toString('utf8')
+
+    if (mode === 'ok') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ status: 'accepted', seconds: 0.05 }))
+    }
+    if (mode === 'status') {
+      res.writeHead(429, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ error: 'busy' }))
+    }
+    if (mode === 'badjson') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end('{not-json')
+    }
+    if (mode === 'oversize') {
+      streamClosed = false
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.on('close', () => { streamClosed = true })
+      res.write('x'.repeat(128))
+      // Leave the response open; client must destroy the socket rather than waiting for EOF.
+    }
+  })
+
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address()
+  const env = {
+    JUDGE_URL: `http://127.0.0.1:${port}`,
+    JUDGE_TOKEN: 'secret-token',
+    JUDGE_CERT: Buffer.from('unused-for-http').toString('base64')
+  }
+  try {
+    const ok = await callJudge({ language: 'python', code: 'print(1)', tests: [] }, {
+      env, request: httpRequest, maxReply: 64
+    })
+    assert.deepEqual(ok, { status: 'accepted', seconds: 0.05 })
+    assert.equal(sawAuth, 'Bearer secret-token')
+    assert.deepEqual(JSON.parse(sawBody), { language: 'python', code: 'print(1)', tests: [] })
+
+    mode = 'status'
+    await assert.rejects(
+      () => callJudge({ language: 'python', code: '', tests: [] }, { env, request: httpRequest }),
+      /judge answered 429/
+    )
+
+    mode = 'badjson'
+    await assert.rejects(
+      () => callJudge({ language: 'python', code: '', tests: [] }, { env, request: httpRequest }),
+      SyntaxError
+    )
+
+    mode = 'oversize'
+    await assert.rejects(
+      () => callJudge({ language: 'python', code: '', tests: [] }, {
+        env, request: httpRequest, maxReply: 64, timeout: 2000
+      }),
+      /judge reply is too large/
+    )
+    for (let i = 0; i < 40 && !streamClosed; i++) await settle()
+    assert.equal(streamClosed, true, 'oversized reply must destroy the socket promptly')
+  } finally {
+    server.closeAllConnections?.()
+    await new Promise(resolve => server.close(resolve))
+  }
 })

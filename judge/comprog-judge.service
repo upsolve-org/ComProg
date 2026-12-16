@@ -18,7 +18,7 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 NoNewPrivileges=true
-MemoryMax=400M
+MemoryMax=768M
 CPUWeight=400
 
 [Install]
