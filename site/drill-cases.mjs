@@ -2393,6 +2393,560 @@ export const drillSuites = {
       return list(n, () => alpha[r(0, alpha.length - 1)]).join('')
     },
     large: () => ['a'.repeat(200_000), 'ab'.repeat(99_999) + 'a', 'a'.repeat(100_000) + 'b' + 'a'.repeat(99_999)]
+  },
+  '01-subarray-sum-k': {
+    solve(input) {
+      const data = numbers(input), n = data[0], k = data[1]
+      const counts = new Map([[0, 1]])
+      let pref = 0, ans = 0
+      for (let i = 0; i < n; i++) {
+        pref += data[2 + i]
+        const hit = counts.get(pref - k)
+        if (hit) ans += hit
+        counts.set(pref, (counts.get(pref) ?? 0) + 1)
+      }
+      return ans
+    },
+    small: r => {
+      const n = r(1, 10)
+      return join([[n, r(-10, 10)], list(n, () => r(-6, 6))])
+    },
+    large: r => [
+      join([[100_000, 0], list(100_000, () => 0)]),
+      join([[100_000, 1_000_000_000], list(100_000, () => r(-2, 2) * 1_000_000_000)])
+    ]
+  },
+  '02-min-max-partition': {
+    solve(input) {
+      const data = numbers(input), n = data[0], k = data[1]
+      let low = 0, high = 0
+      for (let i = 0; i < n; i++) {
+        const x = data[2 + i]
+        if (x > low) low = x
+        high += x
+      }
+      return firstTrue(low, high, cap => {
+        let parts = 1, cur = 0
+        for (let i = 0; i < n; i++) {
+          const x = data[2 + i]
+          if (cur + x > cap) { parts++; cur = x }
+          else cur += x
+        }
+        return parts <= k
+      })
+    },
+    small: r => {
+      const n = r(1, 10), k = r(1, n)
+      return join([[n, k], list(n, () => r(1, 20))])
+    },
+    large: r => [
+      join([[100_000, 37], list(100_000, () => r(1, 1_000_000_000))]),
+      join([[100_000, 50_000], list(100_000, i => i % 2 === 0 ? 1_000_000_000 : 1)])
+    ]
+  },
+  '03-sliding-window-max': {
+    solve(input) {
+      const data = numbers(input), n = data[0], k = data[1]
+      const dq = new Int32Array(n)
+      let head = 0, tail = 0
+      const out = Array(n - k + 1)
+      for (let i = 0; i < n; i++) {
+        if (head < tail && dq[head] <= i - k) head++
+        const v = data[2 + i]
+        while (head < tail && data[2 + dq[tail - 1]] <= v) tail--
+        dq[tail++] = i
+        if (i >= k - 1) out[i - k + 1] = data[2 + dq[head]]
+      }
+      return out.join(' ')
+    },
+    small: r => {
+      const n = r(1, 12), k = r(1, n)
+      return join([[n, k], list(n, () => r(-20, 20))])
+    },
+    large: r => [
+      join([[80_000, 25_000], list(80_000, () => r(-1_000_000_000, 1_000_000_000))]),
+      join([[80_000, 40_000], list(80_000, i => 80_000 - i)])
+    ]
+  },
+  '04-min-rooms': {
+    solve(input) {
+      const data = numbers(input), n = data[0]
+      const ev = new Float64Array(2 * n)
+      const OFF = 1_000_000_000
+      for (let i = 0; i < n; i++) {
+        ev[2 * i] = (data[1 + 2 * i] + OFF) * 2 + 1
+        ev[2 * i + 1] = (data[2 + 2 * i] + OFF) * 2
+      }
+      ev.sort()
+      let cur = 0, best = 0
+      for (let i = 0; i < 2 * n; i++) {
+        cur += ev[i] % 2 === 1 ? 1 : -1
+        if (cur > best) best = cur
+      }
+      return best
+    },
+    small: r => {
+      const n = r(1, 10)
+      return join([n, ...list(n, () => { const l = r(-10, 10); return [l, l + r(1, 10)] })])
+    },
+    large: r => [
+      join([100_000, ...list(100_000, () => {
+        const l = r(-50_000, 50_000) * 10_000
+        return [l, l + r(1, 10_000) * 10_000]
+      })]),
+      join([20_000, ...list(19_999, i => [i, i + 1]), [0, 20_000]])
+    ]
+  },
+  '05-hist-rect': {
+    solve(input) {
+      const data = numbers(input), n = data[0]
+      const st = new Int32Array(n + 1)
+      let top = 0, best = 0
+      for (let i = 0; i <= n; i++) {
+        const h = i < n ? data[1 + i] : 0
+        while (top > 0 && data[1 + st[top - 1]] >= h) {
+          const height = data[1 + st[--top]]
+          const width = top === 0 ? i : i - st[top - 1] - 1
+          const area = height * width
+          if (area > best) best = area
+        }
+        st[top++] = i
+      }
+      return best
+    },
+    small: r => {
+      const n = r(1, 12)
+      return join([n, list(n, () => r(0, 15))])
+    },
+    large: r => [
+      join([100_000, list(100_000, () => r(0, 1_000_000_000))]),
+      join([100_000, list(100_000, i => Math.min(i + 1, 100_000 - i) * 20_000)])
+    ]
+  },
+  '05-inversions': {
+    solve(input) {
+      const data = numbers(input), n = data[0]
+      const a = new Int32Array(n), sorted = new Int32Array(n)
+      for (let i = 0; i < n; i++) a[i] = sorted[i] = data[1 + i]
+      sorted.sort()
+      let m = 0
+      for (let i = 0; i < n; i++) if (i === 0 || sorted[i] !== sorted[i - 1]) sorted[m++] = sorted[i]
+      const bit = new Int32Array(m + 1)
+      let inv = 0
+      for (let i = 0; i < n; i++) {
+        const x = a[i]
+        let lo = 0, hi = m - 1
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1
+          if (sorted[mid] < x) lo = mid + 1
+          else hi = mid
+        }
+        const rk = lo + 1
+        let le = 0
+        for (let j = rk; j > 0; j -= j & -j) le += bit[j]
+        inv += i - le
+        for (let j = rk; j <= m; j += j & -j) bit[j]++
+      }
+      return inv
+    },
+    small: r => {
+      const n = r(1, 12)
+      return join([n, list(n, () => r(-8, 8))])
+    },
+    large: r => [
+      join([100_000, list(100_000, i => 100_000 - i)]),
+      join([100_000, list(100_000, () => r(-1_000_000_000, 1_000_000_000))])
+    ]
+  },
+  '06-coin-ways': {
+    solve(input) {
+      const data = numbers(input), n = data[0], x = data[1]
+      const M = 1_000_000_007, dp = new Int32Array(x + 1)
+      dp[0] = 1
+      for (let i = 0; i < n; i++) {
+        const c = data[2 + i]
+        for (let s = c; s <= x; s++) {
+          let v = dp[s] + dp[s - c]
+          if (v >= M) v -= M
+          dp[s] = v
+        }
+      }
+      return dp[x]
+    },
+    small: r => {
+      const n = r(1, 5), x = r(0, 25), used = new Set(), coins = []
+      while (coins.length < n) {
+        const c = r(1, 15)
+        if (!used.has(c)) { used.add(c); coins.push(c) }
+      }
+      return join([[n, x], coins])
+    },
+    large: r => {
+      const used = new Set(), coins = []
+      while (coins.length < 100) {
+        const c = r(2, 400)
+        if (!used.has(c)) { used.add(c); coins.push(c) }
+      }
+      return [
+        join([[100, 50_000], list(100, i => i + 1)]),
+        join([[100, 49_999], coins])
+      ]
+    }
+  },
+  '06-edit-distance': {
+    solve(input) {
+      const [s, t] = input.trim().split(/\r?\n/)
+      const n = s.length, m = t.length
+      let prev = new Int32Array(m + 1), cur = new Int32Array(m + 1)
+      for (let j = 0; j <= m; j++) prev[j] = j
+      for (let i = 1; i <= n; i++) {
+        cur[0] = i
+        const ci = s.charCodeAt(i - 1)
+        for (let j = 1; j <= m; j++) {
+          let v = prev[j - 1] + (ci === t.charCodeAt(j - 1) ? 0 : 1)
+          if (prev[j] + 1 < v) v = prev[j] + 1
+          if (cur[j - 1] + 1 < v) v = cur[j - 1] + 1
+          cur[j] = v
+        }
+        const tmp = prev; prev = cur; cur = tmp
+      }
+      return prev[m]
+    },
+    small: r => {
+      const alpha = 'abcd'
+      const s = list(r(1, 8), () => alpha[r(0, 3)]).join('')
+      const t = list(r(1, 8), () => alpha[r(0, 3)]).join('')
+      return `${s}\n${t}`
+    },
+    large: r => {
+      const alpha = 'abcd'
+      const s1 = list(1000, () => alpha[r(0, 3)]).join('')
+      const t1 = list(1000, () => alpha[r(0, 3)]).join('')
+      const s2 = list(1000, () => alpha[r(0, 3)]).join('')
+      const chars = []
+      for (let i = 0; i < 1000; i++) {
+        const op = r(0, 19)
+        if (op === 0) continue
+        if (op === 1) chars.push(alpha[r(0, 3)])
+        else if (op === 2) { chars.push(s2[i]); if (chars.length < 1000) chars.push(alpha[r(0, 3)]) }
+        else chars.push(s2[i])
+      }
+      return [`${s1}\n${t1}`, `${s2}\n${chars.slice(0, 1000).join('')}`]
+    }
+  },
+  '06-reroot-dist': {
+    solve(input) {
+      const data = numbers(input), n = data[0]
+      if (n === 1) return '0 0'
+      const head = new Int32Array(n + 1).fill(-1)
+      const to = new Int32Array(2 * (n - 1)), nxt = new Int32Array(2 * (n - 1))
+      let ptr = 0
+      for (let i = 0; i < n - 1; i++) {
+        const u = data[1 + 2 * i], v = data[2 + 2 * i]
+        to[ptr] = v; nxt[ptr] = head[u]; head[u] = ptr++
+        to[ptr] = u; nxt[ptr] = head[v]; head[v] = ptr++
+      }
+      const order = new Int32Array(n), parent = new Int32Array(n + 1), depth = new Int32Array(n + 1)
+      let tail = 0
+      order[tail++] = 1
+      let rootSum = 0
+      for (let h = 0; h < tail; h++) {
+        const u = order[h]
+        for (let e = head[u]; e !== -1; e = nxt[e]) {
+          const v = to[e]
+          if (v !== parent[u]) {
+            parent[v] = u
+            depth[v] = depth[u] + 1
+            rootSum += depth[v]
+            order[tail++] = v
+          }
+        }
+      }
+      const sub = new Int32Array(n + 1).fill(1)
+      for (let i = n - 1; i >= 1; i--) {
+        const u = order[i]
+        sub[parent[u]] += sub[u]
+      }
+      const ans = new Float64Array(n + 1)
+      ans[1] = rootSum
+      let minD = rootSum, maxD = rootSum
+      for (let i = 1; i < n; i++) {
+        const u = order[i]
+        const d = ans[parent[u]] + n - 2 * sub[u]
+        ans[u] = d
+        if (d < minD) minD = d
+        if (d > maxD) maxD = d
+      }
+      return `${minD} ${maxD}`
+    },
+    make(r, n, spine) {
+      if (n === 1) return '1'
+      const perm = list(n, i => i + 1)
+      for (let i = n - 1; i > 0; i--) { const j = r(0, i); [perm[i], perm[j]] = [perm[j], perm[i]] }
+      const es = list(n - 1, i => {
+        const u = i < spine - 1 ? perm[i] : perm[r(0, i)]
+        const v = perm[i + 1]
+        return r(0, 1) ? [u, v] : [v, u]
+      })
+      return join([n, ...es])
+    },
+    small(r) { return this.make(r, r(1, 12), 1) },
+    large(r) { return [this.make(r, 100_000, 100_000), this.make(r, 100_000, 30_000)] }
+  },
+  '07-01-bfs': {
+    solve(input) {
+      const data = numbers(input), n = data[0], m = data[1]
+      const head = new Int32Array(n + 1).fill(-1)
+      const to = new Int32Array(Math.max(1, m)), wt = new Uint8Array(Math.max(1, m)), nxt = new Int32Array(Math.max(1, m))
+      for (let i = 0; i < m; i++) {
+        const u = data[2 + 3 * i], v = data[3 + 3 * i], w = data[4 + 3 * i]
+        to[i] = v; wt[i] = w; nxt[i] = head[u]; head[u] = i
+      }
+      const INF = 1_000_000_000
+      const dist = new Int32Array(n + 1).fill(INF), done = new Uint8Array(n + 1)
+      const dq = new Int32Array(2 * m + 4)
+      let h = m + 2, t = m + 2
+      dist[1] = 0
+      dq[t++] = 1
+      while (h < t) {
+        const u = dq[h++]
+        if (done[u]) continue
+        done[u] = 1
+        const du = dist[u]
+        for (let e = head[u]; e !== -1; e = nxt[e]) {
+          const v = to[e], w = wt[e], nd = du + w
+          if (nd < dist[v]) {
+            dist[v] = nd
+            if (w === 0) dq[--h] = v
+            else dq[t++] = v
+          }
+        }
+      }
+      return dist[n] === INF ? -1 : dist[n]
+    },
+    small: r => {
+      const n = r(2, 10), m = r(0, 22)
+      return join([[n, m], ...list(m, () => [r(1, n), r(1, n), r(0, 1)])])
+    },
+    large: r => {
+      const n = 100_000, n2 = 50_000
+      const es1 = [...list(n - 1, i => [i + 1, i + 2, r(0, 1)]), ...list(100_001, () => [r(1, n), r(1, n), r(0, 1)])]
+      const es2 = [[1, n2, 1], ...list(n2 - 1, i => [i + 1, i + 2, 0])]
+      return [join([[n, es1.length], ...es1]), join([[n2, es2.length], ...es2])]
+    }
+  },
+  '07-bipartite': {
+    solve(input) {
+      const data = numbers(input), n = data[0], m = data[1]
+      const head = new Int32Array(n + 1).fill(-1)
+      const to = new Int32Array(2 * Math.max(1, m)), nxt = new Int32Array(2 * Math.max(1, m))
+      let ptr = 0
+      for (let i = 0; i < m; i++) {
+        const u = data[2 + 2 * i], v = data[3 + 2 * i]
+        to[ptr] = v; nxt[ptr] = head[u]; head[u] = ptr++
+        to[ptr] = u; nxt[ptr] = head[v]; head[v] = ptr++
+      }
+      const color = new Int8Array(n + 1).fill(-1), q = new Int32Array(n)
+      let total = 0
+      for (let s = 1; s <= n; s++) {
+        if (color[s] !== -1) continue
+        color[s] = 0
+        let h = 0, t = 0, c0 = 1, c1 = 0
+        q[t++] = s
+        while (h < t) {
+          const u = q[h++], cu = color[u]
+          for (let e = head[u]; e !== -1; e = nxt[e]) {
+            const v = to[e]
+            if (color[v] === -1) {
+              color[v] = cu ^ 1
+              if (color[v] === 0) c0++
+              else c1++
+              q[t++] = v
+            } else if (color[v] === cu) return -1
+          }
+        }
+        total += c0 > c1 ? c0 : c1
+      }
+      return total
+    },
+    small: r => {
+      const n = r(2, 10), m = r(0, 14)
+      if (r(0, 1)) {
+        const side = list(n + 1, () => r(0, 1))
+        const left = [], right = []
+        for (let i = 1; i <= n; i++) (side[i] ? right : left).push(i)
+        if (!left.length || !right.length) return join([[n, 0]])
+        return join([[n, m], ...list(m, () => [left[r(0, left.length - 1)], right[r(0, right.length - 1)]])])
+      }
+      return join([[n, m], ...list(m, () => [r(1, n), r(1, n)])])
+    },
+    large: r => {
+      const n = 100_000
+      const comps = 5, chunk = n / comps
+      const es1 = []
+      for (let c = 0; c < comps; c++) {
+        const base = c * chunk + 1
+        const leftSize = Math.floor(chunk * (0.2 + 0.12 * c))
+        for (let i = 0; i < 40_000; i++) {
+          const u = base + r(0, leftSize - 1)
+          const v = base + leftSize + r(0, chunk - leftSize - 1)
+          es1.push(r(0, 1) ? [u, v] : [v, u])
+        }
+      }
+      const n2 = 50_000
+      const es2 = list(59_997, () => [r(1, 24_998), r(24_999, 49_997)])
+      es2.push([49_998, 49_999], [49_999, 50_000], [50_000, 49_998])
+      return [join([[n, es1.length], ...es1]), join([[n2, es2.length], ...es2])]
+    }
+  },
+  '09-totient-sum': {
+    solve(input) {
+      const n = Number(input.trim())
+      const phi = new Int32Array(n + 1), isComp = new Uint8Array(n + 1), primes = new Int32Array(n)
+      phi[1] = 1
+      let pc = 0, sum = 1
+      for (let i = 2; i <= n; i++) {
+        if (!isComp[i]) { primes[pc++] = i; phi[i] = i - 1 }
+        sum += phi[i]
+        for (let j = 0; j < pc; j++) {
+          const p = primes[j], v = i * p
+          if (v > n) break
+          isComp[v] = 1
+          if (i % p === 0) { phi[v] = phi[i] * p; break }
+          phi[v] = phi[i] * (p - 1)
+        }
+      }
+      return sum
+    },
+    small: r => String(r(1, 80)),
+    large: () => ['1000000', '999983']
+  },
+  '09-linear-congruence': {
+    solve(input) {
+      const data = numbers(input), t = data[0], out = Array(t)
+      for (let i = 0; i < t; i++) {
+        const a = data[1 + 3 * i], b = data[2 + 3 * i], m = data[3 + 3 * i]
+        let oldR = a, r = m, oldS = 1, s = 0
+        while (r !== 0) {
+          const q = Math.floor(oldR / r)
+          const tr = oldR - q * r; oldR = r; r = tr
+          const ts = oldS - q * s; oldS = s; s = ts
+        }
+        if (b % oldR !== 0) { out[i] = -1; continue }
+        const m1 = m / oldR, b1 = b / oldR
+        const x0 = ((oldS % m1) + m1) % m1
+        out[i] = ((x0 >>> 15) * b1 % m1 * 32768 + (x0 & 32767) * b1) % m1
+      }
+      return out.join('\n')
+    },
+    small: r => {
+      const t = r(1, 10)
+      return join([t, ...list(t, () => { const m = r(1, 40); return [r(0, m - 1), r(0, m - 1), m] })])
+    },
+    large: r => {
+      const t = 50_000
+      const qs = list(t, i => {
+        if (i === 0) return [0, 0, 1_000_000_000]
+        if (i === 1) return [0, 7, 1_000_000_000]
+        if (i % 3 === 0) {
+          const g = r(2, 500), m1 = r(2, 2_000_000), m = g * m1
+          return [g * r(1, m1 - 1), g * r(0, m1 - 1), m]
+        }
+        const m = r(500_000_000, 1_000_000_000)
+        return [r(0, m - 1), r(0, m - 1), m]
+      })
+      return [join([t, ...qs])]
+    }
+  },
+  '10-max-xor-pair': {
+    solve(input) {
+      const data = numbers(input), n = data[0]
+      const c0 = new Int32Array(30 * n + 5), c1 = new Int32Array(30 * n + 5)
+      let nodes = 1
+      const insert = x => {
+        let u = 0
+        for (let b = 29; b >= 0; b--) {
+          if ((x >>> b) & 1) {
+            if (!c1[u]) c1[u] = nodes++
+            u = c1[u]
+          } else {
+            if (!c0[u]) c0[u] = nodes++
+            u = c0[u]
+          }
+        }
+      }
+      insert(data[1])
+      let best = 0
+      for (let i = 2; i <= n; i++) {
+        const x = data[i]
+        let u = 0, cur = 0
+        for (let b = 29; b >= 0; b--) {
+          const bit = (x >>> b) & 1
+          if (bit ? c0[u] : c1[u]) {
+            cur |= 1 << b
+            u = bit ? c0[u] : c1[u]
+          } else {
+            u = bit ? c1[u] : c0[u]
+          }
+        }
+        if (cur > best) best = cur
+        insert(x)
+      }
+      return best
+    },
+    small: r => {
+      const n = r(2, 12)
+      return join([n, list(n, () => r(0, 63))])
+    },
+    large: r => {
+      const n = 100_000, MAX = (1 << 30) - 1
+      const a = list(n, i => i < 50_000 ? r(0, MAX) : (0x2AAA0 << 12) | r(0, 4095))
+      a[62345] = 0x15555555
+      a[87654] = 0x2AAAAAAA
+      return [join([n, a])]
+    }
+  },
+  '11-misere-nim': {
+    solve(input) {
+      const data = numbers(input), t = data[0], out = Array(t)
+      let p = 1
+      for (let tc = 0; tc < t; tc++) {
+        const n = data[p++]
+        let xorSum = 0, hasTwo = false
+        for (let i = 0; i < n; i++) {
+          const x = data[p++]
+          xorSum ^= x
+          if (x >= 2) hasTwo = true
+        }
+        out[tc] = (hasTwo ? xorSum !== 0 : xorSum === 0) ? 'FIRST' : 'SECOND'
+      }
+      return out.join('\n')
+    },
+    small: r => {
+      const t = r(1, 6), rows = [t]
+      for (let i = 0; i < t; i++) {
+        const n = r(1, 5)
+        rows.push(n, r(0, 2) === 0 ? list(n, () => 1) : list(n, () => r(1, 6)))
+      }
+      return join(rows)
+    },
+    large: r => {
+      const t = 1000, rows = [t]
+      for (let i = 0; i < t; i++) {
+        const mode = i % 4
+        const n = mode === 0 ? 100 : mode === 1 ? 99 : mode === 2 ? 101 : 100
+        let a
+        if (mode === 0 || mode === 1) a = list(n, () => 1)
+        else if (mode === 2) {
+          a = list(n, () => r(1, 1_000_000_000))
+          let x = 0
+          for (let j = 0; j < n - 1; j++) x ^= a[j]
+          a[n - 1] = x === 0 ? 1 : x
+        } else a = list(n, () => r(1, 1_000_000_000))
+        rows.push(n, a)
+      }
+      return [join(rows)]
+    }
   }
 }
 

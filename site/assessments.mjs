@@ -334,6 +334,39 @@ int main() {
 `
     },
     {
+      id: '01-subarray-sum-k',
+      afterNote: 'prefix_sums_and_diff_arrays.md',
+      title: 'Drill 6: Count Subarrays with Target Sum K',
+      difficulty: 'Core',
+      task: 'Read n and k (1 ≤ n ≤ 100,000, −10¹⁴ ≤ k ≤ 10¹⁴), followed by n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹, which may be negative or zero). Print the number of contiguous subarrays [l, r] (1 ≤ l ≤ r ≤ n) whose element sum equals k. Use 64-bit integers for both prefix sums and the total count.',
+      cases: [
+        tc('Mixed positive and negative values', '5 5\n1 2 3 -1 1', '3'),
+        tc('All zeros with k = 0', '4 0\n0 0 0 0', '10'),
+        tc('Zero sum with cancellations', '6 0\n3 -3 2 -2 0 5', '6'),
+        tc('Negative target sum k', '5 -3\n-1 -2 3 -3 -3', '5'),
+        tc('No matching subarray', '4 10\n1 2 3 2', '0'),
+        tc('64-bit prefix sum target', '3 2000000000\n1000000000 1000000000 -1000000000', '1'),
+        tc('Single matching element', '1 -5\n-5', '1')
+      ],
+      hints: [
+        'Let pref[i] = a[1] + ... + a[i] with pref[0] = 0. A subarray (l, r] sums to k iff pref[r] - pref[l] = k, i.e. pref[l] = pref[r] - k.',
+        'Maintain a hash map counting how many times each prefix sum value has occurred so far, initialized with count[0] = 1 for the empty prefix.',
+        'At each step, add count[pref - k] to the 64-bit answer before incrementing count[pref]. Note that sliding window fails because negative numbers break monotonicity!'
+      ],
+      pythonStarter: pyBase + 'n, k = map(int, input().split())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    long long k;
+    cin >> n >> k;
+    vector<long long> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+}
+`
+    },
+    {
       id: '01-backtrack',
       afterNote: 'complete_search_and_backtracking.md',
       title: 'Drill 4: Blocked N-Queens Count',
@@ -468,6 +501,38 @@ int main() {
     vector<long long> a(n), b(n);
     for (int i = 0; i < n; i++) cin >> a[i];
     for (int i = 0; i < n; i++) cin >> b[i];
+}
+`
+    },
+    {
+      id: '02-min-max-partition',
+      afterNote: 'binary_search_templates.md',
+      title: 'Drill 5: Minimize Maximum Subarray Sum in K Partitions',
+      difficulty: 'Core',
+      task: 'Read n and k (1 ≤ k ≤ n ≤ 100,000), followed by n positive integers a₁..aₙ (1 ≤ aᵢ ≤ 10⁹). Split the array into exactly k non-empty contiguous subarrays so that the largest sum among the k subarrays is as small as possible, and print that minimum possible maximum sum.',
+      cases: [
+        tc('Classic 5-element split into 3', '5 3\n2 4 7 3 5', '8'),
+        tc('Single partition (k = 1)', '4 1\n10 20 30 40', '100'),
+        tc('One element per partition (k = n)', '4 4\n5 12 3 9', '12'),
+        tc('Dominated by a single large element', '5 3\n1 1 100 1 1', '100'),
+        tc('Equal elements uneven split', '5 2\n6 6 6 6 6', '18'),
+        tc('64-bit sums with 10^9 values', '5 2\n1000000000 1000000000 1000000000 1000000000 1000000000', '3000000000'),
+        tc('Single element (n = 1, k = 1)', '1 1\n42', '42')
+      ],
+      hints: [
+        'For any candidate cap X ≥ max(a), greedily pack elements left-to-right into the current subarray and start a new subarray only when adding a[i] would exceed X.',
+        'Because all elements are positive, a valid split into ≤ k subarrays with cap X can always be refined into exactly k non-empty subarrays without increasing the maximum sum.',
+        'Binary search for the smallest X in [max(a), sum(a)] where the greedy partition uses at most k subarrays. Use 64-bit integers since sum(a) can reach 10¹⁴.'
+      ],
+      pythonStarter: pyBase + 'n, k = map(int, input().split())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, k;
+    cin >> n >> k;
+    vector<long long> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
 }
 `
     },
@@ -632,6 +697,38 @@ int main() {
     for (int i = 0; i < n; i++) cin >> a[i];
 }
 `
+    },
+    {
+      id: '03-sliding-window-max',
+      afterNote: 'sliding_window_templates.md',
+      title: 'Drill 4: Sliding Window Maximum',
+      difficulty: 'Core',
+      task: 'Read n and k (1 ≤ k ≤ n ≤ 100,000), followed by n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹). For every contiguous window of length k from left to right, find its maximum element and print all n − k + 1 maxima separated by single spaces.',
+      cases: [
+        tc('Standard sliding window', '8 3\n1 3 -1 -3 5 3 6 7', '3 3 5 5 6 7'),
+        tc('Window size k = 1', '4 1\n5 -2 9 0', '5 -2 9 0'),
+        tc('Full-array window k = n', '5 5\n-10 -3 -7 -2 -9', '-2'),
+        tc('Strictly decreasing array', '5 3\n9 7 5 3 1', '9 7 5'),
+        tc('Strictly increasing array', '5 3\n1 3 5 7 9', '5 7 9'),
+        tc('Duplicate maxima leaving window', '6 2\n4 4 4 1 4 4', '4 4 4 4 4'),
+        tc('Extreme ±10^9 values', '4 2\n-1000000000 1000000000 -1000000000 -999999999', '1000000000 1000000000 -999999999')
+      ],
+      hints: [
+        'Store indices (not just values) inside a deque so you can evict expired elements whose index is ≤ i - k from the front.',
+        'Before pushing index i at the back, pop all back indices j with a[j] ≤ a[i] — they are both older and no larger than a[i], so they can never be a future window maximum.',
+        'The deque stays strictly decreasing in value, so a[dq.front()] is the window maximum in O(1) amortized time per step (O(n) overall).'
+      ],
+      pythonStarter: pyBase + 'from collections import deque\nn, k = map(int, input().split())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, k;
+    cin >> n >> k;
+    vector<long long> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+}
+`
     }
   ],
 
@@ -761,6 +858,38 @@ int main() {
     for (int i = 0; i < n; i++) cin >> a[i];
 }
 `
+    },
+    {
+      id: '04-min-rooms',
+      afterNote: 'greedy_templates.md',
+      title: 'Drill 4: Minimum Concurrent Meeting Rooms',
+      difficulty: 'Core',
+      task: 'Read n (1 ≤ n ≤ 100,000), followed by n lines each containing two integers lᵢ and rᵢ (−10⁹ ≤ lᵢ < rᵢ ≤ 10⁹), representing a meeting that occupies the half-open time interval [lᵢ, rᵢ). If one meeting ends at time t and another starts at time t, they can share the same room. Print the minimum number of meeting rooms needed so that no two meetings in the same room overlap.',
+      cases: [
+        tc('Overlapping and back-to-back meetings', '4\n1 5\n2 6\n5 8\n7 9', '2'),
+        tc('Touching chain needs one room', '4\n1 3\n3 5\n5 7\n7 9', '1'),
+        tc('All nested meetings concurrent', '4\n1 10\n2 9\n3 8\n4 7', '4'),
+        tc('Duplicate identical meetings', '3\n5 10\n5 10\n5 10', '3'),
+        tc('Boundary tie-breaking burst at t = 5', '5\n0 5\n0 5\n5 10\n5 10\n5 10', '3'),
+        tc('Negative and ±10^9 timestamps', '3\n-1000000000 0\n0 1000000000\n-500000000 500000000', '2'),
+        tc('Single meeting', '1\n-7 7', '1')
+      ],
+      hints: [
+        'By Dilworth’s theorem on interval graphs, the minimum number of rooms equals the maximum number of meetings active at the same moment.',
+        'Turn each half-open interval [l, r) into two sweep-line events: (l, +1) for arriving and (r, -1) for leaving.',
+        'Sort events by (time ascending, delta ascending) so departures (-1) are processed strictly before arrivals (+1) at equal timestamps, then take the maximum prefix sum.'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\nmeetings = [tuple(map(int, input().split())) for _ in range(n)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<pair<long long, long long>> meetings(n);
+    for (int i = 0; i < n; i++) cin >> meetings[i].first >> meetings[i].second;
+}
+`
     }
   ],
 
@@ -845,6 +974,38 @@ int main() {
 `
     },
     {
+      id: '05-inversions',
+      afterNote: 'fenwick_tree.md',
+      title: 'Drill 11: Count Array Inversions',
+      difficulty: 'Challenge',
+      task: 'Read n (1 ≤ n ≤ 100,000), followed by n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹, duplicates allowed). Print the number of inversion pairs (i, j) with 1 ≤ i < j ≤ n and aᵢ > aⱼ in 64-bit integer arithmetic.',
+      cases: [
+        tc('Standard permutation', '5\n2 4 1 3 5', '3'),
+        tc('Strictly decreasing (max inversions)', '5\n5 4 3 2 1', '10'),
+        tc('Already sorted with negatives', '5\n-10 -3 0 4 9', '0'),
+        tc('Duplicates (equal elements are not inversions)', '6\n3 1 3 2 3 1', '7'),
+        tc('All equal values', '4\n7 7 7 7', '0'),
+        tc('Extreme ±10^9 values with duplicates', '4\n1000000000 -1000000000 0 -1000000000', '4'),
+        tc('Single element', '1\n-1000000000', '0')
+      ],
+      hints: [
+        'Coordinate-compress the array values into 1-based ranks 1..m so they can index a Fenwick Tree (Binary Indexed Tree) of size m.',
+        'Scan left to right: after processing i previous elements, query(rank[i]) counts how many previous elements satisfy a[k] ≤ a[i], so i - query(rank[i]) is the number of earlier elements strictly greater than a[i].',
+        'Add that count to a 64-bit accumulator (up to n(n - 1)/2 ≈ 5 × 10⁹), then update the Fenwick Tree at rank[i] by +1.'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+}
+`
+    },
+    {
       id: '05-segtree',
       afterNote: 'segment_tree.md',
       title: 'Drill 3: Point Set & Range Minimum Count (Segment Tree)',
@@ -916,6 +1077,38 @@ int main() {
     cin >> n;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
+}
+`
+    },
+    {
+      id: '05-hist-rect',
+      afterNote: 'monotonic_stack_and_queue.md',
+      title: 'Drill 10: Largest Rectangle in a Histogram',
+      difficulty: 'Challenge',
+      task: 'Read n (1 ≤ n ≤ 100,000), followed by n non-negative integers h₁..hₙ (0 ≤ hᵢ ≤ 10⁹) representing the heights of n consecutive histogram bars, each of width 1. Print the maximum area of an axis-aligned rectangle contained inside the histogram (use 64-bit integers).',
+      cases: [
+        tc('Classic histogram', '6\n2 1 5 6 2 3', '10'),
+        tc('Zero-height dividers', '7\n4 4 0 3 3 3 0', '9'),
+        tc('All zero heights', '4\n0 0 0 0', '0'),
+        tc('Strictly increasing heights', '5\n1 2 3 4 5', '9'),
+        tc('Strictly decreasing heights', '5\n5 4 3 2 1', '9'),
+        tc('64-bit area with 10^9 bars', '5\n1000000000 1000000000 1000000000 1000000000 1000000000', '5000000000'),
+        tc('Single tall bar', '1\n1000000000', '1000000000')
+      ],
+      hints: [
+        'An optimal rectangle always has height equal to some bar h[k], extending left to the nearest strictly shorter bar L[k] and right to the nearest strictly shorter bar R[k].',
+        'Maintain a monotonically increasing stack of bar indices and append a sentinel bar of height 0 at index n to flush remaining bars cleanly.',
+        'When bar i has height ≤ h[stack.top()], pop idx: its right boundary is i, its left boundary is the new stack.top() (or -1 if empty), so its maximal width is i - left - 1. Multiply height * width in 64-bit arithmetic!'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\nh = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> h(n);
+    for (int i = 0; i < n; i++) cin >> h[i];
 }
 `
     },
@@ -1132,6 +1325,38 @@ int main() {
 `
     },
     {
+      id: '06-coin-ways',
+      afterNote: '01_knapsack_and_subsets.md',
+      title: 'Drill 10: Unbounded Coin Combinations',
+      difficulty: 'Core',
+      task: 'Read n and x (1 ≤ n ≤ 100, 0 ≤ x ≤ 50,000), followed by n distinct positive coin values c₁..cₙ (1 ≤ cᵢ ≤ 50,000). With an unlimited supply of each coin, print the number of order-independent combinations (multisets) of coins that sum to x, modulo 1,000,000,007. (For example, 2 + 3 and 3 + 2 count as one combination; for x = 0, the answer is 1.)',
+      cases: [
+        tc('Classic 3 coins summing to 9', '3 9\n2 3 5', '3'),
+        tc('Unordered vs ordered check', '2 5\n1 2', '3'),
+        tc('Impossible odd target from even coins', '3 7\n2 4 6', '0'),
+        tc('Zero target sum (empty multiset)', '3 0\n5 10 25', '1'),
+        tc('All coins exceed target', '3 4\n5 10 20', '0'),
+        tc('Unsorted denominations', '4 10\n10 5 2 1', '11'),
+        tc('Four denominations to 20', '4 20\n1 2 5 10', '40')
+      ],
+      hints: [
+        'Let dp[s] be the number of unordered ways to make sum s, initialized with dp[0] = 1 and dp[1..x] = 0.',
+        'Loop over coins in the OUTER loop and sums s from c up to x in the INNER loop (forward): dp[s] = (dp[s] + dp[s - c]) % MOD.',
+        'Putting coins on the outside prevents counting permutations like 2 + 3 and 3 + 2 separately, while going forward lets each coin be reused arbitrarily many times.'
+      ],
+      pythonStarter: pyBase + 'MOD = 10**9 + 7\nn, x = map(int, input().split())\ncoins = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, x;
+    cin >> n >> x;
+    vector<int> coins(n);
+    for (int i = 0; i < n; i++) cin >> coins[i];
+}
+`
+    },
+    {
       id: '06-grid-paths',
       afterNote: 'grid_and_paths_dp.md',
       title: 'Drill 2: Count Open Grid Paths',
@@ -1196,6 +1421,36 @@ int main() {
 `
     },
     {
+      id: '06-edit-distance',
+      afterNote: 'lis_and_lcs.md',
+      title: 'Drill 11: Minimum Edit Distance (Levenshtein)',
+      difficulty: 'Core',
+      task: 'Read two non-empty lowercase English strings s and t on separate lines (1 ≤ |s|, |t| ≤ 1,000). In one operation (cost 1), you can insert a character, delete a character, or replace a character in s. Print the minimum number of operations required to transform s into t.',
+      cases: [
+        tc('Classic love -> movie', 'love\nmovie', '2'),
+        tc('Textbook kitten -> sitting', 'kitten\nsitting', '3'),
+        tc('Identical strings', 'algorithm\nalgorithm', '0'),
+        tc('Disjoint strings of different lengths', 'abc\ndefgh', '5'),
+        tc('Pure insertions', 'cat\ncaterpillar', '8'),
+        tc('Pure deletions', 'abracadabra\nabra', '7'),
+        tc('Single character substitution', 'a\nz', '1')
+      ],
+      hints: [
+        'Let dp[i][j] be the minimum edit distance between prefix s[0..i-1] and prefix t[0..j-1], with base cases dp[i][0] = i and dp[0][j] = j.',
+        'For i, j ≥ 1: dp[i][j] = min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (s[i - 1] != t[j - 1])).',
+        'You only need the previous and current rows (O(|t|) memory) to keep the O(|s| · |t|) DP cache-friendly and fast.'
+      ],
+      pythonStarter: pyBase + 's = input().strip()\nt = input().strip()\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s, t;
+    cin >> s >> t;
+}
+`
+    },
+    {
       id: '06-interval-dp',
       afterNote: 'interval_and_range_dp.md',
       title: 'Drill 4: Minimum Cost Stone Merging (Interval DP)',
@@ -1255,6 +1510,43 @@ int main() {
     cin >> n;
     vector<long long> w(n + 1);
     for (int i = 1; i <= n; i++) cin >> w[i];
+    vector<vector<int>> adj(n + 1);
+    for (int i = 0; i < n - 1; i++) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+}
+`
+    },
+    {
+      id: '06-reroot-dist',
+      afterNote: 'tree_dp.md',
+      title: 'Drill 12: Tree Distance Sums (Rerooting DP)',
+      difficulty: 'Challenge',
+      task: 'Read n (1 ≤ n ≤ 100,000), followed by n − 1 lines each containing two integers u and v (1 ≤ u, v ≤ n) describing an unweighted undirected tree. For each vertex r, let D(r) be the sum of edge distances from r to all n vertices in the tree. Print two 64-bit integers separated by a space: min D(r) and max D(r) over all 1 ≤ r ≤ n.',
+      cases: [
+        tc('5-node asymmetric tree', '5\n1 2\n1 3\n3 4\n3 5', '5 9'),
+        tc('Star graph on 5 nodes', '5\n1 2\n1 3\n1 4\n1 5', '4 7'),
+        tc('Path graph on 4 nodes', '4\n1 2\n2 3\n3 4', '4 6'),
+        tc('Single vertex tree', '1', '0 0'),
+        tc('Two vertices', '2\n1 2', '1 1'),
+        tc('Broom tree (7 nodes)', '7\n1 2\n2 3\n3 4\n4 5\n5 6\n5 7', '11 20'),
+        tc('Balanced binary tree (7 nodes)', '7\n1 2\n1 3\n2 4\n2 5\n3 6\n3 7', '10 16')
+      ],
+      hints: [
+        'Root the tree at vertex 1 and compute BFS/DFS order, parent[u], depth[u], and subtree sizes sub[u] in a bottom-up pass; then D(1) = sum of depth[u] over all u.',
+        'When moving the root from parent p to child u, the sub[u] vertices inside u’s subtree get 1 step closer while the remaining (n - sub[u]) vertices get 1 step farther: D(u) = D(p) + n - 2 * sub[u].',
+        'Run the top-down rerooting pass iteratively (avoiding deep recursion on a 100,000-node path!) and use 64-bit integers since max D(r) can reach n(n - 1)/2 ≈ 5 × 10⁹.'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\nadj = [[] for _ in range(n + 1)]\nfor _ in range(n - 1):\n    u, v = map(int, input().split())\n    adj[u].append(v)\n    adj[v].append(u)\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
     vector<vector<int>> adj(n + 1);
     for (int i = 0; i < n - 1; i++) {
         int u, v;
@@ -1427,6 +1719,79 @@ int main() {
     vector<vector<int>> adj(n + 1);
 
     while (m--) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+}
+`
+    },
+    {
+      id: '07-01-bfs',
+      afterNote: 'graph_traversal_bfs_dfs.md',
+      title: 'Drill 11: 0-1 BFS Shortest Path',
+      difficulty: 'Challenge',
+      task: 'Read n and m (1 ≤ n ≤ 100,000, 0 ≤ m ≤ 200,000), followed by m lines each containing three integers u v w (1 ≤ u, v ≤ n, w ∈ {0, 1}), representing a directed edge from u to v of weight w (parallel edges and self-loops may appear). Print the minimum total weight of a path from vertex 1 to vertex n, or -1 if vertex n is unreachable.',
+      cases: [
+        tc('Zero-weight detour beats direct weight-1 edge', '4 4\n1 4 1\n1 2 0\n2 3 0\n3 4 0', '0'),
+        tc('Mixed 0 and 1 shortest path', '5 6\n1 2 1\n1 3 0\n3 4 1\n4 2 0\n2 5 0\n3 5 1', '1'),
+        tc('Disconnected target', '4 2\n1 2 0\n3 4 0', '-1'),
+        tc('Direction matters (reverse edge only)', '3 2\n1 2 0\n3 2 0', '-1'),
+        tc('Parallel edges and self-loop', '2 3\n1 2 1\n1 2 0\n1 1 0', '0'),
+        tc('Single vertex (n = 1, m = 0)', '1 0', '0'),
+        tc('All weight-1 chain', '5 4\n1 2 1\n2 3 1\n3 4 1\n4 5 1', '4')
+      ],
+      hints: [
+        'Use a deque instead of a priority queue: initialize dist[1] = 0, dist[2..n] = INF, and push vertex 1 into the deque.',
+        'When relaxing an edge (u -> v, w) with dist[u] + w < dist[v], update dist[v] and push v to the FRONT if w == 0, or to the BACK if w == 1.',
+        'Skip stale deque entries (or mark vertices processed on first pop) so every edge is examined at most once in O(n + m) time.'
+      ],
+      pythonStarter: pyBase + 'from collections import deque\nn, m = map(int, input().split())\nadj = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    u, v, w = map(int, input().split())\n    adj[u].append((v, w))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<vector<pair<int, int>>> adj(n + 1);
+    for (int i = 0; i < m; i++) {
+        int u, v, w;
+        cin >> u >> v >> w;
+        adj[u].push_back({v, w});
+    }
+}
+`
+    },
+    {
+      id: '07-bipartite',
+      afterNote: 'graph_traversal_bfs_dfs.md',
+      title: 'Drill 12: Bipartite Check & Max Independent Side',
+      difficulty: 'Core',
+      task: 'Read n and m (1 ≤ n ≤ 100,000, 0 ≤ m ≤ 200,000), followed by m lines each containing two integers u and v (1 ≤ u, v ≤ n) representing an undirected graph (which may be disconnected and may contain parallel edges or self-loops). If the graph is not bipartite, print -1. Otherwise, print the maximum number of vertices that can be assigned color 0 across all connected components (i.e. ∑ max(|A_c|, |B_c|)).',
+      cases: [
+        tc('Disconnected bipartite (star + edge + isolated)', '7 4\n1 2\n1 3\n1 4\n5 6', '5'),
+        tc('Odd cycle triangle', '3 3\n1 2\n2 3\n3 1', '-1'),
+        tc('Even cycle C4', '4 4\n1 2\n2 3\n3 4\n4 1', '2'),
+        tc('Odd cycle C5 in second component', '7 6\n1 2\n3 4\n4 5\n5 6\n6 7\n7 3', '-1'),
+        tc('Self-loop is not bipartite', '3 2\n1 2\n3 3', '-1'),
+        tc('Empty graph (all isolated vertices)', '5 0', '5'),
+        tc('Parallel edges on bipartite path', '4 4\n1 2\n2 1\n2 3\n3 4', '2')
+      ],
+      hints: [
+        'Initialize color[1..n] = -1 and loop over every vertex s from 1 to n so disconnected components and isolated vertices are all visited.',
+        'Run BFS from each uncolored vertex s with color[s] = 0, coloring each unvisited neighbor with color[u] ^ 1 and counting c0 and c1 in that component.',
+        'If any edge (u, v) satisfies color[u] == color[v] (including a self-loop u == v), print -1 immediately; otherwise add max(c0, c1) for each component.'
+      ],
+      pythonStarter: pyBase + 'from collections import deque\nn, m = map(int, input().split())\nadj = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    u, v = map(int, input().split())\n    adj[u].append(v)\n    adj[v].append(u)\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<vector<int>> adj(n + 1);
+    for (int i = 0; i < m; i++) {
         int u, v;
         cin >> u >> v;
         adj[u].push_back(v);
@@ -2045,6 +2410,40 @@ int main() {
 `
     },
     {
+      id: '09-linear-congruence',
+      afterNote: 'gcd_extended_euclidean.md',
+      title: 'Drill 11: Batch Linear Congruences',
+      difficulty: 'Challenge',
+      task: 'Read t (1 ≤ t ≤ 50,000), followed by t lines each containing three integers a, b, and m (1 ≤ m ≤ 10⁹, 0 ≤ a, b < m). For each query, print the smallest non-negative integer x (0 ≤ x < m) satisfying a · x ≡ b (mod m), or print -1 if no solution exists.',
+      cases: [
+        tc('Coprime moduli', '3\n3 2 7\n5 1 11\n4 3 9', '3\n9\n3'),
+        tc('Non-coprime solvable (gcd > 1)', '3\n6 4 10\n12 6 18\n4 2 6', '4\n2\n2'),
+        tc('Unsolvable congruences', '3\n6 5 10\n4 1 8\n0 3 7', '-1\n-1\n-1'),
+        tc('Zero coefficients (a = 0 or b = 0)', '4\n0 0 1\n0 0 1000000000\n7 0 15\n0 1 2', '0\n0\n0\n-1'),
+        tc('Large 10^9 moduli (64-bit products)', '3\n999999936 1 999999937\n999999936 999999935 999999937\n3 1 1000000000', '999999936\n2\n666666667'),
+        tc('Identity a = 1 and m = 1', '3\n1 0 5\n1 999999999 1000000000\n0 0 1', '0\n999999999\n0'),
+        tc('Smallest non-negative solution mod m/g', '3\n8 4 12\n9 6 15\n10 5 25', '2\n4\n3')
+      ],
+      hints: [
+        'Run the Extended Euclidean Algorithm on (a, m) to find g = gcd(a, m) and integers x₀, y₀ with a·x₀ + m·y₀ = g.',
+        'A solution exists iff g divides b (note: when a = 0, g = m, so only b = 0 has a solution, namely x = 0).',
+        'Divide through by g: let m′ = m / g and b′ = b / g. Then the smallest non-negative solution is x = ((x₀ % m′ + m′) % m′) * b′ % m′ — compute the product in 64-bit arithmetic!'
+      ],
+      pythonStarter: pyBase + 't = int(input())\nfor _ in range(t):\n    a, b, m = map(int, input().split())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int t;
+    cin >> t;
+    while (t--) {
+        long long a, b, m;
+        cin >> a >> b >> m;
+    }
+}
+`
+    },
+    {
       id: '09-sieve',
       afterNote: 'primes_and_sieve.md',
       title: 'Drill 2: Count Primes Up To N (Sieve)',
@@ -2062,6 +2461,36 @@ int main() {
         'Create a boolean array is_prime of size n + 1 initialized to True; mark 0 and 1 False.',
         'For p from 2 up to int(n ** 0.5), if is_prime[p], mark multiples starting from p * p.',
         'Sum is_prime.'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+}
+`
+    },
+    {
+      id: '09-totient-sum',
+      afterNote: 'primes_and_sieve.md',
+      title: 'Drill 10: Sum of Euler’s Totient',
+      difficulty: 'Challenge',
+      task: 'Read a single integer n (1 ≤ n ≤ 1,000,000). Compute and print ∑_{i=1}^{n} φ(i), where φ(i) is Euler’s totient function (the count of integers k in [1, i] with gcd(k, i) = 1). Use an O(n) linear sieve and 64-bit arithmetic.',
+      cases: [
+        tc('n = 1', '1', '1'),
+        tc('n = 2', '2', '2'),
+        tc('n = 6', '6', '12'),
+        tc('n = 10', '10', '32'),
+        tc('n = 100', '100', '3044'),
+        tc('n = 1000', '1000', '304192'),
+        tc('n = 100000 (exceeds 32-bit signed int)', '100000', '3039650754')
+      ],
+      hints: [
+        'Use a linear sieve (Euler sieve) where every composite number v = i · p is visited exactly once by its smallest prime factor p.',
+        'Initialize phi[1] = 1. When i is prime, phi[i] = i - 1. For each prime p in the list with i · p ≤ n: if p divides i, set phi[i · p] = phi[i] * p and break; otherwise set phi[i · p] = phi[i] * (p - 1).',
+        'Sum phi[1..n] into a 64-bit integer (for n = 10⁶, the sum is ~3.04 × 10¹¹, which overflows 32-bit int).'
       ],
       pythonStarter: pyBase + 'n = int(input())\n',
       cppStarter: `#include <bits/stdc++.h>
@@ -2467,6 +2896,38 @@ int main() {
 `
     },
     {
+      id: '10-max-xor-pair',
+      afterNote: 'trie_prefix_tree.md',
+      title: 'Drill 7: Maximum Pairwise XOR (Bitwise Trie)',
+      difficulty: 'Challenge',
+      task: 'Read n (2 ≤ n ≤ 100,000), followed by n integers a₁..aₙ (0 ≤ aᵢ < 2³⁰). Print the maximum value of aᵢ ⊕ aⱼ (bitwise XOR) over all pairs of indices 1 ≤ i < j ≤ n.',
+      cases: [
+        tc('Classic 6-element array', '6\n3 10 5 25 2 8', '28'),
+        tc('All equal values (distinct indices yield 0)', '4\n7 7 7 7', '0'),
+        tc('Zero and powers of two', '5\n0 1 2 4 8', '12'),
+        tc('Full 30-bit complementary pair', '4\n0 1073741823 536870911 536870912', '1073741823'),
+        tc('Minimum size n = 2', '2\n13 27', '22'),
+        tc('Shared high bits differ only in low bits', '4\n1000000 1000001 1000002 1000003', '3'),
+        tc('Duplicates with distinct optimal pair', '5\n14 14 70 53 70', '115')
+      ],
+      hints: [
+        'Insert each number’s 30-bit binary representation from the most significant bit (bit 29) down to bit 0 into a binary trie.',
+        'To find the best XOR partner for x among previously inserted numbers, greedily follow the opposite bit (1 - bit) whenever that child exists; otherwise take the matching bit.',
+        'Insert a[0] first, then for each i from 1 to n - 1 query x = a[i] before inserting it so you only pair distinct indices i != j in O(30 · n) time.'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+}
+`
+    },
+    {
       id: '10-sethash',
       afterNote: 'set_and_tree_hashing.md',
       title: 'Drill 5: Even-Frequency Subarrays (Zobrist Hashing)',
@@ -2593,6 +3054,42 @@ int main() {
     cin >> n;
     vector<long long> piles(n);
     for (long long &x : piles) cin >> x;
+}
+`
+    },
+    {
+      id: '11-misere-nim',
+      afterNote: 'game_theory_nim.md',
+      title: 'Drill 4: Misère Nim Winner',
+      difficulty: 'Core',
+      task: 'Read t (1 ≤ t ≤ 1,000) test cases. Each test case has an integer n (1 ≤ n ≤ 100,000, total ∑n ≤ 100,000) followed by n positive integers a₁..aₙ (1 ≤ aᵢ ≤ 10⁹), the sizes of n stone piles. On each turn a player removes at least 1 stone from a single pile. Under Misère play, the player who takes the last stone LOSES. For each test case, print FIRST if the first player wins with optimal play, or SECOND otherwise.',
+      cases: [
+        tc('Basic small games', '4\n1\n1\n2\n1 1\n1\n5\n2\n2 2', 'SECOND\nFIRST\nFIRST\nSECOND'),
+        tc('All-ones parity endgame', '4\n3\n1 1 1\n4\n1 1 1 1\n5\n1 1 1 1 1\n6\n1 1 1 1 1 1', 'SECOND\nFIRST\nSECOND\nFIRST'),
+        tc('Single pile >= 2 with ones', '3\n3\n1 1 2\n4\n1 1 1 2\n2\n1 2', 'FIRST\nFIRST\nFIRST'),
+        tc('Zero-XOR losing states with piles >= 2', '3\n3\n1 2 3\n4\n2 2 5 5\n3\n4 5 1', 'SECOND\nSECOND\nSECOND'),
+        tc('Large 10^9 piles', '2\n2\n1000000000 1000000000\n3\n1000000000 1000000000 1', 'SECOND\nFIRST'),
+        tc('Single pile of 2 vs three piles of 3', '2\n1\n2\n3\n3 3 3', 'FIRST\nFIRST'),
+        tc('Misère trap: [1, 1] vs [1, 1, 3]', '2\n2\n1 1\n3\n1 1 3', 'FIRST\nFIRST')
+      ],
+      hints: [
+        'Check whether every pile has size 1 (all piles ≤ 1). In that endgame, moves are forced: FIRST wins iff the count of 1-piles is even.',
+        'If at least one pile has size ≥ 2, Misère Nim has the exact same winning condition as normal Nim: FIRST wins iff the bitwise XOR of all pile sizes is non-zero.',
+        'Why? Whenever a winning player is about to reduce the last pile of size ≥ 2, they can choose to reduce it to either 0 or 1 to force an odd number of 1-piles onto the opponent!'
+      ],
+      pythonStarter: pyBase + 't = int(input())\nfor _ in range(t):\n    n = int(input())\n    a = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int t;
+    cin >> t;
+    while (t--) {
+        int n;
+        cin >> n;
+        vector<long long> a(n);
+        for (int i = 0; i < n; i++) cin >> a[i];
+    }
 }
 `
     },
