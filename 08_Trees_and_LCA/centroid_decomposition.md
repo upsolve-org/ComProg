@@ -103,6 +103,8 @@ import sys
 
 def count_paths_of_length_k(n, adj, k):
     """Count unordered pairs (u, v) at distance exactly k in O(N log N)."""
+    if k <= 0 or k >= n:
+        return 0
     removed = [False] * n
     parent = [-1] * n
     sz = [0] * n

@@ -86,6 +86,7 @@ Complete program implementing exact-length-$K$ path counting (with iterative com
 using namespace std;
 
 long long countPathsOfLengthK(int n, const vector<vector<int>>& adj, int k) {
+    if (k <= 0 || k >= n) return 0;
     vector<char> removed(n, 0);
     vector<int> parent(n, -1), sz(n, 0), cnt(k + 1, 0);
     vector<int> order, sub;
