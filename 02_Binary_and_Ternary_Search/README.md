@@ -1,111 +1,77 @@
----
-tags:
-  - cp/algorithms
-  - cp/binary-search
----
+# Binary and Ternary Search
 
-[[Home|🏠 Dashboard]] ❯ **Module 02: Binary and Ternary Search**
+Binary search and ternary search reduce massive search spaces—up to $10^{18}$ integers or continuous real intervals—down to a handful of probes. In competitive programming, locating an element in a sorted array is only the beginning; the signature contest application is **Binary Search on the Answer**, which converts difficult optimization problems ("minimize the maximum..." or "maximize the minimum...") into straightforward feasibility checks.
 
----
+## Monotonicity and Binary Search
 
-# Module 02: Binary and Ternary Search
+Binary search applies to any boolean predicate $P(x) \in \{\text{False}, \text{True}\}$ over an ordered domain $[L, R]$ whenever $P$ is **monotonic**, meaning it flips truth value at most once:
+$$\text{False, False, } \dots, \text{ False, True, True, } \dots, \text{ True}$$
+or the reverse:
+$$\text{True, True, } \dots, \text{ True, False, False, } \dots, \text{ False}$$
 
-*References from [[12_Reference_and_Catalog/codeforces_catalog_full.md|Codeforces Catalog]]:*
-- [EDU: Binary Search by pashka](https://codeforces.com/blog/entry/67568)
-- [Bin search and relative error by Um_nik](https://codeforces.com/blog/entry/63085)
-- [Multi-dimensional ternary search by adamant](https://codeforces.com/blog/entry/60702)
+Each probe at the midpoint $m = \lfloor (lo + hi) / 2 \rfloor$ discards half of the remaining candidates. Over an interval of width $W = R - L + 1$, binary search terminates in at most $\lceil \log_2 W \rceil$ evaluations—only 60 probes for $W = 10^{18}$.
 
-Binary Search is one of the most versatile and powerful algorithmic paradigms in competitive programming. It extends far beyond finding an element in a sorted list: its primary competitive use is **Binary Search on Answer**.
+### Worked Example: Finding the First Index $\ge \text{target}$
 
----
-
-## 🔍 1. The Monotonicity Condition
-
-Binary search can be applied to any predicate $P(x) \in \{0, 1\}$ (or $\{\text{False}, \text{True}\}$) as long as $P(x)$ is **monotonic**:
-$$\text{False, False, False, } \dots \text{ False, True, True, True} \dots$$
-Or the reverse:
-$$\text{True, True, True, } \dots \text{ True, False, False, False} \dots$$
-
-### The Invariant Loop Pattern
-To avoid off-by-one errors and infinite loops:
-```python
-lo = min_possible
-hi = max_possible
-ans = -1
-
-while lo <= hi:
-    mid = (lo + hi) // 2
-    if check(mid):
-        ans = mid
-        # To find the minimum valid answer:
-        hi = mid - 1
-        # (Or to find maximum valid answer: lo = mid + 1)
-    else:
-        lo = mid + 1
-```
-
-### Worked Example
-The test array is `[1, 10, 10, 10, 20, 30]` and the predicate is `a[i] >= 10`. Wrapping it in one function makes the loop reusable for "first $\ge x$", "first $\ge$ a computed bound", and so on:
+On `a = [1, 10, 10, 10, 20, 30]` with predicate `a[i] >= 10`, maintain the invariant that the answer (if one exists) lies in `[lo, hi]` or has already been recorded in `ans`:
 
 ```python
-a = [1, 10, 10, 10, 20, 30]
-
-
 def first_at_least(a, target):
     lo, hi, ans = 0, len(a) - 1, -1
     while lo <= hi:
-        mid = (lo + hi) // 2
+        mid = lo + (hi - lo) // 2
         if a[mid] >= target:
-            ans = mid        # remember it, then look further left
+            ans = mid          # valid candidate; search left for an earlier one
             hi = mid - 1
         else:
             lo = mid + 1
     return ans
 
 
-print(first_at_least(a, 10), "·", a[first_at_least(a, 10)], "·", first_at_least(a, 15))
+a = [1, 10, 10, 10, 20, 30]
+print(first_at_least(a, 10))  # 1 (first of the three 10s)
+print(first_at_least(a, 15))  # 4 (value 20)
+print(first_at_least(a, 99))  # -1 (none)
 ```
 
-The trace probes `mid = 2` (holds, `ans = 2`), `mid = 0` (fails), `mid = 1` (holds, `ans = 1`), then stops with `lo = 2 > hi = 0`. Three probes settle a six-element array; the duplicate `10`s are why the boundary is `1` and not `2`.
+Trace for `target = 10`:
+1. `lo = 0, hi = 5 -> mid = 2`, `a[2] = 10 >= 10` holds: `ans = 2, hi = 1`.
+2. `lo = 0, hi = 1 -> mid = 0`, `a[0] = 1 >= 10` fails: `lo = 1`.
+3. `lo = 1, hi = 1 -> mid = 1`, `a[1] = 10 >= 10` holds: `ans = 1, hi = 0`.
+4. `lo = 1 > hi = 0`: loop stops and returns `1`.
 
----
+## Built-In C-Speed Binary Search: `bisect`
 
-## ⚡ 2. Built-in Python: `bisect`
+For sorted Python lists, the standard library `bisect` module runs in C:
+- `bisect.bisect_left(a, x)`: first index `i` where `a[i] >= x` (or `len(a)` if all elements are `< x`).
+- `bisect.bisect_right(a, x)`: first index `i` where `a[i] > x` (or `len(a)` if all elements are `<= x`).
+- Count of elements equal to `x`: `bisect_right(a, x) - bisect_left(a, x)`.
+- Count of elements in inclusive value range `[L, R]`: `bisect_right(a, R) - bisect_left(a, L)`.
 
-The standard library `bisect` module is implemented in optimized C:
-- `bisect.bisect_left(arr, x)`: Returns the first index where `arr[i] >= x` (C++ `std::lower_bound`).
-- `bisect.bisect_right(arr, x)`: Returns the first index where `arr[i] > x` (C++ `std::upper_bound`).
+## Floating-Point Binary Search
 
----
+On real domains, never write `while hi - lo > 1e-9`. When `lo` and `hi` are near $10^9$, IEEE 754 `float` (53 bits of significand) has spacing $\approx 2 \times 10^{-7} > 10^{-9}$, causing an **infinite loop**. Instead, execute a fixed iteration count (80 to 100 iterations):
+$$\frac{hi - lo}{2^{100}} < 10^{-30} \cdot (hi - lo)$$
+which achieves full 64-bit IEEE double precision with guaranteed termination.
 
-## 📈 3. Floating-Point Binary Search
-
-For continuous mathematical functions, avoid `while abs(hi - lo) > 1e-9` because floating-point precision loss can cause infinite loops. Instead, run a fixed number of iterations (e.g. 60–100 iterations provides $< 10^{-18}$ error):
 ```python
-lo = 0.0
-hi = 1e9
-for _ in range(80):
-    mid = (lo + hi) / 2.0
-    if check(mid):
-        hi = mid
-    else:
-        lo = mid
+def float_bisect(lo, hi, check, iterations=100):
+    for _ in range(iterations):
+        mid = (lo + hi) * 0.5
+        if check(mid):
+            hi = mid
+        else:
+            lo = mid
+    return (lo + hi) * 0.5
 ```
 
----
+## Ternary Search on Unimodal Functions
 
-## 🏔️ 4. Ternary Search (Unimodal Functions)
+When an objective function $f(x)$ is **strictly unimodal** (strictly decreasing to a unique minimum then strictly increasing, or strictly increasing to a unique peak then strictly decreasing), evaluating two interior trisection points:
+$$m_1 = lo + \frac{hi - lo}{3}, \qquad m_2 = hi - \frac{hi - lo}{3}$$
+eliminates one-third of the search interval on every step. For integer domains, stop when `hi - lo <= 2` and inspect the remaining $\le 3$ integers directly—or even better, binary search on the discrete derivative `f(mid) <= f(mid + 1)` whenever no flat plateaus exist.
 
-Used when a function $f(x)$ is strictly increasing then strictly decreasing (or vice versa), having a single maximum (or minimum).
-By evaluating two points $m_1 = lo + \frac{hi - lo}{3}$ and $m_2 = hi - \frac{hi - lo}{3}$, one third of the search space is eliminated in each iteration.
+## Included Source Files
 
----
-
-## 📂 Included Source Files & Templates
-- 🔍 [[02_Binary_and_Ternary_Search/binary_search_templates.py|binary_search_templates.py]] — Invariant BS, `bisect`, answer predicate search
-- 🏔️ [[02_Binary_and_Ternary_Search/ternary_search.py|ternary_search.py]] — Discrete & float ternary search
-- 💡 [[02_Binary_and_Ternary_Search/practice_problems.py|practice_problems.py]] — Aggressive Cows (maximum minimum distance)
-
----
-
-⏮️ Previous: [[01_Foundations_and_Complexity/README|01 Foundations & Complexity]] | 🏠 [[Home|Dashboard]] | ⏭️ Next: [[03_Two_Pointers_and_Sliding_Window/README|03 Two Pointers & Sliding Window]]
+- `binary_search_templates.md` — Loop invariants, lower/upper bound, `bisect`, binary search on answer, fractional maximization, and real bisection.
+- `ternary_search.md` — Unimodality proofs, continuous and integer ternary search, golden-section search, and 2D nested optimization.
