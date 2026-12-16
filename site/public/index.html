@@ -51,7 +51,17 @@
           <nav id="pagination" class="pagination" aria-label="Lesson navigation"></nav>
         </div>
         <section id="workspace" class="workspace" aria-label="Code workspace" hidden>
-          <div class="workspace-head"><span class="filename" id="filename">main.py</span><button type="button" id="reset">Reset code</button></div>
+          <div class="workspace-head">
+            <span class="filename" id="filename">main.py</span>
+            <div class="workspace-actions">
+              <div class="editor-font-group" role="group" aria-label="Editor font size">
+                <button type="button" id="font-dec" class="workspace-tool-btn editor-font-btn" aria-label="Decrease editor font size" title="Decrease editor font size">A-</button>
+                <button type="button" id="font-inc" class="workspace-tool-btn editor-font-btn" aria-label="Increase editor font size" title="Increase editor font size">A+</button>
+              </div>
+              <button type="button" id="copy-code" class="workspace-tool-btn" aria-label="Copy code to clipboard" title="Copy code to clipboard">Copy code</button>
+              <button type="button" id="reset" class="workspace-tool-btn">Reset code</button>
+            </div>
+          </div>
           <div id="editor"></div>
           <div class="console">
             <div class="tools"><button type="button" id="run-tests" class="primary" title="Run visible tests (Ctrl+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><span id="run-tests-label">Run tests</span><kbd class="kbd kbd-on-primary" id="run-tests-kbd" aria-hidden="true">Ctrl+↵</kbd></button><button type="button" id="run" title="Run with custom input">Run my input</button><button type="button" id="check" class="paper" title="Submit to the judge (Ctrl+Shift+Enter)" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"><span>Submit to the judge</span><kbd class="kbd kbd-on-paper" id="check-kbd" aria-hidden="true">Ctrl+⇧+↵</kbd></button></div>

@@ -39,6 +39,9 @@ const storage = {
   shared(key) {
     try { return localStorage.getItem('comprog:' + key) } catch { return null }
   },
+  setShared(key, value) {
+    try { localStorage.setItem('comprog:' + key, value) } catch { /* Storage is optional. */ }
+  },
   remember(value) {
     try { localStorage.setItem('comprog:course', value) } catch { /* Storage is optional. */ }
   }
@@ -68,6 +71,57 @@ function bookmarkIcon(filled = false) {
   path.setAttribute('d', 'M5 3h14v18l-7-5-7 5V3z')
   svg.append(path)
   return svg
+}
+function focusIcon(active = false) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('class', 'icon is-first focus-icon')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', active
+    ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'
+    : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')
+  svg.append(path)
+  return svg
+}
+function backupIcon(kind) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('class', 'icon is-first backup-icon')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', kind === 'export'
+    ? 'M21 15v4H3v-4M7 10l5 5 5-5M12 15V3'
+    : 'M21 15v4H3v-4M17 8l-5-5-5 5M12 3v12')
+  svg.append(path)
+  return svg
+}
+let focusMode = false
+function syncFocusButtons() {
+  for (const btn of document.querySelectorAll('.focus-btn')) {
+    btn.classList.toggle('is-active', focusMode)
+    btn.setAttribute('aria-pressed', String(focusMode))
+    btn.setAttribute('aria-label', focusMode ? 'Exit focus reading mode' : 'Enter focus reading mode')
+    btn.title = focusMode ? 'Exit focus reading mode (F)' : 'Focus reading mode (F)'
+    btn.replaceChildren(focusIcon(focusMode), node('span', focusMode ? 'Exit focus (F)' : 'Focus'))
+  }
+}
+function setFocusMode(enabled) {
+  focusMode = Boolean(enabled)
+  document.body.classList.toggle('is-focus', focusMode)
+  syncFocusButtons()
+}
+function createFocusButton() {
+  const btn = node('button', '', 'focus-btn')
+  btn.type = 'button'
+  btn.setAttribute('aria-keyshortcuts', 'f')
+  btn.classList.toggle('is-active', focusMode)
+  btn.setAttribute('aria-pressed', String(focusMode))
+  btn.setAttribute('aria-label', focusMode ? 'Exit focus reading mode' : 'Enter focus reading mode')
+  btn.title = focusMode ? 'Exit focus reading mode (F)' : 'Focus reading mode (F)'
+  btn.replaceChildren(focusIcon(focusMode), node('span', focusMode ? 'Exit focus (F)' : 'Focus'))
+  btn.onclick = () => setFocusMode(!focusMode)
+  return btn
 }
 const bookmarkKey = (chapterId, stepId) => chapterId + '/' + stepId
 function getBookmarks() {
@@ -252,7 +306,9 @@ function attachReadingMetaAndToc(reading, titleEl, meta, { key, label }) {
     ? `~${minutes} min read · ${count} ${count === 1 ? 'section' : 'sections'}`
     : `~${minutes} min read`
   const metaBar = node('div', '', 'lesson-meta-bar')
-  metaBar.append(node('span', statsText, 'lesson-meta-stats'), createBookmarkButton(key, label))
+  const metaActions = node('div', '', 'lesson-meta-actions')
+  metaActions.append(createFocusButton(), createBookmarkButton(key, label))
+  metaBar.append(node('span', statsText, 'lesson-meta-stats'), metaActions)
   titleEl.after(metaBar)
 
   if (count >= 3) {
@@ -428,6 +484,145 @@ let activeDrill = null
 let lastChatKey = null
 let activeVisualizers = []
 const planState = { stage: 'all', hideDone: false, bookmarkedOnly: false }
+let planBackupStatus = null
+const isSensitiveStorageKey = key => /cf_device_token/i.test(key)
+
+function collectProgressBackup() {
+  const data = {}
+  const keys = []
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith('comprog:') && !isSensitiveStorageKey(k)) keys.push(k)
+    }
+  } catch {
+    return data
+  }
+  keys.sort()
+  for (const key of keys) {
+    let value
+    try { value = localStorage.getItem(key) } catch { continue }
+    if (typeof value !== 'string') continue
+    if (key === 'comprog:cf:account') {
+      // Never export private device auth tokens stored on the linked profile.
+      try {
+        const parsed = JSON.parse(value)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue
+        const { token: _omitToken, ...safeProfile } = parsed
+        if (!Object.keys(safeProfile).length) continue
+        value = JSON.stringify(safeProfile)
+      } catch {
+        continue
+      }
+    }
+    data[key] = value
+  }
+  return data
+}
+
+function exportProgressBackup() {
+  const data = collectProgressBackup()
+  const count = Object.keys(data).length
+  const now = new Date()
+  const yyyy = now.getFullYear()
+  const mm = String(now.getMonth() + 1).padStart(2, '0')
+  const dd = String(now.getDate()).padStart(2, '0')
+  const filename = `comprog-progress-${yyyy}-${mm}-${dd}.json`
+  const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return { count, filename }
+}
+
+function parseProgressBackup(rawText) {
+  let parsed
+  try {
+    parsed = JSON.parse(rawText)
+  } catch {
+    return { ok: false, error: 'Invalid JSON file. Choose a ComProg progress backup.' }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.getPrototypeOf(parsed) !== Object.prototype) {
+    return { ok: false, error: 'Invalid backup format. Expected a JSON object of progress keys.' }
+  }
+  const entries = []
+  for (const [key, value] of Object.entries(parsed)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      return { ok: false, error: 'Backup rejected: disallowed key name.' }
+    }
+    if (typeof key !== 'string' || !key.startsWith('comprog:')) {
+      return { ok: false, error: `Invalid backup key "${key}". Keys must start with "comprog:".` }
+    }
+    if (isSensitiveStorageKey(key)) {
+      return { ok: false, error: 'Backup rejected: sensitive token keys cannot be imported.' }
+    }
+    if (typeof value !== 'string') {
+      return { ok: false, error: `Invalid value for "${key}". All values must be strings.` }
+    }
+    entries.push([key, value])
+  }
+  if (!entries.length) {
+    return { ok: false, error: 'Backup file has no progress entries to restore.' }
+  }
+  return { ok: true, entries }
+}
+
+function restoreProgressBackup(entries) {
+  let restored = 0
+  for (const [key, value] of entries) {
+    try {
+      if (key === 'comprog:cf:solved') {
+        const incoming = JSON.parse(value)
+        if (Array.isArray(incoming) && incoming.every(item => typeof item === 'string')) {
+          const merged = getSolvedProblems()
+          for (const id of incoming) merged.add(id)
+          localStorage.setItem(key, JSON.stringify(Array.from(merged)))
+          restored++
+          continue
+        }
+      }
+      if (key === 'comprog:bookmarks' || key === 'comprog:cpp:bookmarks') {
+        const incoming = JSON.parse(value)
+        if (Array.isArray(incoming) && incoming.every(item => typeof item === 'string')) {
+          const existingRaw = localStorage.getItem(key)
+          const existing = existingRaw ? JSON.parse(existingRaw) : []
+          const seen = new Set()
+          const merged = []
+          for (const item of [...incoming, ...(Array.isArray(existing) ? existing : [])]) {
+            if (typeof item === 'string' && !seen.has(item)) {
+              seen.add(item)
+              merged.push(item)
+            }
+          }
+          localStorage.setItem(key, JSON.stringify(merged))
+          restored++
+          continue
+        }
+      }
+      if (key === 'comprog:cf:account') {
+        const incoming = JSON.parse(value)
+        if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) continue
+        const { token: _omitToken, ...safeIncoming } = incoming
+        const current = getLinkedAccount()
+        const preserveToken = current && current.token &&
+          String(current.handle ?? '').toLowerCase() === String(safeIncoming.handle ?? '').toLowerCase()
+          ? { token: current.token }
+          : {}
+        localStorage.setItem(key, JSON.stringify({ ...safeIncoming, ...preserveToken }))
+        restored++
+        continue
+      }
+      localStorage.setItem(key, value)
+      restored++
+    } catch { /* Skip malformed special keys or storage quota failures. */ }
+  }
+  return restored
+}
 let lastRoute
 let cfDataset = null
 let cfLoading = false
@@ -664,30 +859,41 @@ function renderQuizBlock(chapter, indices, inline = false) {
   const metaWrap = node('div', '', 'quiz-meta')
   const scoreBadge = node('span', '', 'quiz-score')
   scoreBadge.setAttribute('aria-live', 'polite')
+  const resetBtn = node('button', 'Reset checks', 'quiz-reset')
+  resetBtn.type = 'button'
+  resetBtn.title = 'Clear answers in this check to retry'
+  resetBtn.onclick = () => {
+    for (const qIndex of indices) storage.remove(quizKey(chapter.id, qIndex))
+    const replacement = renderQuizBlock(chapter, indices, inline)
+    if (replacement) wrapper.replaceWith(replacement)
+    renderProgress()
+  }
   const updateScoreBadge = () => {
-    const solved = quizScore(chapter)
+    const answeredCount = indices.filter(i => {
+      const ans = quizAnswer(chapter.id, i)
+      return ans !== null && !Number.isNaN(ans)
+    }).length
+    resetBtn.hidden = answeredCount === 0
     if (inline) {
-      const done = indices.every(i => quizAnswer(chapter.id, i) === allQuizzes[i].answer)
-      setText(scoreBadge, done ? 'Solved ✓' : 'Not answered yet')
+      const correctCount = indices.filter(i => quizAnswer(chapter.id, i) === allQuizzes[i].answer).length
+      const done = correctCount === indices.length
+      setText(scoreBadge, done
+        ? 'Solved ✓'
+        : answeredCount > 0
+          ? `${correctCount} / ${indices.length} correct`
+          : 'Not answered yet')
       scoreBadge.classList.toggle('is-complete', done)
       return
     }
+    const solved = quizScore(chapter)
     scoreBadge.textContent = solved + ' / ' + allQuizzes.length + ' correct'
     scoreBadge.classList.toggle('is-complete', solved === allQuizzes.length)
   }
   updateScoreBadge()
-  metaWrap.append(scoreBadge)
+  metaWrap.append(scoreBadge, resetBtn)
 
   if (inline) {
     metaWrap.append(link('Chapter quiz →', lessonURL(chapter.id, 'quiz'), 'quiz-all-link'))
-  } else {
-    const resetBtn = node('button', 'Reset quiz', 'quiz-reset')
-    resetBtn.type = 'button'
-    resetBtn.onclick = () => {
-      for (let i = 0; i < allQuizzes.length; i++) storage.remove(quizKey(chapter.id, i))
-      render()
-    }
-    metaWrap.append(resetBtn)
   }
   head.append(...(inline ? [node('h3', 'Quick check', 'quiz-heading')] : []), metaWrap)
   wrapper.append(head)
@@ -837,6 +1043,8 @@ function renderProgress() {
 }
 
 function renderTraining() {
+  setFocusMode(false)
+  planBackupStatus = null
   const reading = $('reading')
   reading.querySelector('video')?.pause()
   reading.replaceChildren()
@@ -1846,6 +2054,7 @@ const planURL = () => '#' + (courseKey === 'cpp' ? 'cpp' : 'python') + '/plan'
 const isPlanRoute = () => /^#(?:(?:cpp|python)\/)?plan$/.test(location.hash)
 
 function renderPlan() {
+  setFocusMode(false)
   const reading = $('reading')
   reading.querySelector('video')?.pause()
   activeVisualizers.forEach(visualizer => visualizer.destroy())
@@ -1927,7 +2136,66 @@ function renderPlan() {
     stat.append(node('span', label, 'plan-stat-label'), num)
     statsGrid.append(stat)
   }
-  summarySection.append(summaryHead, progressTrack, statsGrid)
+  const backupBar = node('div', '', 'plan-backup')
+  const backupStatus = node('span', planBackupStatus?.text || 'Local browser backup (JSON)',
+    'plan-backup-status' + (planBackupStatus ? ' is-' + planBackupStatus.kind : ''))
+  backupStatus.setAttribute('role', 'status')
+  backupStatus.setAttribute('aria-live', 'polite')
+  const showBackupStatus = (text, kind) => {
+    planBackupStatus = { text, kind }
+    backupStatus.textContent = text
+    backupStatus.className = 'plan-backup-status is-' + kind
+  }
+  const backupActions = node('div', '', 'plan-backup-actions')
+  const exportBtn = node('button', '', 'plan-backup-btn')
+  exportBtn.type = 'button'
+  exportBtn.title = 'Download your saved progress as JSON'
+  exportBtn.append(backupIcon('export'), node('span', 'Export progress'))
+  exportBtn.onclick = () => {
+    try {
+      const { count, filename } = exportProgressBackup()
+      showBackupStatus(`Exported ${count} ${count === 1 ? 'item' : 'items'} to ${filename}.`, 'ok')
+    } catch {
+      showBackupStatus('Could not export progress backup.', 'error')
+    }
+  }
+  const importInput = document.createElement('input')
+  importInput.type = 'file'
+  importInput.accept = 'application/json'
+  importInput.className = 'sr-only'
+  importInput.setAttribute('aria-label', 'Import progress backup JSON file')
+  const importBtn = node('button', '', 'plan-backup-btn')
+  importBtn.type = 'button'
+  importBtn.title = 'Merge a previously exported progress JSON file'
+  importBtn.append(backupIcon('import'), node('span', 'Import progress'))
+  importBtn.onclick = () => importInput.click()
+  importInput.onchange = async () => {
+    const file = importInput.files?.[0]
+    importInput.value = ''
+    if (!file) return
+    try {
+      const text = await file.text()
+      const parsed = parseProgressBackup(text)
+      if (!parsed.ok) {
+        showBackupStatus(parsed.error, 'error')
+        return
+      }
+      const restored = restoreProgressBackup(parsed.entries)
+      applyEditorFontSize(readEditorFontSize())
+      searchIndex = null
+      planBackupStatus = {
+        kind: 'ok',
+        text: `Restored ${restored} ${restored === 1 ? 'item' : 'items'} from backup.`
+      }
+      render()
+    } catch {
+      showBackupStatus('Could not read the selected backup file.', 'error')
+    }
+  }
+  backupActions.append(exportBtn, importBtn, importInput)
+  backupBar.append(backupStatus, backupActions)
+
+  summarySection.append(summaryHead, progressTrack, statsGrid, backupBar)
   reading.append(summarySection)
 
   const how = node('div', '', 'plan-how')
@@ -2129,6 +2397,7 @@ function render() {
     renderTraining()
     return
   }
+  planBackupStatus = null
   if (lastRoute !== location.hash) {
     const parts = readRoute()
     const prefixed = parts[0] === 'cpp' || parts[0] === 'python'
@@ -2392,6 +2661,11 @@ function render() {
     })
   }
 
+  if (showEditor || !reading.querySelector('.focus-btn')) {
+    setFocusMode(false)
+  } else {
+    syncFocusButtons()
+  }
   const targetEditorKey = drill ? (courseKey + ':' + drill.id) : (practice ? (courseKey + ':' + lesson.id) : null)
   if (showEditor && editorKey !== targetEditorKey) {
     editor?.destroy()
@@ -2459,6 +2733,7 @@ function renderEditor(id, drill = null) {
   $('filename').textContent = courseKey === 'cpp' ? 'main.cpp' : 'main.py'
   $('workspace').setAttribute('aria-label', (courseKey === 'cpp' ? 'C++' : 'Python') + ' workspace')
   $('stdin').value = storage.get('input:' + id) ?? (drill?.cases?.[0]?.input ?? '')
+  applyEditorFontSize(readEditorFontSize())
 }
 
 function renderTestReport(id) {
@@ -2732,6 +3007,55 @@ $('run').onclick = run
 $('run-tests').onclick = runAllTests
 $('check').onclick = submit
 $('stdin').oninput = () => storage.set('input:' + activeCodeKey(), $('stdin').value)
+const EDITOR_FONT_MIN = 12
+const EDITOR_FONT_MAX = 18
+const EDITOR_FONT_DEFAULT = 15
+function readEditorFontSize() {
+  const raw = Number(storage.shared('editor-font'))
+  if (!Number.isFinite(raw) || raw <= 0) return EDITOR_FONT_DEFAULT
+  return Math.min(EDITOR_FONT_MAX, Math.max(EDITOR_FONT_MIN, Math.round(raw)))
+}
+function applyEditorFontSize(size, persist = false) {
+  const clamped = Math.min(EDITOR_FONT_MAX, Math.max(EDITOR_FONT_MIN, Math.round(size)))
+  $('editor')?.style.setProperty('--editor-font-size', clamped + 'px')
+  const dec = $('font-dec')
+  const inc = $('font-inc')
+  if (dec) {
+    dec.disabled = clamped <= EDITOR_FONT_MIN
+    dec.title = `Decrease editor font size (${clamped}px)`
+  }
+  if (inc) {
+    inc.disabled = clamped >= EDITOR_FONT_MAX
+    inc.title = `Increase editor font size (${clamped}px)`
+  }
+  if (persist) storage.setShared('editor-font', String(clamped))
+  editor?.requestMeasure()
+}
+applyEditorFontSize(readEditorFontSize())
+$('font-dec')?.addEventListener('click', () => applyEditorFontSize(readEditorFontSize() - 1, true))
+$('font-inc')?.addEventListener('click', () => applyEditorFontSize(readEditorFontSize() + 1, true))
+
+let copyCodeTimer = null
+$('copy-code')?.addEventListener('click', async () => {
+  const btn = $('copy-code')
+  if (!editor) return
+  clearTimeout(copyCodeTimer)
+  try {
+    await navigator.clipboard.writeText(editor.state.doc.toString())
+    setText(btn, 'Copied ✓')
+    btn.classList.add('is-copied')
+    btn.classList.remove('is-failed')
+  } catch {
+    btn.textContent = 'Press Ctrl+C'
+    btn.classList.add('is-failed')
+    btn.classList.remove('is-copied')
+  }
+  copyCodeTimer = setTimeout(() => {
+    btn.textContent = 'Copy code'
+    btn.classList.remove('is-copied', 'is-failed')
+  }, 1600)
+})
+
 $('reset').onclick = () => {
   const fresh = activeDrill?.starter ?? starterFor(lesson)
   if (editor.state.doc.toString() === fresh || !confirm('Replace your current code with the starter?')) return
@@ -3147,6 +3471,13 @@ document.addEventListener('keydown', event => {
   if (searchModal.hidden) {
     if (!course || isTrainingRoute() || isPlanRoute()) return
     if (isEditableTarget(event.target) || isEditableTarget(document.activeElement)) return
+    if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+      if ($('workspace').hidden && $('reading')?.querySelector('.focus-btn')) {
+        event.preventDefault()
+        setFocusMode(!focusMode)
+        return
+      }
+    }
     let navDir = null
     if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       if (event.key === 'ArrowLeft') navDir = 'prev'
