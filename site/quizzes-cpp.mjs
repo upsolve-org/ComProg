@@ -496,6 +496,105 @@ export const cppQuizzes = [
       ],
       0,
       'With only 32,768 distinct `rand()` values, a 200,000-node treap suffers heavy priority ties and skewed heap comparisons. `mt19937` (or `mt19937_64`) gives clean 32/64-bit uniform priorities across every platform.'
+    ),
+    q(
+      'In C++20 DSU with small-to-large merging of per-component `set<int> comp[n]`, why must you `swap(comp[a], comp[b])` when `comp[a].size() < comp[b].size()` before inserting `comp[b]` into `comp[a]`?',
+      [
+        '`std::swap` exchanges `std::set` internal pointers in `O(1)` so each element moves at most `⌊log₂ n⌋` times (`O(n log² n)` total), whereas always merging `b` into `a` degrades to `O(n² log n)`.',
+        'Because `std::set::insert` fails to compile if the source set is larger than the target set.',
+        'Because `std::swap` copies all elements of both sets into a balanced array in `O(n)`.',
+        'Merging smaller into larger reduces total complexity to `O(n)` without any log factors.'
+      ],
+      0,
+      'Every time an element is moved from the smaller set into the larger set, its new component size at least doubles, capping moves per element at `log₂ n`. Always merging into `comp[a]` can move a growing set `O(n)` times on a chain.'
+    ),
+    q(
+      'In C++20 Fenwick tree binary lifting (`int pos = 0; for (int step = 1 << __lg(n); step > 0; step >>= 1)`) to find the smallest 1-based index with `prefix(idx) >= target` in `O(log n)`, what invariant MUST all underlying values `a[i]` satisfy?',
+      [
+        'All `a[i]` must be distinct primes.',
+        'All `a[i]` must be non-negative (`a[i] >= 0`) so prefix sums are monotonic; negative elements can make `prefix` dip below `target` after peaking, causing binary lifting to miss the true first index.',
+        'All `a[i]` must be strictly less than `n`.',
+        'No invariant is needed because `bit[pos + step]` always equals `prefix(pos + step)`.'
+      ],
+      1,
+      'Because `bit[pos + step]` stores the exact sum of `(pos, pos + step]`, advancing `pos += step` whenever `sum + bit[pos + step] < target` stays valid iff prefix sums never decrease. Any negative entry destroys monotonicity and invalidates the greedy jump.'
+    ),
+    q(
+      'In a bottom-up C++20 iterative Segment Tree over `[l, r)` (`for (l += n, r += n; l < r; l >>= 1, r >>= 1)`), what breaks if you combine into a single accumulator `res = merge(res, tree[l++])` and `res = merge(res, tree[--r])` for a non-commutative monoid (e.g., matrix product or max subarray sum)?',
+      [
+        'Right-boundary nodes `tree[--r]` are visited from right to left, so appending them onto `res` reverses their sequence order; keep `resL = merge(resL, tree[l++])` and `resR = merge(tree[--r], resR)`, then return `merge(resL, resR)`.',
+        'Nothing breaks as long as `n` is a power of two.',
+        'Left-boundary nodes `tree[l++]` are visited right to left while right-boundary nodes are visited left to right.',
+        'Iterative segment trees cannot support non-commutative monoids at all and must be rewritten recursively.'
+      ],
+      0,
+      'For non-commutative operations `merge(A, B) != merge(B, A)`. Because `--r` climbs from right to left, prepending `tree[--r]` onto `resR` preserves strict left-to-right order across the entire `[l, r)` interval.'
+    ),
+    q(
+      'When optimizing a C++20 DP `dp[i] = min_{i - K <= j < i} (...)` from `O(N · K)` to `O(N)` using a monotonic `deque<int>`, what structural condition MUST the minimized expression satisfy?',
+      [
+        'The inside expression must separate into a term depending only on `j` plus a term depending only on `i` (`f(j) + g(i)`), so the dominance order between two candidates `j1 < j2` never flips as `i` increases.',
+        'The transition must contain a bilinear product `a[i] * b[j]`.',
+        'The window size `K` must be a power of two.',
+        'All `dp[j]` values must be non-negative integers.'
+      ],
+      0,
+      'A monotonic deque discards an older index `j1` once `f(j2) <= f(j1)` because `j2` is both better and expires later. If a cross-term `a[i] * b[j]` exists, dominance flips as `i` grows, requiring Convex Hull Trick instead of a deque.'
+    ),
+    q(
+      'When emulating a C++20 ordered multiset in GNU PBDS via `tree<pair<long long, int>, null_type, less<pair<long long, int>>, rb_tree_tag, tree_order_statistics_node_update>` storing `{val, uid++}` (`uid >= 0`), how do you count elements strictly `< x` and `<= x` in `O(log n)`?',
+      [
+        '`s.order_of_key({x, 0})` counts `< x` and `s.order_of_key({x, n})` counts `<= x`.',
+        '`s.order_of_key({x, INT_MIN})` (or `{x, -1}`) counts strictly `< x`, and `s.order_of_key({x, INT_MAX})` counts `<= x` without risking `x + 1` overflow near `LLONG_MAX`.',
+        '`s.find_by_order(x)` returns the count of elements `< x` directly.',
+        'Use `{x - 1, 0}` for `< x` and `{x + 1, 0}` for `<= x`.'
+      ],
+      1,
+      'Using `{x, 0}` miscounts whenever the first inserted copy of `x` has `uid == 0` (since `{x, 0}` is not strictly less than `{x, 0}`), and `{x + 1, -1}` overflows at `LLONG_MAX`. Pairing `INT_MIN` / `INT_MAX` brackets every copy of `x` cleanly.'
+    ),
+    q(
+      'In a C++20 Sparse Table querying half-open range `[l, r)` via `int j = 31 - __builtin_clz(r - l);`, what undefined behavior occurs if a query passes an empty range `l == r` (or if `r - l` is a 64-bit value `>= 2^31`)?',
+      [
+        '`__builtin_clz(0)` is Undefined Behavior on GCC/x86 (and `__builtin_clz` truncates 64-bit integers to 32 bits); guard `l < r` and prefer C++20 `std::bit_width(unsigned(r - l)) - 1` from `<bit>`.',
+        '`__builtin_clz(0)` is guaranteed by C++20 to return `32`, so `j` safely evaluates to `-1`.',
+        'It only fails when `r - l` is an exact power of two.',
+        '`__builtin_clz` automatically handles 64-bit `long long` lengths without truncation.'
+      ],
+      0,
+      'The GCC intrinsic `__builtin_clz(0)` executes an x86 `bsr` instruction whose result on zero is undefined (trapping under UBSan). Always guard empty ranges and use C++20 `<bit>` `std::bit_width` (which is well-defined on `0` and overload-safe for `uint64_t`).'
+    ),
+    q(
+      'In a C++20 lazy segment tree supporting BOTH range-multiply (`a[i] *= m`) and range-add (`a[i] += c`) modulo `MOD`, when pushing a parent tag `(pmul, padd)` onto a child that already holds `(cmul, cadd)`, what is the exact composed child tag?',
+      [
+        '`cmul = cmul * pmul % MOD` and `cadd = (cadd + padd) % MOD`.',
+        '`cmul = cmul * pmul % MOD` and `cadd = (cadd * pmul + padd) % MOD`, because `pmul * (cmul * x + cadd) + padd = (pmul * cmul) * x + (pmul * cadd + padd)`.',
+        '`cmul = (cmul + pmul) % MOD` and `cadd = cadd * padd % MOD`.',
+        '`cmul = pmul` and `cadd = padd`, replacing the child’s old tag.'
+      ],
+      1,
+      'An affine tag `(m, c)` transforms `x -> m * x + c`. Applying `(pmul, padd)` after `(cmul, cadd)` scales the child’s earlier deferred addition `cadd` by `pmul` before adding `padd`; omitting `* pmul` drops that factor and corrupts sums.'
+    ),
+    q(
+      'If you add lazy propagation to a C++20 persistent segment tree and call standard in-place `push(node)` that modifies `nodes[lc].lazy` and `nodes[rc].lazy` directly, what catastrophic bug occurs?',
+      [
+        'Because child nodes `lc` and `rc` are shared with earlier versions, mutating them in place silently corrupts historical versions that still point to those nodes; persistent lazy `push` must clone both children (or use permanent non-pushed ancestor tags).',
+        'It fails to compile because persistent nodes are `const`.',
+        'It only breaks version `0` while keeping all later versions intact.',
+        'It doubles the time complexity of `query` from `O(log n)` to `O(n)`.'
+      ],
+      0,
+      'Persistence relies on every node being immutable once referenced by a past root. Writing into a shared child during `push` rewrites history for all prior versions pointing to that subtree; clone children on push or accumulate permanent tags along the query path.'
+    ),
+    q(
+      'In a key-ordered C++20 treap, `merge(int L, int R)` runs in `O(log n)` without comparing any keys. What strict precondition MUST hold between treaps `L` and `R` before calling `merge(L, R)`?',
+      [
+        '`L` and `R` must have equal subtree sizes `size[L] == size[R]`.',
+        'Every key in `L` must be `<=` (or strictly `<`) every key in `R`; merging treaps with overlapping key ranges breaks the BST invariant and corrupts future `split` searches.',
+        'The root priority of `L` must always exceed the root priority of `R`.',
+        'Both `L` and `R` must contain at least one non-null node.'
+      ],
+      1,
+      '`merge(L, R)` places the entire `L` subtree to the left of `R` using only heap priorities. If any key in `L` exceeds a key in `R`, the resulting tree violates BST ordering; overlapping treaps require Treap Union (`O(m log(n / m))`).'
     )
   ],
 
@@ -698,6 +797,105 @@ export const cppQuizzes = [
       ],
       1,
       'Splitting `[optL, optR]` at `opt` into `[optL, opt]` and `[opt, optR]` means the sum of `(optR - optL + 1)` across an entire recursion depth is at most `N + 2^depth = O(N)`, yielding `O(N log N)` per DP layer.'
+    ),
+    q(
+      'In a C++20 0/1 Knapsack problem with `N <= 100`, huge capacity `W <= 10^9`, and small item values `v_i <= 1,000` (`sum(v_i) <= 10^5`), how do you reformulate the DP to avoid `O(N · W)` TLE/MLE?',
+      [
+        'Coordinate-compress item weights into `[0, N - 1]` and run standard `dp[w]`.',
+        'Index DP by total value: define `dp[val]` as the MINIMUM weight (`long long`, initialized to `4e18`) needed to reach value `val`, update backward over `val`, and answer the largest `val` with `dp[val] <= W`.',
+        'Sort items by `v_i / w_i` descending and take them greedily.',
+        'Use `bitset<1000000001>` to track reachable weights up to `10^9`.'
+      ],
+      1,
+      'When `sum(v_i) <= 10^5` is small while `W = 10^9` is huge, flipping the state to `dp[val] = min weight` runs in `O(N · sum(v_i))` (`~10^7` ops). Greedy by value/weight fails 0/1 Knapsack, and a `10^9`-bit bitset takes ~125 MB and `O(N · W / 64)` still TLEs.'
+    ),
+    q(
+      'To find TWO right/down paths from `(0, 0)` to `(H - 1, W - 1)` in a C++20 grid maximizing total collected cell values (counting shared cells only once), why does running max-sum Grid DP twice greedily fail, and how does `dp[s][r1][r2]` fix it?',
+      [
+        'Two paths can never share any cell except `(0, 0)` and `(H - 1, W - 1)`.',
+        'Running max-sum DP twice always finds the global optimum as long as you zero out the first path.',
+        'Because `dp[s][r1][r2]` requires `O(H² · W²)` memory and cannot deduce `c1, c2` from `s`.',
+        'Two greedy passes can pick a locally best first path that splits high-value cells across two branches; synchronizing both walkers at diagonal step `s = r1 + c1 = r2 + c2` gives `c1 = s - r1, c2 = s - r2`, detecting shared cells via `r1 == r2` in `O((H + W) · H²)`.'
+      ],
+      3,
+      'Greedily locking the first path fails on classic grids where two medium paths together cover all treasures while the single best path leaves disconnected islands. Advancing both walkers at the same step `s` ensures they can meet only at the same `s`, preventing double-counting.'
+    ),
+    q(
+      'When compressing C++20 2D LCS (`dp[i][j]`) into a single 1D row `vector<int> dp(m + 1, 0)` updated left-to-right, why MUST you save the old `dp[j]` into a scalar `prevDiag` before updating `dp[j]`?',
+      [
+        'When `a[i - 1] == b[j - 1]`, the transition requires `dp[i - 1][j - 1]`, which was overwritten at step `j - 1`; reading the new `dp[j - 1]` instead would let one character `a[i - 1]` match multiple copies of `b` in the same row.',
+        'Because `std::max` cannot read `dp[j]` and `dp[j - 1]` in the same statement.',
+        'Saving `prevDiag` is only needed when `n != m`.',
+        'Without `prevDiag`, the loop runs in `O(n · m²)` time.'
+      ],
+      0,
+      'Scanning `j` from `1` to `m` overwrites `dp[j - 1]` with row `i` before reaching `j`. Caching the previous row’s `dp[j - 1]` in `prevDiag` supplies exact `dp[i - 1][j - 1]` in `O(1)` extra space without letting `a[i - 1]` match twice.'
+    ),
+    q(
+      'In C++20 Knuth’s Optimization for Interval DP (`dp[l][r] = min_{l <= k < r}(dp[l][k] + dp[k + 1][r]) + C(l, r)`), when `opt[l][r - 1] <= opt[l][r] <= opt[l + 1][r]` holds, why does restricting `k` to `[opt[l][r - 1], opt[l + 1][r]]` drop time from `O(n³)` to `O(n²)`?',
+      [
+        'Because `opt[l + 1][r] - opt[l][r - 1]` is always at most `1` for every interval.',
+        'Summing the search widths `(opt[l + 1][l + len] - opt[l][l + len - 1] + 1)` across all `l` of fixed length `len` telescopes to `opt[n - len][n - 1] - opt[0][len - 1] + O(n) = O(n)` per length, totaling `O(n²)` across all lengths.',
+        'Because Knuth’s Optimization binary searches `k` inside `[opt[l][r - 1], opt[l + 1][r]]`.',
+        'Because `opt[l][r]` is always equal to `(l + r) / 2` under the quadrangle inequality.'
+      ],
+      1,
+      'Individual intervals can still test many `k` values, so the width is NOT `O(1)` per interval. However, adjacent intervals of the same length cancel end-to-end in a telescoping sum bounded by `2n` per length, giving `O(n²)` total transitions.'
+    ),
+    q(
+      'In C++20 Rerooting Tree DP computing `ans[u]` with a non-invertible child combine (such as `max` or product modulo `MOD` where a child’s factor can be `0 mod MOD`), why does undoing child `v` from `u`’s total fail, and what is the `O(n)` fix?',
+      [
+        'Neither `max` nor `0 mod MOD` has an inverse; precompute `prefix[i]` and `suffix[i]` aggregates over `u`’s children list so child `v_i` receives `merge(prefix[i - 1], suffix[i + 1])` in `O(deg(u))` total time.',
+        'Use `pow(val, MOD - 2, MOD)` even when `val % MOD == 0`, because Fermat returns `1`.',
+        'Re-run a full DFS from every child `v` in `O(n²)` only when `val == 0`.',
+        'Add `1` to every child value before taking `max`, then subtract `1` afterward.'
+      ],
+      0,
+      'Zero has no modular inverse (`0^(MOD - 2) == 0`, not an inverse), and you cannot "subtract" a child out of a `max`. Prefix/suffix arrays over `adj[u]` exclude each child `v_i` cleanly in `O(deg(u))` time, summing to `O(n)` across the whole tree.'
+    ),
+    q(
+      'In C++20 Traveling Salesperson Bitmask DP for `N = 20` (`~2.1 · 10^7` states), why is indexing `dp[mask][u]` (mask outer, vertex inner) faster than `dp[u][mask]` when iterating `mask` from `1` to `(1 << N) - 1`, and why skip `if (dp[mask][u] == INF) continue;`?',
+      [
+        'Iterating `mask` outer keeps all `N` vertices for `mask` contiguous in L1 cache (`dp[mask][0..N-1]`), and skipping `INF` states avoids useless inner edge loops and prevents `INF + w` signed overflow on unreachable states.',
+        'Because `dp[u][mask]` allocates twice as many bytes as `dp[mask][u]`.',
+        'Because `dp[u][mask]` violates topological bitmask ordering.',
+        'Skipping `INF` states changes the worst-case complexity from `O(N² · 2^N)` to `O(N · 2^N)`.'
+      ],
+      0,
+      'With `mask` outer, reading `dp[mask][u]` for `u = 0..N-1` hits consecutive addresses instead of striding by `8 MB` per `u`. Skipping unreachable `INF` states both cuts runtime on sparse graphs and prevents `INF + w` overflow.'
+    ),
+    q(
+      'In a multi-testcase C++20 Digit DP that reuses ONE memoization table across all `T` queries `countUpTo(R)` without clearing it between queries, why MUST you key memoization by REMAINING digits `rem` (from the right) and cache ONLY when `tight == false`?',
+      [
+        'Left-indexed `pos` changes meaning whenever `R` has a different digit length, and `tight == true` depends on the specific digits of the previous query’s `R`; indexing by `rem` with `tight == false` makes cached subproblems completely independent of `R`.',
+        'Because `memset(memo, -1, sizeof(memo))` is forbidden inside a `while (T--)` loop.',
+        'Because `tight == true` states occur more often than `tight == false` states.',
+        'Keying by left-indexed `pos` works across queries of different lengths as long as `tight == false`.'
+      ],
+      0,
+      'If query 1 has 5 digits and query 2 has 12 digits, `pos = 2` means 3 remaining digits in query 1 vs 10 in query 2. Keying by remaining length `rem` and caching only unrestricted (`tight == false`) states lets one `O(D · S)` table serve every query.'
+    ),
+    q(
+      'In C++20 `k × k` matrix multiplication modulo `MOD = 1\'000\'000\'007` (`k = 100`), why does ordering loops `i, t, j` with `if (A[i][t] == 0) continue;` speed up execution, and what overflow pitfall strikes if you defer `% MOD` until after the `t`-loop in `long long`?',
+      [
+        'Loop order `i, t, j` accesses `B[t][j]` and `C[i][j]` sequentially in cache and skips zero terms; however, each product `A[i][t] * B[t][j]` reaches `10^18`, so summing just 10 unreduced products overflows signed `long long` (`9.22 · 10^18`).',
+        'Loop order `i, t, j` reduces complexity from `O(k³)` to `O(k²)`, and 100 products safely fit in `long long`.',
+        'Deferring `% MOD` after the `t`-loop is always safe in `long long` for `k <= 1,000`.',
+        'Skipping `A[i][t] == 0` breaks correctness whenever `B[t][j]` is nonzero.'
+      ],
+      0,
+      '`i, t, j` avoids strided column reads on `B[t][j]` for huge cache gains. Because `(10^9)^2 = 10^18`, accumulating `100` unreduced products reaches `10^20 > LLONG_MAX`; either reduce modulo `MOD` inside, accumulate in `__int128`, or subtract `MOD2` when exceeding `8 * MOD²`.'
+    ),
+    q(
+      'When a C++20 DP transition `dp[i] = min_j (m_j * x_i + b_j)` has UNSORTED slopes `m_j` AND UNSORTED query coordinates `x_i`, how does a Li Chao Segment Tree maintain the lower envelope in `O(log X)` per insert and query?',
+      [
+        'Each node stores one line optimal at its midpoint `mid`; on insert, keep the better line at `mid` and recurse ONLY into the half (`[l, mid]` or `[mid + 1, r]`) where the losing line beats the winner at an endpoint, since two lines intersect at most once.',
+        'Each node stores a sorted `vector<Line>` of all lines intersecting `[l, r]` and binary searches them.',
+        'It sorts all future `m_j` offline before building the segment tree.',
+        'It recurses into BOTH children `[l, mid]` and `[mid + 1, r]` on every insertion.'
+      ],
+      0,
+      'Because two distinct lines cross at most once, the line that loses at `mid` can beat the winner on at most ONE side of `mid`. Recursing into only that single half caps insertion to one root-to-leaf path (`O(log X)`), supporting arbitrary slopes and queries online.'
     )
   ],
 
@@ -922,6 +1120,116 @@ export const cppQuizzes = [
       ],
       0,
       'Without canonicalizing undirected pairs with `minmax(u, v)`, `{3, 7}` and `{7, 3}` are distinct map keys, causing `- 7 3` to miss `{3, 7}` and corrupting edge lifetimes in the time segment tree.'
+    ),
+    q(
+      'In C++20, if you replace recursive DFS with a simple `stack<int>` that marks `vis[v] = true` when pushing neighbors `v` of `u`, why does that FAIL to produce valid DFS discovery/finish timestamps (`tin`/`tout`) for Euler tours or Tarjan’s algorithm?',
+      [
+        'Because iterative DFS runs in `O(V²)` instead of `O(V + E)`.',
+        'Because `std::stack<int>` visits nodes in FIFO order instead of LIFO order.',
+        'Marking on push expands siblings before finishing a child’s entire subtree and never revisits `u` after its children finish; true iterative DFS requires an explicit `(u, edgeIdx)` frame stack (or enter/exit markers) so `tout[u]` is recorded only after all children return.',
+        'Marking on push produces exact `tin` and `tout` timestamps as long as the graph is a tree.'
+      ],
+      2,
+      'A naive `stack<int>` pushing all neighbors of `u` at once has no callback when `u`’s last child finishes and can mark a neighbor via a shallow edge before a deeper branch reaches it. Storing `(u, nextEdgeIdx)` mimics the call stack faithfully.'
+    ),
+    q(
+      'In C++20 Kahn’s topological sort, a problem asks for the lexicographically SMALLEST topological ordering of a DAG. What happens if you replace `queue<int>` with a plain `priority_queue<int>`?',
+      [
+        '`std::priority_queue<int>` is a MAX-heap by default, so it outputs the lexicographically LARGEST topological ordering instead; use `priority_queue<int, vector<int>, greater<int>>` for a min-heap.',
+        '`std::priority_queue<int>` is a min-heap by default and outputs the lexicographically smallest ordering.',
+        '`std::priority_queue<int>` fails to detect cycles in the DAG.',
+        'Using `greater<int>` changes the runtime from `O((V + E) log V)` to `O(V²)`.'
+      ],
+      0,
+      'Unlike Python’s `heapq` (which is a min-heap), C++ `std::priority_queue<int>` defaults to `less<int>`, popping the MAXIMUM element. Passing `greater<int>` pops the smallest zero-indegree vertex at every step in `O((V + E) log V)`.'
+    ),
+    q(
+      'In C++20 Dijkstra on `n = 200,000` vertices with edge weights up to `10^9`, what TWO bugs happen if you declare `priority_queue<pair<int, int>, vector<pair<int, int>>, greater<>>` or push `{v, d}` (vertex first, distance second)?',
+      [
+        'Path sums reach `2 · 10^14` (overflowing 32-bit `int`), AND `pair` compares `.first` before `.second`, so `{v, d}` pops the smallest vertex ID instead of the smallest distance, breaking Dijkstra’s greedy order completely.',
+        'Only the overflow matters; `greater<>` automatically sorts pairs by `.second`.',
+        '`pair<int, int>` is safe because each individual edge weight fits in `int`.',
+        'Pushing `{v, d}` only affects tie-breaking when two vertices have equal distance.'
+      ],
+      0,
+      'Even when each edge fits in `10^9`, summing `n - 1` edges overflows `int`, and lexicographical pair ordering prioritizes `.first`. Always use `pair<long long, int>` and push `{dist[v], v}` so the heap extracts the minimum distance.'
+    ),
+    q(
+      'Why can SPFA (queue-based Bellman–Ford) still get Time Limit Exceeded on Codeforces/NOI.PH graphs with `V = 100,000` and non-negative weights where Dijkstra passes easily?',
+      [
+        'Because `std::queue` is slower than `std::priority_queue` per pop.',
+        'Because SPFA uses `O(V²)` memory for adjacency matrices.',
+        'Because SPFA returns wrong answers whenever all edge weights are non-negative.',
+        'Although SPFA looks fast on random graphs, adversarial grid or chain-of-triangles graphs force vertices back into the queue repeatedly, hitting its worst-case `O(V · E)` (`~10^10` ops), whereas Dijkstra is guaranteed `O((V + E) log V)`.'
+      ],
+      3,
+      'SPFA has the exact same `O(V · E)` worst-case bound as Bellman–Ford, and anti-SPFA tests are standard in Olympiad test suites. Whenever all weights are non-negative, always prefer Dijkstra’s guaranteed `O((V + E) log V)`.'
+    ),
+    q(
+      'Given an MST of a connected undirected weighted graph in C++20, how do you compute the STRICTLY second-best spanning tree in `O(E log V)`?',
+      [
+        'Sort edges ascending and simply replace the heaviest MST edge with the lightest non-MST edge.',
+        'For every non-MST edge `e = (u, v, w)`, query BOTH the maximum (`mx1`) and strictly second-maximum (`mx2`) edge weights on the MST path `u–v` via Binary Lifting; swap `e` with `mx1` if `mx1 < w` (else `mx2` if `mx2 < w`) and take the minimum.',
+        'Remove one edge from the MST at random and re-run Kruskal’s algorithm once.',
+        'Run Prim’s algorithm starting from vertex `n - 1` instead of vertex `0`.'
+      ],
+      1,
+      'Every non-MST edge `e` creates one fundamental cycle with the MST `u–v` path; replacing the heaviest path edge gives the best spanning tree using `e`. Tracking `mx2` handles ties where `w == mx1` so the replacement yields a strictly heavier tree.'
+    ),
+    q(
+      'In C++20 Tarjan’s articulation-point DFS, why record `isCut[u] = true;` instead of `cuts.push_back(u);` inside the child loop, AND why does the DFS root use `dfsChildren >= 2` instead of `low[v] >= tin[u]`?',
+      [
+        'A non-root cut vertex with multiple disconnected children would be pushed into `cuts` repeatedly without a boolean flag, and for the DFS root `low[v] >= tin[root]` is trivially true for EVERY child (since no timestamp is `< tin[root]`), even if the root has only 1 DFS child.',
+        'Because `vector::push_back` cannot be called inside a recursive DFS.',
+        'Because the DFS root is always an articulation point whenever `n >= 2`.',
+        'Because `low[v] >= tin[u]` only detects bridges, never articulation points.'
+      ],
+      0,
+      'Using a boolean `isCut[u]` deduplicates vertices that separate 3+ components, and the special root rule `dfsChildren >= 2` avoids falsely flagging a 1-child DFS root (like a leaf or vertex on a cycle) where `low[v] >= tin[root]` holds automatically.'
+    ),
+    q(
+      'After condensing a directed graph into `K` Strongly Connected Components in C++20, let `S` be the number of source SCCs (`inDeg == 0`) and `T` be the number of sink SCCs (`outDeg == 0`). What is the minimum number of directed edges to add to make the whole graph strongly connected?',
+      [
+        'Always `max(S, T)`, even when `K == 1`.',
+        '`0` if `K == 1` (already strongly connected); otherwise `max(S, T)`, because every source needs an incoming edge and every sink needs an outgoing edge, and pairing source-to-sink chains achieves `max(S, T)`.',
+        '`S + T` for every `K >= 2`.',
+        '`K - 1`, because connecting the `K` SCCs in a path is sufficient.'
+      ],
+      1,
+      'For `K >= 2`, `max(S, T)` edges suffice to stitch every source and sink into a single strongly connected cycle (whereas `K - 1` edges only form a path, not a cycle). Forgetting the `K == 1` guard wrongly prints `max(1, 1) = 1` instead of `0`!'
+    ),
+    q(
+      'In C++20 undirected Hierholzer’s algorithm where edge `e` connecting `u` and `v` appears in BOTH `adj[u]` and `adj[v]`, why do you need `vector<bool> usedEdge(m)` AND why must you start from a nonzero-degree vertex (or odd-degree vertex) rather than blindly starting at vertex `0`?',
+      [
+        'Popping `(v, e)` from `adj[u]` leaves its twin `(u, e)` inside `adj[v]`, so `usedEdge[e]` stops reusing edge `e` backwards; and if vertex `0` is isolated (`deg[0] == 0`) while all `m` edges live elsewhere, starting at `0` stops immediately with `answer.size() == 1`.',
+        'Because `std::vector::pop_back()` removes the twin entry from `adj[v]` automatically.',
+        'Starting at vertex `0` always works because Eulerian graphs cannot have isolated vertices.',
+        '`usedEdge[e]` is only needed when the graph has self-loops.'
+      ],
+      0,
+      'An Eulerian trail only needs to traverse all EDGES (isolated vertices with degree `0` do not disqualify a graph!). Tracking `usedEdge[e]` skips already-traversed twin entries in `O(1)` amortized, and picking an odd-degree (or any positive-degree) start visits the edge component.'
+    ),
+    q(
+      'After C++20 Dinic’s algorithm finds a maximum matching in a bipartite graph `(L, R, E)` using unit edges `S -> L -> R -> T`, how do you recover a Minimum Vertex Cover of exact size `|M|` in `O(V + E)` (Kőnig’s Theorem)?',
+      [
+        'Take all vertices in `L` that are matched in `M`.',
+        'Mark vertices `vis[v]` reachable from `S` in the final residual graph; the Minimum Vertex Cover is `(L \\ vis) ∪ (R ∩ vis)`.',
+        'Mark vertices `vis[v]` reachable from `S` in the final residual graph; the Minimum Vertex Cover is `(L ∩ vis) ∪ (R \\ vis)`.',
+        'Take every vertex whose degree in the original bipartite graph is `>= 2`.'
+      ],
+      1,
+      'By Kőnig’s Theorem, no edge in `E` runs from `L ∩ vis` to `R \\ vis` (otherwise its `R`-endpoint would be reachable from `S`), so every edge has an endpoint in `(L \\ vis) ∪ (R ∩ vis)`, and every matched edge contributes exactly one vertex to this cover.'
+    ),
+    q(
+      'In C++20 Rollback DSU inside offline dynamic connectivity, each segment-tree node saves `int snap = history.size();` before merging its edges and restores on exit. Why MUST you roll back in strict LIFO (reverse) order back to `snap`?',
+      [
+        'Later merges may attach onto roots whose `sz[]` was modified by earlier merges; popping in exact reverse order (`while ((int)history.size() > snap)`) unwinds every `parent` and `sz` mutation cleanly back to the exact pre-node state.',
+        'FIFO and LIFO rollback produce the exact same final `parent` and `sz` arrays.',
+        'Because `std::vector::pop_back()` is the only legal way to clear a vector in C++20.',
+        'Rollback order only matters when path compression is enabled.'
+      ],
+      0,
+      'Suppose merge 1 attaches `A -> B` (`sz[B] += sz[A]`) and merge 2 attaches `B -> C` (`sz[C] += sz[B]`). Undoing merge 1 before merge 2 would subtract the wrong `sz[B]` from `sz[C]`; strict LIFO rollback guarantees exact inversion in `O(1)` per step.'
     )
   ],
 
@@ -1014,6 +1322,50 @@ export const cppQuizzes = [
       ],
       0,
       'Deleting previous centroids breaks the tree into smaller disconnected components. Recomputing `sz` over the live component ensures `compSize = sz[entry]` and every branch comparison `sz[v] > compSize / 2` reflect the actual remaining subtree.'
+    ),
+    q(
+      'Using a 1-indexed Euler tour `[tin[u], tout[u]]` and ONE Fenwick Tree in C++20, how do you support point vertex updates `val[u] += delta` and root-to-`v` path sum queries in `O(log n)`?',
+      [
+        'Add `+delta` at `tin[u]` only, and query `prefix(tout[v]) - prefix(tin[v] - 1)`.',
+        'Add `+delta` at `tin[u]` and `-delta` at `tout[u] + 1`; then `prefix(tin[v])` includes `+delta` iff `tin[u] <= tin[v] <= tout[u]` (i.e., `u` is an ancestor of `v`), cancelling every non-ancestor.',
+        'Add `+delta` at `tout[u]` and `-delta` at `tin[u]`, then query `prefix(tout[v])`.',
+        'A Fenwick Tree can only answer subtree sums; root-to-`v` path sums always require Heavy-Light Decomposition.'
+      ],
+      1,
+      'Updating `val[u]` affects every node `v` inside `u`’s subtree `[tin[u], tout[u]]` — a range-add on the Euler tour! A difference-array Fenwick update (`+delta` at `tin[u]`, `-delta` at `tout[u] + 1`) turns root-to-`v` path sum into a single `prefix(tin[v])` query.'
+    ),
+    q(
+      'To answer `Q = 10^6` static LCA queries in `O(1)` per query via Euler Tour + Sparse Table RMQ in C++20, why MUST the tour record length `2n - 1` (appending `u` on entry AND after returning from each child) instead of the standard length-`n` `tin` preorder?',
+      [
+        'In a `2n - 1` Euler walk, `LCA(u, v)` is guaranteed to appear between `first[u]` and `first[v]` as the minimum-depth node in that range; a length-`n` preorder never revisits `LCA(u, v)` between visiting `u` and `v`.',
+        'Because a Sparse Table requires its array length to be odd (`2n - 1`).',
+        'Because `depth[u]` is only defined on the second visit to `u`.',
+        'A length-`n` preorder works identically for RMQ LCA as long as you query `[tin[u], tin[v]]`.'
+      ],
+      0,
+      'In a length-`n` preorder, `LCA(u, v)` appears strictly BEFORE both `tin[u]` and `tin[v]`, so `[tin[u], tin[v]]` does not even contain `LCA(u, v)`! Re-appending `u` after every child places `LCA(u, v)` directly inside `[first[u], first[v]]` as its unique shallowest node.'
+    ),
+    q(
+      'In C++20 Heavy-Light Decomposition storing each tree edge’s weight on its deeper endpoint, once `top[u] == top[v]` with `pos[u] <= pos[v]`, why query `[pos[u] + 1, pos[v]]` AND guard `if (pos[u] < pos[v])`?',
+      [
+        '`pos[u]` (the LCA) stores the edge `(parent[u], u)` outside the `u–v` path, so starting at `pos[u] + 1` excludes it; and when `u == v`, `[pos[u] + 1, pos[u]]` is an empty/inverted range that can corrupt a segment tree without an empty-range guard.',
+        'Because `pos[u]` is always `0` and C++20 segment trees cannot read index `0`.',
+        'Querying `[pos[u], pos[v]]` is fine as long as `u != v`.',
+        'Guarding `pos[u] < pos[v]` is only necessary when the tree is a star.'
+      ],
+      0,
+      'With edge weights pushed onto child nodes, the edge above `LCA(u, v)` sits at `pos[LCA]`. Excluding it via `pos[u] + 1` leaves the exact path edges, and checking `pos[u] < pos[v]` skips the empty interval cleanly when `u == v` (e.g., an edge path of 0 edges).'
+    ),
+    q(
+      'On a static tree with queries "paint vertex `u` red" and "distance from `v` to the nearest red vertex", why does walking up `v`’s `O(log n)` ancestors `c` in the C++20 Centroid Tree (`ans = min(ans, best[c] + dist(v, c))`) always find the exact minimum distance?',
+      [
+        'Because every red vertex is a direct child of `v` in the centroid tree.',
+        'For any red vertex `r` and query vertex `v`, their LCA `c` in the centroid tree lies on the simple path between `v` and `r` in the original tree (`dist(v, r) = dist(v, c) + dist(c, r)`), and `best[c]` stores `min dist(c, r)` over `c`’s centroid subtree.',
+        'Because the centroid tree preserves exact original tree edges without adding any shortcuts.',
+        'Because `dist(v, c)` is always smaller than `dist(v, r)` for every centroid `c`.'
+      ],
+      1,
+      'When centroid `c = LCA_centroid(v, r)` was removed during decomposition, it separated `v` and `r` into different components, proving `c` lies on the original tree path `v–r`. Thus `dist(v, c) + best[c]` over `v`’s `O(log n)` centroid ancestors covers every red vertex `r`.'
     )
   ],
 
@@ -1194,6 +1546,94 @@ export const cppQuizzes = [
       ],
       0,
       'For coordinates up to `10^9`, `dx² + dy²` reaches `2 · 10^18` — exceeding `double`’s exact 53-bit integer range (`9 · 10^15`) — so `sqrt` can turn a point on the boundary into `inside` or `outside`. Exact integer comparisons have zero rounding error.'
+    ),
+    q(
+      'Which input pair `(a, b)` with `1 <= b <= a <= 10^18` triggers the worst-case number of modulo steps in Euclidean `gcd(a, b)`, and roughly how many steps can it take?',
+      [
+        'Two large primes near `10^18`, taking up to `sqrt(10^18) = 10^9` steps.',
+        '`(10^18, 10^18 - 1)`, taking `10^18` steps.',
+        'Powers of two `(2^59, 2^58)`, taking `59` steps.',
+        'Consecutive Fibonacci numbers `(F_{k+1}, F_k)` (where every quotient is `1`), taking at most `~log_phi(10^18) <= 87` steps (`O(log min(a, b))`).'
+      ],
+      3,
+      'By Lamé’s Theorem, the slowest reduction happens when every quotient is `1`, producing consecutive Fibonacci numbers. `(10^18, 10^18 - 1)` finishes in 2 steps (`gcd(10^18 - 1, 1)`), and `(2^59, 2^58)` finishes in 1 step.'
+    ),
+    q(
+      'How do you test primality of `Q = 10^4` integers up to `n = 10^18` in C++20 without `O(sqrt(n))` TLE, and why is `unsigned __int128` essential inside modular multiplication?',
+      [
+        'Use deterministic Miller–Rabin with the 7 Sinclair bases (or first 12 primes) — 100% exact for all 64-bit unsigned integers in `O(k log n)` — and compute `(unsigned __int128)a * b % mod` so squaring residues near `10^18` does not overflow 64-bit integers.',
+        'Run a Sieve of Eratosthenes up to `10^18` in `bitset<1000000000000000000>`.',
+        'Run Fermat’s test `a^(n - 1) ≡ 1 (mod n)` for `a = 2, 3`, which has zero composite pseudoprimes.',
+        'Use `unsigned long long` multiplication `a * b % mod`, because unsigned wrap-around preserves `% mod`.'
+      ],
+      0,
+      'Unsigned wrap-around reduces modulo `2^64`, NOT modulo `mod`, silently breaking `a * b % mod` whenever `mod > 2^32`. Deterministic 64-bit Miller–Rabin with `unsigned __int128` `mulMod` avoids Carmichael pseudoprimes and 64-bit overflow.'
+    ),
+    q(
+      'When computing Stars-and-Bars `C(n + k - 1, k - 1) mod p` for `n, k <= 200,000` in C++20 using precomputed factorials `fact[]` and `invFact[]`, what TWO bugs occur if you size the table to `200,005` or omit `if (r < 0 || r > n) return 0;` in `nCr(n, r)`?',
+      [
+        '`fact[n + k - 1]` indexes up to `399,999` (out-of-bounds UB on a `200,005` table), and calling `nCr(n, r)` with `r > n` (common in Inclusion-Exclusion) reads `invFact[n - r]` at a negative index.',
+        'Sizing `fact[]` to `200,005` is enough because `n` and `k` are each `<= 200,000`.',
+        'Omitting `r > n` simply returns `0` because `invFact` wraps negative indices to `0`.',
+        '`C(n + k - 1, k - 1)` only requires `fact[]` up to `max(n, k)`.'
+      ],
+      0,
+      'The upper argument of Stars-and-Bars reaches `n + k - 1 ≈ 400,000`, double the input cap `N`. Furthermore, Inclusion-Exclusion formulas often query `nCr(n - c, r)` where `n - c < r`; guarding `r < 0 || r > n` returns `0` cleanly instead of reading negative memory.'
+    ),
+    q(
+      'In a C++20 64-bit XOR Linear Basis (`long long basis[60]`), what silent bug lurks in `if (x & (1 << b))` inside `for (int b = 59; b >= 0; --b)`?',
+      [
+        'Because `1` is a 32-bit signed `int`, shifting `1 << b` for `b >= 31` is Undefined Behavior (wrapping modulo 32 on x86 and corrupting every bit `31..59`); write `(x >> b) & 1` or `x & (1LL << b)` instead.',
+        'Nothing breaks because C++20 widens `1 << b` to `long long` when combined with `long long x`.',
+        'It only fails at `b == 59` because `59` is odd.',
+        'It causes a compile-time error in C++20 whenever `b` exceeds `30`.'
+      ],
+      0,
+      'The expression `1 << b` is evaluated completely in 32-bit `int` BEFORE the bitwise `&` with `long long x`. On x86, `1 << 32` wraps to `1` and `1 << 31` produces `INT_MIN` (sign-extended to `0xFFFFFFFF80000000LL`), destroying the upper 32 bits of the basis.'
+    ),
+    q(
+      'When precomputing divisor sums for all `1..N` (`N = 10^6`) in C++20 via `for (int d = 1; d <= N; ++d) for (int m = d; m <= N; m += d) f[m] += d;`, why does this nested loop run in `O(N log N)` instead of `O(N²)`?',
+      [
+        'Because the inner loop skips all prime numbers.',
+        'For each `d`, the inner loop executes `⌊N / d⌋` iterations, and the harmonic series `N * (1 + 1/2 + 1/3 + ... + 1/N) = N · H_N = O(N log N)` (~14 million additions at `N = 10^6`).',
+        'Because `m += d` doubles `m` on every iteration.',
+        'Because C++20 vectorizes the nested loop into `O(N)`.'
+      ],
+      1,
+      'Unlike an `O(N²)` loop where the inner loop always runs `N` times, stepping by `d` cuts iteration counts to `N / d`. Summing `N / d` from `1` to `N` yields `N ln N ≈ 1.4 · 10^7` simple additions, running in well under 50 ms.'
+    ),
+    q(
+      'In C++20 generalized CRT merging `x ≡ r1 (mod m1)` and `x ≡ r2 (mod m2)` with `g = std::gcd(m1, m2)`, what happens if you omit checking `(r2 - r1) % g != 0` before computing `long long diff = (r2 - r1) / g;`?',
+      [
+        'When `g` does not divide `r2 - r1`, the two congruences are incompatible (no integer solution exists), yet C++ integer division `(r2 - r1) / g` silently truncates the remainder and returns a bogus solution instead of reporting impossibility.',
+        'C++ throws `std::domain_error` whenever `(r2 - r1)` is not divisible by `g`.',
+        'Every pair of congruences has a solution modulo `lcm(m1, m2)`, so the check is redundant.',
+        'Truncating `(r2 - r1) / g` still yields the closest valid congruence modulo `m2`.'
+      ],
+      0,
+      'A solution exists iff `r1 ≡ r2 (mod gcd(m1, m2))`. Without explicitly checking `(r2 - r1) % g != 0`, integer division silently drops the remainder and produces a number that violates at least one of the input congruences.'
+    ),
+    q(
+      'In C++20 Andrew’s Monotone Chain Convex Hull, what breaks if you sort `pts` without deduplicating identical points (`pts.erase(unique(pts.begin(), pts.end()), pts.end())`) when all `N >= 2` input points are identical (e.g., five copies of `(1, 1)`)?',
+      [
+        'Lower and upper hulls both retain duplicate copies of `(1, 1)`, returning a degenerate multi-vertex hull of identical points instead of a single vertex `{(1, 1)}` (breaking vertex count and rotating calipers).',
+        'Nothing breaks because `cross(a, b, c) <= 0` automatically pops every duplicate point down to size `1`.',
+        'It causes `std::sort` to crash with Undefined Behavior.',
+        'Duplicates only affect the upper hull, never the lower hull.'
+      ],
+      0,
+      'When `hull` has size `1`, the `while (hull.size() >= 2 && cross(...) <= 0)` check never runs, so a second identical point is always pushed before the loop can pop later copies — leaving two copies in `lower` and two in `upper`. Deduplicating after `sort` prevents every duplicate edge case.'
+    ),
+    q(
+      'In C++20 geometry, computing an angle with `acos(dot / (lenA * lenB))` or a height with `sqrt(r * r - d * d)` can suddenly return `NaN` even on mathematically valid inputs (e.g., collinear vectors or `d == r`). Why, and what is the fix?',
+      [
+        'Floating-point rounding can push the ratio to `1.0000000000000002` or `r * r - d * d` to `-1e-16`, violating `acos`/`sqrt` domain bounds and producing `NaN`; always guard with `std::clamp(val, -1.0, 1.0)` before `acos` and `std::max(0.0, expr)` before `sqrt`.',
+        'Because `acos` and `sqrt` return `NaN` whenever their argument equals `0.0` or `1.0` exactly.',
+        'Because `double` cannot store angles in radians.',
+        'Using `float` instead of `double` eliminates domain overshoot.'
+      ],
+      0,
+      'Tiny `1 ULP` rounding noise outside `[-1, 1]` for `acos` or below `0` for `sqrt` yields `NaN`, which silently fails every `<`, `<=`, and `==` check afterward. Clamping arguments into the valid domain takes one line and eliminates domain `NaN`s completely.'
     )
   ],
 
@@ -1308,6 +1748,61 @@ export const cppQuizzes = [
       ],
       1,
       'An unmixed additive recurrence `1 + sum(h[v])` collapses completely into subtree size—making a chain of 5 nodes collide with a star of 5 nodes! Passing each child hash through a seeded `splitmix64` mix before summing preserves child-order symmetry while distinguishing structure.'
+    ),
+    q(
+      'Why can a C++20 rolling hash using `unsigned long long` wrap-around (modulo `2^64`) with ANY fixed odd base `B` still be hacked deterministically on Codeforces?',
+      [
+        'Because `unsigned long long` multiplication is Undefined Behavior in C++20.',
+        'The Thue–Morse construction produces two distinct strings of length `2048` whose polynomial difference is divisible by `2^64` for EVERY odd base `B` simultaneously; use a randomized base modulo a large prime (like `2^61 - 1` via `__int128` or double prime hashing).',
+        'Because `2^64` is smaller than the Birthday Paradox threshold for `n = 10^5`.',
+        'Only base `B = 31` can be hacked; picking `B = 131` makes `mod 2^64` unhackable.'
+      ],
+      1,
+      'Because `2^64` is a power of `2`, the algebraic identity `prod_{k=0}^{10}(B^(2^k) - 1)` is divisible by `2^64` for EVERY odd integer `B` (fixed or random!). Switching to prime moduli (such as `2^61 - 1` or two `10^9`-scale primes with random base) eliminates this algebraic attack.'
+    ),
+    q(
+      'When solving a C++20 String DP that counts length-`N` strings avoiding a forbidden pattern `P` of length `M` over alphabet `Σ = 26`, how does precomputing the KMP prefix automaton `aut[i][c]` in `O(M · Σ)` improve transitions?',
+      [
+        'Setting `aut[i][c] = (i > 0 && c != P[i]) ? aut[pi[i - 1]][c] : i + (c == P[i])` resolves every KMP fallback chain via memoized prefix links, turning every DP transition into a single `O(1)` table lookup instead of walking `while` fallbacks.',
+        'It eliminates the need to compute `pi[]` at all.',
+        'It reduces the number of DP states from `M` to `log₂ M`.',
+        'It only works when `P` contains no repeated characters.'
+      ],
+      0,
+      'Inside a DP loop over `N` positions and `M` matched-prefix states, re-running KMP’s fallback `while` loop on every character adds extra work (especially for matrix exponentiation). Precomputing `aut[i][c]` in `O(M · Σ)` makes every character step exact `O(1)`.'
+    ),
+    q(
+      'Given `vector<int> z` computed by the Z-algorithm on a C++20 string `s` of length `n`, how do you list ALL proper borders (substrings that are both a proper prefix and a suffix of `s`) in `O(n)` without running KMP?',
+      [
+        'Every index `i` (`1 <= i < n`) with `z[i] > 0` is a proper border.',
+        'Every index `i` (`1 <= i < n`) where `i + z[i] == n` corresponds to a proper border of length `n - i`, because the suffix `s[i..n-1]` matches `s[0..n-i-1]` all the way to the end of `s`.',
+        'Take only `z[n - 1]` and halve it repeatedly.',
+        'Every index `i` where `z[i] == i` is a proper border of `s`.'
+      ],
+      1,
+      '`z[i] > 0` only means `s[i..]` shares some prefix with `s`, not that it reaches the end of `s`. Requiring `i + z[i] == n` guarantees the match covers the entire suffix `s[i..n-1]`, identifying every proper border cleanly in `O(n)`.'
+    ),
+    q(
+      'A C++20 Trie stores lowercase strings of total length `L = 10^6` in `vector<array<int, 26>> nxt`. Roughly how much memory does `nxt` occupy, and why is `nxt.reserve(L + 1)` critical under a 256 MB memory limit?',
+      [
+        'Only `~4 MB`, because `array<int, 26>` compresses unused letters automatically.',
+        'Each node takes `26 × 4 = 104` bytes (`~104 MB` for `10^6` nodes); without `reserve(L + 1)`, geometric `vector` doubling can hold both the old `~104 MB` buffer and a new `~208 MB` buffer simultaneously (`> 300 MB` peak), causing MLE.',
+        'Because `array<int, 26>` allocates its 26 integers on the heap separately per node.',
+        'Reserving `L + 1` cuts the runtime of `insert` from `O(|S| log L)` to `O(|S|)`.'
+      ],
+      1,
+      'A flat `10^6`-node alphabet-26 Trie needs `~104 MB` of raw storage. When `vector` grows past `524,288` or `1,048,576` capacity without `reserve`, peak RAM spikes to 3x the final size during reallocation copy, triggering Memory Limit Exceeded.'
+    ),
+    q(
+      'To test in `O(1)` whether two equal-length subarrays `A[l1..r1]` and `A[l2..r2]` in C++20 are identical as MULTISETS using prefix hashes of random 64-bit keys `h[x]`, why does prefix XOR fail while prefix SUM modulo `2^64` succeeds?',
+      [
+        'XOR cancels pairs (`h[x] ^ h[x] == 0`), so `[1, 2, 2]` and `[1, 3, 3]` both have XOR hash `h[1]` (100% collision); summing random `uint64_t` hashes modulo `2^64` yields `h[1] + 2 * h[2]` vs `h[1] + 2 * h[3]`, preserving exact multiplicities.',
+        'Because `uint64_t` XOR is not associative in C++20.',
+        'Because prefix sums modulo `2^64` cannot wrap around, whereas XOR overflows.',
+        'Prefix XOR distinguishes `[1, 2, 2]` and `[1, 3, 3]` as long as `h` uses `mt19937_64`.'
+      ],
+      0,
+      'Even with a perfect cryptographic 64-bit hash `h[x]`, XOR reduces every multiplicity modulo `2`, making ANY pair of equal values vanish (`2 * x ≡ 0 mod 2`). Unsigned 64-bit addition tracks multiplicities modulo `2^64` with `O(1)` range subtraction `pref[r] - pref[l - 1]`.'
     )
   ],
 
@@ -1400,6 +1895,50 @@ export const cppQuizzes = [
       ],
       1,
       'Splitting moves are already folded into each single-heap Nimber `g[a]` by inserting `g[x] ^ g[y]` into the `mex` set. Once every heap has its Nimber `g[a]`, the combined game is won by the first player iff the XOR of all `g[a]` is nonzero.'
+    ),
+    q(
+      'A constructive problem asks to tile an `N × M` grid (with two diagonally opposite corners `(0, 0)` and `(N - 1, M - 1)` removed, where `N` and `M` are even) using `1 × 2` dominoes. Why does checkerboard coloring `(r + c) % 2` prove impossibility immediately?',
+      [
+        'Every `1 × 2` domino covers exactly one black cell and one white cell, so a valid tiling requires equal counts of remaining black and white cells; removing two same-color corners leaves a 2-cell color imbalance.',
+        'Because `(N * M - 2)` is odd whenever `N` and `M` are even.',
+        'Because dominoes can only be placed horizontally on even-by-even grids.',
+        'Checkerboard coloring only proves impossibility when `N == M`.'
+      ],
+      0,
+      'Although `N * M - 2` is even, `(0 + 0) % 2 == 0` and `(N - 1 + M - 1) % 2 == 0` when both `N` and `M` are even, so both removed cells share the same color. Since every domino covers 1 cell of each color, no tiling can ever exist.'
+    ),
+    q(
+      'In C++20 Mo’s algorithm, why MUST the four pointer-adjustment loops expand first (`while (curL > q.l) add(--curL); while (curR < q.r) add(++curR);`) BEFORE shrinking (`while (curL < q.l) remove(curL++); while (curR > q.r) remove(curR--);`)?',
+      [
+        'If the current window `[curL, curR]` is disjoint from `[q.l, q.r]`, shrinking first pushes `curL` past `curR`, calling `remove()` on elements NOT in the window and driving `freq[]` negative (corrupting distinct counts or causing UB).',
+        'Because shrinking before expanding doubles the total number of pointer moves.',
+        'Because `curL++` and `--curL` cannot be mixed in the same query loop.',
+        'Expand-before-shrink is only needed when queries are NOT sorted in snake order.'
+      ],
+      0,
+      'Suppose `[curL, curR] = [1, 3]` and the next query is `[6, 8]`. Running `while (curL < 6) remove(curL++)` first removes indices `4` and `5` that were never added, making `freq[]` negative and breaking checks like `if (--freq[x] == 0) --distinct;`. Expanding first keeps `curL <= curR` throughout.'
+    ),
+    q(
+      'In Staircase Nim (`N` piles on steps `1..N`, where a move shifts `k >= 1` stones from step `i` down to step `i - 1`, and stones at step `0` leave play), why does the winner depend ONLY on the XOR of ODD-indexed steps `a[1] ^ a[3] ^ a[5] ^ ...`?',
+      [
+        'Because stones on even steps can never be moved by either player.',
+        'Any `k` stones shifted from an even step `2j` onto odd step `2j - 1` can be immediately pushed by the opponent from `2j - 1` onto even step `2j - 2` (restoring the odd-step XOR), while moves from odd steps act as standard Nim removals.',
+        'Because even-indexed steps cancel each other out when XORed twice.',
+        'Only when all even-indexed steps start with `0` stones.'
+      ],
+      1,
+      'Moves off odd steps transfer stones to even steps (leaving the odd-step Nim game), while any move from an even step to an odd step is instantly reversible by pushing those same `k` stones one more step down to the next even step.'
+    ),
+    q(
+      'Suppose Player 1 may remove `{1, 2}` stones while Player 2 may remove `{1, 3}` stones from multiple independent heaps. Why can you NOT solve this C++20 game by computing one Sprague–Grundy number `g[n]` per heap and XORing them?',
+      [
+        'Because `mex` cannot be computed when move sets have size `2`.',
+        'The Sprague–Grundy theorem applies only to IMPARTIAL normal-play games (where both players share identical legal moves from every position); asymmetric move sets make the game PARTIZAN, which cannot be reduced to a single Nimber per heap.',
+        'You can solve it by computing `g1[n]` for Player 1 and `g2[n]` for Player 2 and checking `(xor g1) > (xor g2)`.',
+        'Because Sprague–Grundy only works for a single heap, never multiple heaps.'
+      ],
+      1,
+      'In an impartial game, winning/losing depends only on the state, not on which player moves next. When Player 1 and Player 2 have different legal moves, a single Nim heap cannot represent an asymmetric advantage; Partizan game theory (or direct DP for small bounds) is required.'
     )
   ],
 
