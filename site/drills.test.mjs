@@ -63,3 +63,24 @@ test('all 21 NOI.PH lessons have unique judge-backed coding drills', () => {
     assert.ok(drillSuites[match.id], match.id + ' needs a judge suite')
   }
 })
+
+test('100% of taught lessons across Chapters 00-11 have a judge-backed coding drill in both courses', () => {
+  for (const [index, course] of built.entries()) {
+    const label = index === 0 ? 'course.json' : 'course-cpp.json'
+    const chapters = course.filter(chapter => chapter.lab)
+    assert.equal(chapters.length, 12)
+    let taughtCount = 0
+    for (const chapter of chapters) {
+      for (const note of chapter.notes.filter(item => item.taught)) {
+        taughtCount++
+        const matches = chapter.assessments.filter(drill => drill.afterNote === note.name)
+        assert.ok(matches.length >= 1, `${label}: ${chapter.id}/${note.name} is missing a coding drill`)
+        assert.ok(
+          matches.some(drill => drill.labIndex !== undefined || Boolean(drillSuites[drill.id])),
+          `${label}: ${chapter.id}/${note.name} drill is not judge-backed`
+        )
+      }
+    }
+    assert.equal(taughtCount, 61, `${label} should have 61 taught lessons across Chapters 00-11`)
+  }
+})

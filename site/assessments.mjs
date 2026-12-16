@@ -121,9 +121,47 @@ int main() {
 
   '01_Foundations_and_Complexity': [
     {
+      id: '01-fast-io',
+      afterNote: 'fast_io_and_templates.md',
+      title: 'Drill 1: Fast Running Sum & Hash',
+      difficulty: 'Warmup',
+      task: 'Read n (1 ≤ n ≤ 200,000), followed by n lines each containing two signed integers aᵢ and bᵢ (−10⁹ ≤ aᵢ, bᵢ ≤ 10⁹). Starting from sum = 0 and h = 0, process each line in order: add (aᵢ + bᵢ) to sum (exact 64-bit signed sum), and update h = (h × 131 + ((aᵢ − bᵢ) mod M)) mod M, where M = 1,000,000,007 and (x mod M) is always in [0, M − 1]. Print sum and h separated by a space.',
+      cases: [
+        tc('Basic pairs', '3\n5 2\n10 4\n1 1', '23 52269'),
+        tc('Negative difference modulo', '2\n1 5\n0 3', '9 999999480'),
+        tc('Single pair', '1\n42 -8', '34 50'),
+        tc('All zeros', '4\n0 0\n0 0\n0 0\n0 0', '0 0'),
+        tc('64-bit signed sum & 10^9 diff', '3\n1000000000 -1000000000\n1000000000 1000000000\n1000000000 1000000000', '4000000000 999759753'),
+        tc('Large negative sum', '2\n-1000000000 -1000000000\n-1000000000 -1000000000', '-4000000000 0'),
+        tc('Alternating sign cancellations', '4\n7 -3\n-3 7\n-7 3\n3 -7', '0 22308000')
+      ],
+      hints: [
+        'Use fast input reading (sys.stdin.readline or sys.stdin.buffer.read().split() in Python) so 200,000 lines parse quickly.',
+        'Use 64-bit integers (long long in C++) for both sum and aᵢ − bᵢ, since 10⁹ − (−10⁹) = 2 × 10⁹ and sums reach 4 × 10¹⁴.',
+        'In C++, normalize negative remainders with ((a - b) % M + M) % M so every term added into h is in [0, M − 1].'
+      ],
+      pythonStarter: pyBase + 'MOD = 10**9 + 7\nn = int(input())\nfor _ in range(n):\n    a, b = map(int, input().split())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    const long long MOD = 1000000007;
+    int n;
+    cin >> n;
+    long long sum = 0, h = 0;
+    for (int i = 0; i < n; i++) {
+        long long a, b;
+        cin >> a >> b;
+        // Update sum and h using MOD
+    }
+    cout << sum << " " << (h % MOD) << "\\n";
+}
+`
+    },
+    {
       id: '01-prefix-queries',
       afterNote: 'prefix_sums_and_diff_arrays.md',
-      title: 'Drill 1: Static Range Sum Queries',
+      title: 'Drill 2: Static Range Sum Queries',
       difficulty: 'Warmup',
       task: 'Read n and q (1 ≤ n, q ≤ 200,000), then n integers a₁..aₙ in [−10⁹, 10⁹], then q lines each containing 1-based indices l and r (1 ≤ l ≤ r ≤ n). Print the sum aₗ + ... + aᵣ for each query in O(1) per query using a prefix sum array.',
       cases: [
@@ -159,7 +197,7 @@ int main() {
     {
       id: '01-diff-array',
       afterNote: 'prefix_sums_and_diff_arrays.md',
-      title: 'Drill 2: Range Add via Difference Array',
+      title: 'Drill 3: Range Add via Difference Array',
       difficulty: 'Core',
       task: 'Start with an array of n zeros (1 ≤ n ≤ 200,000). Read n and q (1 ≤ q ≤ 200,000), followed by q updates (l, r, v) adding v to every index in [l, r] (1-based). Print the final array separated by spaces in O(n + q) time.',
       cases: [
@@ -227,7 +265,7 @@ int main() {
     {
       id: '01-backtrack',
       afterNote: 'complete_search_and_backtracking.md',
-      title: 'Drill 3: Blocked N-Queens Count',
+      title: 'Drill 4: Blocked N-Queens Count',
       difficulty: 'Core',
       task: 'Read n (1 ≤ n ≤ 12), followed by an n × n board of "." (open) and "*" (blocked). Print the number of ways to place n queens on open cells so that no two queens share a row, column, or diagonal.',
       cases: [
@@ -607,9 +645,53 @@ int main() {
 `
     },
     {
+      id: '05-segtree',
+      afterNote: 'segment_tree.md',
+      title: 'Drill 3: Point Set & Range Minimum Count (Segment Tree)',
+      difficulty: 'Core',
+      task: 'Read n and q (1 ≤ n, q ≤ 100,000), then n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹), followed by q queries: "1 i x" sets aᵢ = x (1 ≤ i ≤ n, −10⁹ ≤ x ≤ 10⁹); "2 l r" prints two space-separated integers m and c, where m = min(aₗ..aᵣ) and c is the number of indices in [l, r] equal to m (1-based).',
+      cases: [
+        tc('Point updates and ties', '5 5\n3 4 3 5 2\n2 1 3\n2 1 5\n1 5 3\n2 1 5\n2 2 4', '3 2\n2 1\n3 3\n3 1'),
+        tc('All identical values', '4 3\n7 7 7 7\n2 1 4\n1 2 7\n2 2 4', '7 4\n7 3'),
+        tc('Single element array', '1 3\n-5\n2 1 1\n1 1 10\n2 1 1', '-5 1\n10 1'),
+        tc('Negative values & new minimum', '5 4\n-1 -5 -5 0 -2\n2 1 5\n1 4 -5\n2 1 5\n2 3 5', '-5 2\n-5 3\n-5 2'),
+        tc('Raising the unique minimum', '4 3\n1 2 2 3\n2 1 4\n1 1 5\n2 1 4', '1 1\n2 2'),
+        tc('Extreme 10^9 bounds', '3 3\n1000000000 -1000000000 -1000000000\n2 1 3\n1 2 1000000000\n2 1 2', '-1000000000 2\n1000000000 2')
+      ],
+      hints: [
+        'Store a pair (min_val, count) at every segment tree node; each leaf holds (a[i], 1).',
+        'Merge two nodes (m1, c1) and (m2, c2) by picking the smaller min, or returning (m1, c1 + c2) when m1 == m2.',
+        'Use an identity element of (+infinity, 0) for range queries and update in O(log n) from the leaf up to the root.'
+      ],
+      pythonStarter: pyBase + 'n, q = map(int, input().split())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, q;
+    cin >> n >> q;
+    vector<long long> a(n + 1);
+    for (int i = 1; i <= n; i++) cin >> a[i];
+
+    while (q--) {
+        int type;
+        cin >> type;
+        if (type == 1) {
+            int i;
+            long long x;
+            cin >> i >> x;
+        } else {
+            int l, r;
+            cin >> l >> r;
+        }
+    }
+}
+`
+    },
+    {
       id: '05-mono-nge',
       afterNote: 'monotonic_stack_and_queue.md',
-      title: 'Drill 3: Next Greater Element (Monotonic Stack)',
+      title: 'Drill 4: Next Greater Element (Monotonic Stack)',
       difficulty: 'Core',
       task: 'Read n (1 ≤ n ≤ 200,000), then n integers a₀..aₙ₋₁ in [−10⁹, 10⁹]. For each index i, print the first value strictly greater than aᵢ to its right, or −1 if none exists. Print n space-separated answers.',
       cases: [
@@ -638,9 +720,44 @@ int main() {
 `
     },
     {
+      id: '05-ordered-set',
+      afterNote: 'ordered_set_python.md',
+      afterNoteCpp: 'ordered_set_pbds.md',
+      title: 'Drill 5: Dynamic Order Statistics (Ordered Set)',
+      difficulty: 'Core',
+      task: 'Maintain an initially empty set of distinct integers. Read q (1 ≤ q ≤ 50,000), followed by q operations: "1 x" inserts x (−10⁹ ≤ x ≤ 10⁹, ignored if already present); "2 x" deletes x (ignored if absent); "3 k" prints the 1-based k-th smallest element (k ≥ 1) or "INVALID" if the set has fewer than k elements; "4 x" prints the count of elements in the set strictly less than x.',
+      cases: [
+        tc('Insert, k-th, count less, delete', '8\n1 10\n1 20\n1 15\n3 2\n4 16\n2 15\n3 2\n4 16', '15\n2\n20\n1'),
+        tc('Duplicate inserts & missing deletes', '7\n1 5\n1 5\n2 9\n3 1\n3 2\n2 5\n3 1', '5\nINVALID\nINVALID'),
+        tc('Empty set queries', '3\n3 1\n4 0\n2 42', 'INVALID\n0'),
+        tc('Negative and 10^9 values', '7\n1 -1000000000\n1 1000000000\n1 0\n4 0\n4 1000000000\n3 1\n3 3', '1\n2\n-1000000000\n1000000000'),
+        tc('Strict less-than boundary', '6\n1 3\n1 6\n1 9\n4 3\n4 6\n4 10', '0\n1\n3'),
+        tc('Re-insert deleted element', '7\n1 4\n1 8\n2 4\n3 1\n1 4\n3 1\n4 8', '8\n4\n1')
+      ],
+      hints: [
+        'In C++20, GNU PBDS tree<long long, null_type, less<long long>, rb_tree_tag, tree_order_statistics_node_update> supports find_by_order(k - 1) and order_of_key(x) in O(log n).',
+        'In Python (or without PBDS), coordinate-compress all inserted values offline and maintain presence counts in a Fenwick Tree (BIT) with binary lifting for k-th smallest.',
+        'Track whether each value is currently present so duplicate inserts and deletions of absent elements are no-ops, and check k > current_size before querying k-th.'
+      ],
+      pythonStarter: pyBase + 'q = int(input())\nops = [tuple(map(int, input().split())) for _ in range(q)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int q;
+    cin >> q;
+    while (q--) {
+        int type;
+        long long x;
+        cin >> type >> x;
+    }
+}
+`
+    },
+    {
       id: '05-sparse',
       afterNote: 'sparse_table.md',
-      title: 'Drill 4: Static Range Minimum Queries (Sparse Table)',
+      title: 'Drill 6: Static Range Minimum Queries (Sparse Table)',
       difficulty: 'Core',
       task: 'Read n and q (1 ≤ n, q ≤ 200,000), then n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹), then q lines of 1-based ranges l r (1 ≤ l ≤ r ≤ n). Print min(aₗ, ..., aᵣ) for each query on its own line in O(1) per query using a sparse table.',
       cases: [
@@ -676,7 +793,7 @@ int main() {
     {
       id: '05-lazy',
       afterNote: 'lazy_segment_tree.md',
-      title: 'Drill 5: Range Add & Range Sum (Lazy Segment Tree)',
+      title: 'Drill 7: Range Add & Range Sum (Lazy Segment Tree)',
       difficulty: 'Challenge',
       task: 'Read n and q (1 ≤ n, q ≤ 100,000), then n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹), followed by q queries: "1 l r x" adds x (−10⁶ ≤ x ≤ 10⁶) to every element in [l, r] (1-based); "2 l r" prints the sum of a[l..r].',
       cases: [
@@ -716,7 +833,7 @@ int main() {
     {
       id: '05-persist',
       afterNote: 'persistent_segment_tree.md',
-      title: 'Drill 6: Range K-th Smallest (Persistent Segment Tree)',
+      title: 'Drill 8: Range K-th Smallest (Persistent Segment Tree)',
       difficulty: 'Challenge',
       task: 'Read n and q (1 ≤ n, q ≤ 100,000), then n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹), then q queries "l r k" (1 ≤ l ≤ r ≤ n, 1 ≤ k ≤ r − l + 1). For each query, print the k-th smallest value in the subarray a[l..r].',
       cases: [
@@ -752,7 +869,7 @@ int main() {
     {
       id: '05-treap',
       afterNote: 'treap.md',
-      title: 'Drill 7: Subarray Reversals (Implicit Treap)',
+      title: 'Drill 9: Subarray Reversals (Implicit Treap)',
       difficulty: 'Challenge',
       task: 'Start with the sequence 1, 2, ..., n (1 ≤ n ≤ 100,000). Read n and q (0 ≤ q ≤ 100,000), followed by q lines "l r" (1 ≤ l ≤ r ≤ n), each reversing the contiguous block from position l to position r (1-based). Print the final sequence separated by spaces.',
       cases: [
@@ -879,9 +996,112 @@ int main() {
 `
     },
     {
+      id: '06-interval-dp',
+      afterNote: 'interval_and_range_dp.md',
+      title: 'Drill 4: Minimum Cost Stone Merging (Interval DP)',
+      difficulty: 'Core',
+      task: 'Read n (1 ≤ n ≤ 200), then n positive integers a₁..aₙ (1 ≤ aᵢ ≤ 10⁶) representing a row of stone piles. Repeatedly merge two adjacent piles of sizes x and y into one pile of size x + y at cost x + y until a single pile remains. Print the minimum total merging cost (0 if n = 1).',
+      cases: [
+        tc('Classic 4 piles', '4\n1 2 3 4', '19'),
+        tc('Single pile costs zero', '1\n100', '0'),
+        tc('Two piles', '2\n7 9', '16'),
+        tc('Equal piles', '4\n5 5 5 5', '40'),
+        tc('Greedy adjacent fails', '5\n4 1 2 3 5', '33'),
+        tc('Large 64-bit pile values', '3\n1000000 1000000 1000000', '5000000'),
+        tc('Asymmetric big ends', '4\n10 1 1 10', '36')
+      ],
+      hints: [
+        'Let dp[l][r] be the minimum cost to merge piles l..r into a single pile, with base case dp[i][i] = 0.',
+        'Precompute prefix sums pref so the final merge of interval [l, r] always costs pref[r + 1] - pref[l], regardless of split point.',
+        'Iterate interval length len from 2 to n: dp[l][r] = min_{l <= m < r}(dp[l][m] + dp[m + 1][r]) + sum(l..r).'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (long long &x : a) cin >> x;
+}
+`
+    },
+    {
+      id: '06-tree-dp',
+      afterNote: 'tree_dp.md',
+      title: 'Drill 5: Maximum Weight Independent Set on a Tree',
+      difficulty: 'Core',
+      task: 'Read n (1 ≤ n ≤ 100,000), then n positive weights w₁..wₙ (1 ≤ wᵢ ≤ 10⁹), followed by n − 1 undirected tree edges u v (1 ≤ u, v ≤ n). Choose a subset of vertices such that no two chosen vertices share an edge, maximizing the sum of chosen weights. Print the maximum total weight.',
+      cases: [
+        tc('Star tree prefers leaves', '5\n10 4 4 4 4\n1 2\n1 3\n1 4\n1 5', '16'),
+        tc('Star tree prefers center', '5\n20 4 4 4 4\n1 2\n1 3\n1 4\n1 5', '20'),
+        tc('Single vertex', '1\n42', '42'),
+        tc('Path skips two consecutive nodes', '4\n10 1 1 10\n1 2\n2 3\n3 4', '20'),
+        tc('Branching tree', '6\n3 5 4 2 6 1\n1 2\n1 3\n2 4\n2 5\n3 6', '12'),
+        tc('64-bit weights', '3\n1000000000 1 1000000000\n1 2\n2 3', '2000000000')
+      ],
+      hints: [
+        'Root the tree at vertex 1 and maintain two states per node: dp[u][1] (u is taken) and dp[u][0] (u is skipped).',
+        'For each child v of u: dp[u][1] += dp[v][0] and dp[u][0] += max(dp[v][0], dp[v][1]), starting from dp[u][1] = w[u], dp[u][0] = 0.',
+        'Compute a BFS/DFS visit order from 1 and process nodes in reverse order so long chains of 100,000 vertices never overflow recursion depth.'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\nw = [0] + list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> w(n + 1);
+    for (int i = 1; i <= n; i++) cin >> w[i];
+    vector<vector<int>> adj(n + 1);
+    for (int i = 0; i < n - 1; i++) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+}
+`
+    },
+    {
+      id: '06-bitmask-dp',
+      afterNote: 'bitmask_dp.md',
+      title: 'Drill 6: Minimum Cost Assignment (Bitmask DP)',
+      difficulty: 'Challenge',
+      task: 'Read n (1 ≤ n ≤ 16), followed by an n × n matrix of non-negative integers c[i][j] (0 ≤ c[i][j] ≤ 10⁹), where c[i][j] is the cost of assigning worker i to job j. Assign each worker to a distinct job so that the total cost is minimized, and print that minimum cost.',
+      cases: [
+        tc('3x3 classic assignment', '3\n9 2 7\n6 4 3\n5 8 1', '9'),
+        tc('Single worker', '1\n42', '42'),
+        tc('Greedy row minimum fails', '2\n1 2\n1 100', '3'),
+        tc('All zero costs', '3\n0 0 0\n0 0 0\n0 0 0', '0'),
+        tc('64-bit total cost', '3\n1000000000 1000000000 1000000000\n1000000000 1000000000 1000000000\n1000000000 1000000000 1000000000', '3000000000'),
+        tc('4x4 shifted diagonal', '4\n10 1 10 10\n10 10 1 10\n10 10 10 1\n1 10 10 10', '4')
+      ],
+      hints: [
+        'Let dp[mask] be the minimum cost to assign the first popcount(mask) workers to the subset of jobs represented by mask.',
+        'Initialize dp[0] = 0 and all other states to +infinity; for each mask, let worker = popcount(mask) and try every unset bit j.',
+        'Transition: dp[mask | (1 << j)] = min(dp[mask | (1 << j)], dp[mask] + c[worker][j]), running in O(n · 2ⁿ).'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\ncost = [list(map(int, input().split())) for _ in range(n)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<vector<long long>> cost(n, vector<long long>(n));
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) cin >> cost[i][j];
+    }
+}
+`
+    },
+    {
       id: '06-digit',
       afterNote: 'digit_dp.md',
-      title: 'Drill 4: Numbers With Divisible Digit Sum (Digit DP)',
+      title: 'Drill 7: Numbers With Divisible Digit Sum (Digit DP)',
       difficulty: 'Challenge',
       task: 'Read three integers L, R, and k (0 ≤ L ≤ R ≤ 10¹⁸, 1 ≤ k ≤ 100). Print how many integers x with L ≤ x ≤ R have a decimal digit sum divisible by k.',
       cases: [
@@ -911,7 +1131,7 @@ int main() {
     {
       id: '06-matpow',
       afterNote: 'matrix_exponentiation.md',
-      title: 'Drill 5: Linear Recurrence N-th Term (Matrix Exponentiation)',
+      title: 'Drill 8: Linear Recurrence N-th Term (Matrix Exponentiation)',
       difficulty: 'Challenge',
       task: 'Read k and n (1 ≤ k ≤ 20, 0 ≤ n ≤ 10¹⁸), then k coefficients c₁..cₖ, then k initial terms f(0)..f(k-1) (all in [0, 10⁹ + 6]). For m ≥ k, f(m) = (c₁f(m-1) + c₂f(m-2) + ... + cₖf(m-k)) mod 1,000,000,007. Print f(n) mod 1,000,000,007.',
       cases: [
@@ -945,7 +1165,7 @@ int main() {
     {
       id: '06-dp-opt',
       afterNote: 'dp_optimizations.md',
-      title: 'Drill 6: Minimum Cost Partition (Convex Hull Trick)',
+      title: 'Drill 9: Minimum Cost Partition (Convex Hull Trick)',
       difficulty: 'Challenge',
       task: 'Read n and C (1 ≤ n ≤ 100,000, 0 ≤ C ≤ 10¹²), then n positive integers s₁..sₙ (1 ≤ sᵢ ≤ 1000). Partition the sequence into one or more contiguous groups; a group with element sum S costs S² + C. Print the minimum total cost.',
       cases: [
@@ -1091,9 +1311,114 @@ int main() {
 `
     },
     {
+      id: '07-bellman-floyd',
+      afterNote: 'shortest_path_bellman_floyd.md',
+      title: 'Drill 4: Shortest Path with Negative Edges (Bellman-Ford)',
+      difficulty: 'Challenge',
+      task: 'Read n and m (1 ≤ n ≤ 1,000, 0 ≤ m ≤ 2,000), followed by m directed weighted edges (u, v, w) with 1 ≤ u, v ≤ n and −10⁹ ≤ w ≤ 10⁹. Find the shortest path weight from vertex 1 to vertex n: print "UNREACHABLE" if n cannot be reached from 1, "NEGATIVE CYCLE" if a negative-weight cycle lies on some walk from 1 to n, or the minimum path weight otherwise.',
+      cases: [
+        tc('Negative edge improves path', '4 4\n1 2 5\n1 3 10\n2 3 -8\n3 4 2', '-1'),
+        tc('Negative cycle on path to n', '3 3\n1 2 1\n2 3 1\n3 2 -5', 'NEGATIVE CYCLE'),
+        tc('Negative cycle unreachable from 1', '4 4\n1 4 7\n2 3 -1\n3 2 -1\n2 4 1', '7'),
+        tc('Negative cycle cannot reach n', '4 4\n1 4 10\n1 2 1\n2 3 -5\n3 2 1', '10'),
+        tc('Unreachable target', '3 1\n1 2 -10', 'UNREACHABLE'),
+        tc('Single vertex no edges', '1 0', '0'),
+        tc('Single vertex negative self-loop', '1 1\n1 1 -3', 'NEGATIVE CYCLE')
+      ],
+      hints: [
+        'Run n − 1 rounds of Bellman-Ford relaxing only edges (u, v, w) where dist[u] < INF; if dist[n] == INF afterward, print UNREACHABLE.',
+        'Run one more pass over all edges and collect every vertex v whose distance still decreases — those vertices are reachable from 1 via a negative cycle.',
+        'BFS/DFS forward from those relaxed vertices along directed edges: print NEGATIVE CYCLE iff vertex n is reached, otherwise print dist[n].'
+      ],
+      pythonStarter: pyBase + 'from collections import deque\nn, m = map(int, input().split())\nedges = [tuple(map(int, input().split())) for _ in range(m)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<tuple<int, int, long long>> edges(m);
+    for (auto& [u, v, w] : edges) cin >> u >> v >> w;
+}
+`
+    },
+    {
+      id: '07-mst',
+      afterNote: 'minimum_spanning_tree.md',
+      title: 'Drill 5: Minimum Spanning Tree Weight (Kruskal)',
+      difficulty: 'Core',
+      task: 'Read n and m (1 ≤ n ≤ 100,000, 0 ≤ m ≤ 200,000), followed by m undirected weighted edges (u, v, w) with 1 ≤ u, v ≤ n and 1 ≤ w ≤ 10⁹ (parallel edges and self-loops may appear). Print the minimum total weight of a spanning tree connecting all n vertices, or "IMPOSSIBLE" if the graph is disconnected.',
+      cases: [
+        tc('Standard connected graph', '4 5\n1 2 3\n1 3 5\n2 3 1\n2 4 4\n3 4 2', '6'),
+        tc('Disconnected graph', '4 2\n1 2 1\n3 4 2', 'IMPOSSIBLE'),
+        tc('Single vertex', '1 0', '0'),
+        tc('Parallel edges and self-loop', '3 5\n1 1 1\n1 2 10\n1 2 2\n2 3 5\n2 3 3', '5'),
+        tc('64-bit total weight', '4 3\n1 2 1000000000\n2 3 1000000000\n3 4 1000000000', '3000000000'),
+        tc('All equal weights', '5 6\n1 2 7\n2 3 7\n3 4 7\n4 5 7\n1 5 7\n2 4 7', '28')
+      ],
+      hints: [
+        'Sort all edges in ascending order of weight w.',
+        'Iterate through the sorted edges with a Disjoint Set Union (DSU): whenever find(u) != find(v), merge them, add w to total, and increment chosen edges.',
+        'If chosen == n − 1, print total (using 64-bit integers); otherwise print IMPOSSIBLE.'
+      ],
+      pythonStarter: pyBase + 'n, m = map(int, input().split())\nedges = [tuple(map(int, input().split())) for _ in range(m)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<tuple<long long, int, int>> edges(m);
+    for (int i = 0; i < m; i++) {
+        int u, v;
+        long long w;
+        cin >> u >> v >> w;
+        edges[i] = {w, u, v};
+    }
+}
+`
+    },
+    {
+      id: '07-bridges',
+      afterNote: 'bridges_and_articulation_points.md',
+      title: 'Drill 6: Count Bridges & Articulation Points (Tarjan)',
+      difficulty: 'Challenge',
+      task: 'Read n and m (1 ≤ n ≤ 100,000, 0 ≤ m ≤ 200,000), followed by m undirected edges u v (1 ≤ u, v ≤ n). The graph may be disconnected and may contain parallel edges or self-loops. Print two space-separated integers: the number of bridges and the number of articulation points.',
+      cases: [
+        tc('Two triangles joined by a bridge', '6 7\n1 2\n2 3\n3 1\n3 4\n4 5\n5 6\n6 4', '1 2'),
+        tc('Pure path graph', '4 3\n1 2\n2 3\n3 4', '3 2'),
+        tc('Simple cycle has none', '4 4\n1 2\n2 3\n3 4\n4 1', '0 0'),
+        tc('Parallel edge cancels bridge', '3 3\n1 2\n1 2\n2 3', '1 1'),
+        tc('Disconnected graph with self-loop', '5 4\n1 2\n2 2\n3 4\n4 5', '3 1'),
+        tc('Isolated vertices only', '3 0', '0 0'),
+        tc('Star graph root articulation', '5 4\n1 2\n1 3\n1 4\n1 5', '4 1')
+      ],
+      hints: [
+        'Run Tarjan’s low-link DFS from every unvisited vertex, storing each edge with a unique edge ID so skipping the incoming tree edge handles parallel edges accurately.',
+        'A tree edge (u -> v) is a bridge iff low[v] > tin[u]; a non-root vertex u is an articulation point iff some child v has low[v] >= tin[u] (and a DFS root iff it has ≥ 2 tree children).',
+        'Ignore self-loops (u == v), mark articulation points in a boolean array so no vertex is counted twice, and use iterative DFS in Python to avoid recursion limits.'
+      ],
+      pythonStarter: pyBase + 'n, m = map(int, input().split())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<vector<pair<int, int>>> adj(n + 1);
+    for (int id = 0; id < m; id++) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back({v, id});
+        adj[v].push_back({u, id});
+    }
+}
+`
+    },
+    {
       id: '07-scc',
       afterNote: 'strongly_connected_components.md',
-      title: 'Drill 4: Strongly Connected Components (Kosaraju)',
+      title: 'Drill 7: Strongly Connected Components (Kosaraju)',
       difficulty: 'Core',
       task: 'Read n and m (1 ≤ n ≤ 100,000, 0 ≤ m ≤ 200,000), then m directed edges u v (1 ≤ u, v ≤ n). Print the number of strongly connected components on line 1, and on line 2 print n space-separated integers where the i-th integer is the smallest vertex number in vertex i’s strongly connected component.',
       cases: [
@@ -1130,7 +1455,7 @@ int main() {
     {
       id: '07-euler',
       afterNote: 'euler_paths.md',
-      title: 'Drill 5: Lexicographically Smallest Euler Path',
+      title: 'Drill 8: Lexicographically Smallest Euler Path',
       difficulty: 'Challenge',
       task: 'Read n and m (2 ≤ n ≤ 100,000, 1 ≤ m ≤ 200,000), then m directed edges u v (1 ≤ u, v ≤ n). Find the lexicographically smallest directed Euler path that starts at vertex 1, ends at vertex n, and uses every edge exactly once. Print the m + 1 vertices separated by spaces, or "-1" if none exists.',
       cases: [
@@ -1169,7 +1494,7 @@ int main() {
     {
       id: '07-flow',
       afterNote: 'max_flow_and_matching.md',
-      title: 'Drill 6: Maximum Network Flow (Dinic)',
+      title: 'Drill 9: Maximum Network Flow (Dinic)',
       difficulty: 'Challenge',
       task: 'Read n and m (2 ≤ n ≤ 500, 0 ≤ m ≤ 2,000), followed by m directed edges (u, v, c) with 1 ≤ u, v ≤ n and 1 ≤ c ≤ 10⁹. Print the maximum flow from source vertex 1 to sink vertex n.',
       cases: [
@@ -1203,7 +1528,7 @@ int main() {
     {
       id: '07-dyncon',
       afterNote: 'offline_dynamic_connectivity.md',
-      title: 'Drill 7: Offline Dynamic Connectivity',
+      title: 'Drill 10: Offline Dynamic Connectivity',
       difficulty: 'Challenge',
       task: 'Start with n isolated vertices (1 ≤ n ≤ 100,000). Read n and q (1 ≤ q ≤ 100,000), followed by q operations: "+ u v" adds undirected edge (u, v) (not currently present, u ≠ v), "- u v" removes currently present edge (u, v), and "?" asks for the current number of connected components. Print the answer to each "?" on its own line.',
       cases: [
@@ -1496,9 +1821,40 @@ int main() {
 `
     },
     {
+      id: '09-bitwise',
+      afterNote: 'bitwise_operations.md',
+      title: 'Drill 4: Maximum Pairwise Bitwise AND',
+      difficulty: 'Core',
+      task: 'Read n (2 ≤ n ≤ 100,000), then n non-negative integers a₁..aₙ (0 ≤ aᵢ ≤ 10⁹). Print the maximum value of aᵢ & aⱼ (bitwise AND) over all pairs of distinct indices 1 ≤ i < j ≤ n.',
+      cases: [
+        tc('Classic bitmask pair', '4\n4 8 12 16', '8'),
+        tc('Greedy MSB elimination', '4\n16 15 14 13', '14'),
+        tc('Disjoint powers of two', '4\n1 2 4 8', '0'),
+        tc('Duplicate large values', '3\n1000000000 5 1000000000', '1000000000'),
+        tc('All zeros', '3\n0 0 0', '0'),
+        tc('Two elements only', '2\n29 23', '21')
+      ],
+      hints: [
+        'Build the answer bit by bit from the most significant bit (bit 29) down to bit 0.',
+        'At bit b, test candidate = ans | (1 << b) and count how many elements x satisfy (x & candidate) == candidate.',
+        'If at least 2 elements match candidate, commit ans = candidate; otherwise bit b must remain 0. Total time is O(30 · n).'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (int &x : a) cin >> x;
+}
+`
+    },
+    {
       id: '09-divsum',
       afterNote: 'divisor_block_sums.md',
-      title: 'Drill 4: Sum of Remainders (Divisor Block Sums)',
+      title: 'Drill 5: Sum of Remainders (Divisor Block Sums)',
       difficulty: 'Core',
       task: 'Read two integers n and m (1 ≤ n, m ≤ 10¹²). Print ∑_{i=1}^{m} (n mod i) modulo 1,000,000,007 in O(√n) time.',
       cases: [
@@ -1528,7 +1884,7 @@ int main() {
     {
       id: '09-crt',
       afterNote: 'chinese_remainder_and_lucas.md',
-      title: 'Drill 5: Generalized Chinese Remainder Theorem',
+      title: 'Drill 6: Generalized Chinese Remainder Theorem',
       difficulty: 'Core',
       task: 'Read t (1 ≤ t ≤ 1000) test cases. Each test case has n (1 ≤ n ≤ 20) congruences x ≡ rᵢ (mod mᵢ) with 0 ≤ rᵢ < mᵢ ≤ 10⁹ (moduli need not be coprime; the combined LCM fits in 10¹⁸). For each test case, print "x M" where M = lcm(m₁..mₙ) and 0 ≤ x < M is the smallest non-negative solution, or "-1" if no solution exists.',
       cases: [
@@ -1563,7 +1919,7 @@ int main() {
     {
       id: '09-geom',
       afterNote: 'geometry_basics.md',
-      title: 'Drill 6: Convex Hull Vertices & Doubled Area',
+      title: 'Drill 7: Convex Hull Vertices & Doubled Area',
       difficulty: 'Core',
       task: 'Read n (1 ≤ n ≤ 200,000), followed by n integer points (xᵢ, yᵢ) with −10⁸ ≤ xᵢ, yᵢ ≤ 10⁸. Build the strict convex hull (removing duplicates and points strictly inside hull edges) and print two integers: the number of hull vertices and twice the area of the hull (exact integer).',
       cases: [
@@ -1594,7 +1950,7 @@ int main() {
     {
       id: '09-rand',
       afterNote: 'floating_point_and_randomness.md',
-      title: 'Drill 7: Range Majority Element Queries',
+      title: 'Drill 8: Range Majority Element Queries',
       difficulty: 'Core',
       task: 'Read n and q (1 ≤ n, q ≤ 100,000), then n integers a₁..aₙ (1 ≤ aᵢ ≤ 10⁹), then q lines of 1-based ranges l r (1 ≤ l ≤ r ≤ n). For each query, print the value that occurs strictly more than (r − l + 1) / 2 times in a[l..r], or −1 if no strict majority exists.',
       cases: [
@@ -1631,9 +1987,43 @@ int main() {
 
   '10_String_Algorithms': [
     {
+      id: '10-rolling-hash',
+      afterNote: 'polynomial_rolling_hash.md',
+      title: 'Drill 1: Substring Equality Queries (Rolling Hash)',
+      difficulty: 'Core',
+      task: 'Read a non-empty lowercase string S (1 ≤ |S| ≤ 100,000) and an integer q (1 ≤ q ≤ 100,000), followed by q lines each containing four 1-based integers l₁ r₁ l₂ r₂ (1 ≤ l₁ ≤ r₁ ≤ |S|, 1 ≤ l₂ ≤ r₂ ≤ |S|). For each query, print "YES" if substring S[l₁..r₁] equals S[l₂..r₂], or "NO" otherwise.',
+      cases: [
+        tc('Matching and differing substrings', 'abacaba\n4\n1 3 5 7\n1 2 5 6\n1 3 2 4\n4 4 4 4', 'YES\nYES\nNO\nYES'),
+        tc('Different lengths are always NO', 'aaaa\n2\n1 2 1 3\n1 2 3 4', 'NO\nYES'),
+        tc('Single character string', 'z\n1\n1 1 1 1', 'YES'),
+        tc('Overlapping equal substrings', 'ababab\n3\n1 4 3 6\n1 5 2 6\n2 4 4 6', 'YES\nNO\nYES'),
+        tc('Differ by last character only', 'abcabd\n2\n1 3 4 6\n1 2 4 5', 'NO\nYES'),
+        tc('All distinct characters', 'xyz\n3\n1 1 2 2\n2 2 3 3\n1 3 1 3', 'NO\nNO\nYES')
+      ],
+      hints: [
+        'Immediately answer NO whenever r₁ − l₁ != r₂ − l₂.',
+        'Precompute prefix polynomial hashes pref[i] = (pref[i - 1] * B + code(S[i - 1])) % M and powers powB[i] = B^i % M so any substring hash is (pref[r] - pref[l - 1] * powB[r - l + 1]) % M in O(1).',
+        'Use double hashing (two distinct large primes such as 10⁹ + 7 and 10⁹ + 9) to eliminate hash collision risk.'
+      ],
+      pythonStarter: pyBase + 's = input().strip()\nq = int(input())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    int q;
+    cin >> s >> q;
+    while (q--) {
+        int l1, r1, l2, r2;
+        cin >> l1 >> r1 >> l2 >> r2;
+    }
+}
+`
+    },
+    {
       id: '10-kmp-count',
       afterNote: 'kmp_prefix_function.md',
-      title: 'Drill 1: Count Pattern Occurrences (KMP)',
+      title: 'Drill 2: Count Pattern Occurrences (KMP)',
       difficulty: 'Core',
       labIndex: 10,
       task: 'Read text T and pattern P on two non-empty lines of lowercase letters (length ≤ 200,000). Print how many times P occurs in T, including overlapping occurrences, in O(|T| + |P|) time.',
@@ -1663,7 +2053,7 @@ int main() {
     {
       id: '10-z-borders',
       afterNote: 'z_algorithm.md',
-      title: 'Drill 2: Longest Proper Prefix-Suffix Border',
+      title: 'Drill 3: Longest Proper Prefix-Suffix Border',
       difficulty: 'Core',
       task: 'Read a non-empty lowercase string s (length ≤ 200,000). Print the length of the longest proper prefix of s that is also a suffix of s (or 0 if none exists).',
       cases: [
@@ -1690,9 +2080,43 @@ int main() {
 `
     },
     {
+      id: '10-trie',
+      afterNote: 'trie_prefix_tree.md',
+      title: 'Drill 4: Prefix Frequency Queries (Trie)',
+      difficulty: 'Core',
+      task: 'Maintain an initially empty multiset of lowercase strings. Read q (1 ≤ q ≤ 100,000), followed by q operations: "1 s" inserts the non-empty lowercase string s (duplicates allowed); "2 p" prints how many inserted strings start with the non-empty lowercase prefix p. Total characters across all operations will not exceed 200,000.',
+      cases: [
+        tc('Shared prefixes & duplicates', '8\n1 apple\n1 app\n1 apply\n2 app\n1 app\n2 app\n2 appl\n2 b', '3\n4\n2\n0'),
+        tc('Query on empty trie', '2\n2 a\n2 abc', '0\n0'),
+        tc('Prefix longer than stored words', '3\n1 cat\n2 cat\n2 cats', '1\n0'),
+        tc('Single-character words', '5\n1 a\n1 a\n1 b\n2 a\n2 b', '2\n1'),
+        tc('Deep chain prefixes', '6\n1 a\n1 ab\n1 abc\n2 a\n2 ab\n2 abc', '3\n2\n1'),
+        tc('Disjoint branches', '5\n1 alpha\n1 beta\n1 gamma\n2 al\n2 z', '1\n0')
+      ],
+      hints: [
+        'Represent the trie with an array of nodes, each storing 26 child pointers (or a dict) and a pass_count integer.',
+        'On "1 s", walk character by character from root 0, creating missing children and incrementing pass_count at every visited child.',
+        'On "2 p", walk along p from root 0; if any transition is missing print 0, otherwise print pass_count at the final node.'
+      ],
+      pythonStarter: pyBase + 'q = int(input())\nfor _ in range(q):\n    op, word = input().split()\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int q;
+    cin >> q;
+    while (q--) {
+        int type;
+        string word;
+        cin >> type >> word;
+    }
+}
+`
+    },
+    {
       id: '10-sethash',
       afterNote: 'set_and_tree_hashing.md',
-      title: 'Drill 3: Even-Frequency Subarrays (Zobrist Hashing)',
+      title: 'Drill 5: Even-Frequency Subarrays (Zobrist Hashing)',
       difficulty: 'Core',
       task: 'Read n (1 ≤ n ≤ 200,000), then n integers a₁..aₙ (1 ≤ aᵢ ≤ 10⁹). Print the number of non-empty contiguous subarrays in which every value appears an even number of times.',
       cases: [
@@ -1755,6 +2179,39 @@ int main() {
 `
     },
     {
+      id: '11-mo-sqrt',
+      afterNote: 'mo_algorithm_and_sqrt_decomp.md',
+      title: 'Drill 2: Offline Range Distinct Count (Mo’s Algorithm)',
+      difficulty: 'Challenge',
+      task: 'Read n and q (1 ≤ n, q ≤ 50,000), then n integers a₁..aₙ (1 ≤ aᵢ ≤ 10⁹), followed by q lines each containing a 1-based range l r (1 ≤ l ≤ r ≤ n). For each query, print the number of distinct values in the subarray a[l..r].',
+      cases: [
+        tc('Mixed duplicates and ranges', '6 4\n1 2 1 3 2 1\n1 3\n2 5\n1 6\n4 4', '2\n3\n3\n1'),
+        tc('All identical values', '5 3\n7 7 7 7 7\n1 5\n2 4\n3 3', '1\n1\n1'),
+        tc('All distinct values', '5 3\n10 20 30 40 50\n1 5\n2 4\n1 2', '5\n3\n2'),
+        tc('Single element array', '1 1\n1000000000\n1 1', '1'),
+        tc('Large 10^9 values', '4 3\n1000000000 999999999 1000000000 1\n1 3\n2 4\n1 4', '2\n3\n3'),
+        tc('Unsorted overlapping queries', '5 4\n3 1 4 1 5\n3 5\n1 2\n2 4\n1 5', '3\n2\n2\n4')
+      ],
+      hints: [
+        'Coordinate-compress a₁..aₙ to 0..m−1 first so frequency counting uses a plain integer array instead of a hash map.',
+        'Sort queries offline by (l // B, r) with block size B ≈ √n (or zig-zag r by block parity), then slide [curL, curR] while updating freq[x] and distinct count in O(1) per step.',
+        'Alternatively, sort queries by right endpoint r and maintain a Fenwick Tree marking only the latest occurrence of each value in O((n + q) log n).'
+      ],
+      pythonStarter: pyBase + 'n, q = map(int, input().split())\na = list(map(int, input().split()))\nqueries = [tuple(map(int, input().split())) for _ in range(q)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, q;
+    cin >> n >> q;
+    vector<int> a(n);
+    for (int &x : a) cin >> x;
+    vector<pair<int, int>> queries(q);
+    for (auto& [l, r] : queries) cin >> l >> r;
+}
+`
+    },
+    {
       id: '11-nim',
       afterNote: 'game_theory_nim.md',
       title: 'Capstone: Decide a Nim Game',
@@ -1789,7 +2246,7 @@ int main() {
     {
       id: '11-grundy',
       afterNote: 'sprague_grundy.md',
-      title: 'Drill 2: Restricted Take-Away Game (Sprague-Grundy)',
+      title: 'Drill 3: Restricted Take-Away Game (Sprague-Grundy)',
       difficulty: 'Challenge',
       task: 'Read m and n (1 ≤ m ≤ 100, 1 ≤ n ≤ 100,000), then m distinct allowed move sizes s₁..sₘ (1 ≤ sᵢ ≤ 10,000), then n pile sizes h₁..hₙ (0 ≤ hᵢ ≤ 10,000). On each turn a player removes sᵢ stones from one pile (if sᵢ ≤ pile size); whoever cannot move loses. Print "First" if the first player wins with optimal play, or "Second" otherwise.',
       cases: [
