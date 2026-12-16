@@ -101,8 +101,9 @@ function syncFocusButtons() {
   for (const btn of document.querySelectorAll('.focus-btn')) {
     btn.classList.toggle('is-active', focusMode)
     btn.setAttribute('aria-pressed', String(focusMode))
+    btn.setAttribute('aria-keyshortcuts', focusMode ? 'f Escape' : 'f')
     btn.setAttribute('aria-label', focusMode ? 'Exit focus reading mode' : 'Enter focus reading mode')
-    btn.title = focusMode ? 'Exit focus reading mode (F)' : 'Focus reading mode (F)'
+    btn.title = focusMode ? 'Exit focus reading mode (F or Esc)' : 'Focus reading mode (F)'
     btn.replaceChildren(focusIcon(focusMode), node('span', focusMode ? 'Exit focus (F)' : 'Focus'))
   }
 }
@@ -114,11 +115,11 @@ function setFocusMode(enabled) {
 function createFocusButton() {
   const btn = node('button', '', 'focus-btn')
   btn.type = 'button'
-  btn.setAttribute('aria-keyshortcuts', 'f')
+  btn.setAttribute('aria-keyshortcuts', focusMode ? 'f Escape' : 'f')
   btn.classList.toggle('is-active', focusMode)
   btn.setAttribute('aria-pressed', String(focusMode))
   btn.setAttribute('aria-label', focusMode ? 'Exit focus reading mode' : 'Enter focus reading mode')
-  btn.title = focusMode ? 'Exit focus reading mode (F)' : 'Focus reading mode (F)'
+  btn.title = focusMode ? 'Exit focus reading mode (F or Esc)' : 'Focus reading mode (F)'
   btn.replaceChildren(focusIcon(focusMode), node('span', focusMode ? 'Exit focus (F)' : 'Focus'))
   btn.onclick = () => setFocusMode(!focusMode)
   return btn
@@ -299,7 +300,7 @@ function readMarkdownMeta(source) {
   return { words, minutes, headings: sectionHeadings }
 }
 
-function attachReadingMetaAndToc(reading, titleEl, meta, { key, label }) {
+function attachReadingMetaAndToc(reading, titleEl, meta, { key, label, defaultOpen = true }) {
   const { minutes, headings } = meta
   const count = headings.length
   const statsText = count > 0
@@ -315,35 +316,28 @@ function attachReadingMetaAndToc(reading, titleEl, meta, { key, label }) {
     const toc = node('nav', '', 'lesson-toc')
     toc.setAttribute('aria-label', 'On this page')
     const details = node('details', '', 'lesson-toc-details')
-    details.open = true
+    details.open = defaultOpen
     const summary = node('summary', '', 'lesson-toc-summary')
     summary.append(
       node('span', 'On this page', 'lesson-toc-title'),
       node('span', `${count} sections`, 'lesson-toc-count')
     )
     const list = node('ol', '', 'lesson-toc-list')
-    const usedSlugs = new Set()
     for (const [i, heading] of headings.entries()) {
       const text = heading.textContent.trim()
-      const base = text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-') || `section-${i + 1}`
-      let slug = base
-      let n = 2
-      while (usedSlugs.has(slug)) slug = `${base}-${n++}`
-      usedSlugs.add(slug)
-
       const li = node('li')
-      const a = link('', '#' + slug, 'lesson-toc-link')
-      a.append(
+      const btn = node('button', '', 'lesson-toc-link')
+      btn.type = 'button'
+      btn.append(
         node('span', String(i + 1).padStart(2, '0'), 'lesson-toc-num'),
         node('span', text, 'lesson-toc-text')
       )
-      a.addEventListener('click', event => {
-        event.preventDefault()
+      btn.addEventListener('click', () => {
         const closedDetails = heading.closest('details:not([open])')
         if (closedDetails) closedDetails.open = true
         heading.scrollIntoView({ behavior: 'smooth', block: 'start' })
       })
-      li.append(a)
+      li.append(btn)
       list.append(li)
     }
     details.append(summary, list)
@@ -485,7 +479,11 @@ let lastChatKey = null
 let activeVisualizers = []
 const planState = { stage: 'all', hideDone: false, bookmarkedOnly: false }
 let planBackupStatus = null
+const isSessionCard = note => Boolean(note && !note.taught && /^session_card_/.test(note.name))
+const untaughtNotes = chapter => (chapter?.notes ?? []).filter(n => !n.taught)
+const isPocketCardSet = notes => notes.length > 0 && notes.every(isSessionCard)
 const isSensitiveStorageKey = key => /cf_device_token/i.test(key)
+const isDeviceLocalStorageKey = key => key === 'comprog:browser'
 
 function collectProgressBackup() {
   const data = {}
@@ -493,7 +491,7 @@ function collectProgressBackup() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
-      if (k && k.startsWith('comprog:') && !isSensitiveStorageKey(k)) keys.push(k)
+      if (k && k.startsWith('comprog:') && !isSensitiveStorageKey(k) && !isDeviceLocalStorageKey(k)) keys.push(k)
     }
   } catch {
     return data
@@ -564,6 +562,7 @@ function parseProgressBackup(rawText) {
     if (typeof value !== 'string') {
       return { ok: false, error: `Invalid value for "${key}". All values must be strings.` }
     }
+    if (isDeviceLocalStorageKey(key)) continue
     entries.push([key, value])
   }
   if (!entries.length) {
@@ -575,45 +574,51 @@ function parseProgressBackup(rawText) {
 function restoreProgressBackup(entries) {
   let restored = 0
   for (const [key, value] of entries) {
+    if (isSensitiveStorageKey(key) || isDeviceLocalStorageKey(key)) continue
     try {
       if (key === 'comprog:cf:solved') {
         const incoming = JSON.parse(value)
-        if (Array.isArray(incoming) && incoming.every(item => typeof item === 'string')) {
-          const merged = getSolvedProblems()
-          for (const id of incoming) merged.add(id)
-          localStorage.setItem(key, JSON.stringify(Array.from(merged)))
-          restored++
-          continue
-        }
+        if (!Array.isArray(incoming) || !incoming.every(item => typeof item === 'string')) continue
+        const merged = getSolvedProblems()
+        for (const id of incoming) merged.add(id)
+        localStorage.setItem(key, JSON.stringify(Array.from(merged)))
+        restored++
+        continue
       }
       if (key === 'comprog:bookmarks' || key === 'comprog:cpp:bookmarks') {
         const incoming = JSON.parse(value)
-        if (Array.isArray(incoming) && incoming.every(item => typeof item === 'string')) {
-          const existingRaw = localStorage.getItem(key)
-          const existing = existingRaw ? JSON.parse(existingRaw) : []
-          const seen = new Set()
-          const merged = []
-          for (const item of [...incoming, ...(Array.isArray(existing) ? existing : [])]) {
-            if (typeof item === 'string' && !seen.has(item)) {
-              seen.add(item)
-              merged.push(item)
-            }
+        if (!Array.isArray(incoming) || !incoming.every(item => typeof item === 'string')) continue
+        const existingRaw = localStorage.getItem(key)
+        let existing = []
+        try {
+          const parsedExisting = existingRaw ? JSON.parse(existingRaw) : []
+          if (Array.isArray(parsedExisting)) existing = parsedExisting
+        } catch { /* Ignore corrupt local value and replace with validated incoming bookmarks. */ }
+        const seen = new Set()
+        const merged = []
+        for (const item of [...incoming, ...existing]) {
+          if (typeof item === 'string' && !seen.has(item)) {
+            seen.add(item)
+            merged.push(item)
           }
-          localStorage.setItem(key, JSON.stringify(merged))
-          restored++
-          continue
         }
+        localStorage.setItem(key, JSON.stringify(merged))
+        restored++
+        continue
       }
       if (key === 'comprog:cf:account') {
         const incoming = JSON.parse(value)
         if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) continue
         const { token: _omitToken, ...safeIncoming } = incoming
+        if (!Object.keys(safeIncoming).length) continue
         const current = getLinkedAccount()
-        const preserveToken = current && current.token &&
-          String(current.handle ?? '').toLowerCase() === String(safeIncoming.handle ?? '').toLowerCase()
-          ? { token: current.token }
-          : {}
-        localStorage.setItem(key, JSON.stringify({ ...safeIncoming, ...preserveToken }))
+        if (current && current.token) {
+          const sameHandle = String(current.handle ?? '').toLowerCase() === String(safeIncoming.handle ?? '').toLowerCase()
+          if (!sameHandle) continue
+          localStorage.setItem(key, JSON.stringify({ ...safeIncoming, token: current.token }))
+        } else {
+          localStorage.setItem(key, JSON.stringify(safeIncoming))
+        }
         restored++
         continue
       }
@@ -1002,14 +1007,24 @@ function renderProgress() {
       const summary = node('summary')
       summary.append(node('span', item.title, 'chapter-name'), node('span', '', 'chapter-count'))
       group.append(summary)
-      const extras = item.notes.some(n => !n.taught) ? [{ id: 'notes', title: 'Extra notes', kind: 'read' }] : []
+      const untaught = untaughtNotes(item)
+      const pocketCards = isPocketCardSet(untaught)
+      const extras = untaught.length
+        ? [{
+            id: 'notes',
+            title: pocketCards ? `C++20 Pocket Cards (${untaught.length})` : 'Extra notes',
+            kind: pocketCards ? 'card' : 'read',
+            pocketHub: pocketCards
+          }]
+        : []
       for (const step of [...steps(item), ...extras]) {
         const a = link('', lessonURL(item.id, step.id), 'outline-step kind-' + (step.kind || 'read'))
-        const tagMap = { video: 'Video', code: 'Code', quiz: 'Quiz', train: 'CF', read: 'Read' }
+        const tagMap = { video: 'Video', code: 'Code', quiz: 'Quiz', train: 'CF', card: 'Card', read: 'Read' }
         const badge = node('span', tagMap[step.kind] ?? 'Read', 'step-badge is-' + (step.kind || 'read'))
         const txt = node('span', step.title, 'step-label')
         a.append(badge, txt)
         if (step.drill) a.dataset.drillId = step.drill.id
+        if (step.pocketHub) a.dataset.pocketHub = '1'
         if (item.notes.some(n => n.name === step.id)) a.dataset.note = step.id
         group.append(a)
       }
@@ -1017,7 +1032,9 @@ function renderProgress() {
     }
   }
   if (onTraining) return
-  const route = isPlanRoute() ? planURL() : lessonURL(lesson.id, storage.get('step:' + lesson.id) || firstStep(lesson))
+  const activeStep = isPlanRoute() ? null : (storage.get('step:' + lesson.id) || firstStep(lesson))
+  const route = isPlanRoute() ? planURL() : lessonURL(lesson.id, activeStep)
+  const onPocketCard = Boolean(!isPlanRoute() && isSessionCard(lesson.notes.find(n => n.name === activeStep)))
   for (const [index, group] of Array.from(nav.querySelectorAll('.chapter-group')).entries()) {
     const item = course[index]
     if (item === lesson && nav.dataset.chapter !== item.id) group.open = true
@@ -1027,15 +1044,18 @@ function renderProgress() {
     count.textContent = total ? done + '/' + total : ''
     count.title = total ? done + ' of ' + total + ' drills passed' : ''
     count.classList.toggle('is-done', total > 0 && done === total)
+    const itemDrills = chapterDrills(item)
     for (const anchor of group.querySelectorAll('a')) {
-      const active = anchor.hash === route
+      const exactMatch = anchor.hash === route
+      const active = exactMatch || Boolean(anchor.dataset.pocketHub && item === lesson && onPocketCard)
       anchor.classList.toggle('current', active)
       if (anchor.dataset.drillId) {
-        const drillDone = accepted(anchor.dataset.drillId)
+        const drillObj = itemDrills.find(d => d.id === anchor.dataset.drillId)
+        const drillDone = drillObj ? drillPassed(item, drillObj) : accepted(anchor.dataset.drillId)
         anchor.classList.toggle('is-done', drillDone)
       }
       if (anchor.dataset.note) anchor.classList.toggle('is-done', lessonSeen(anchor.dataset.note))
-      if (active) anchor.setAttribute('aria-current', 'page')
+      if (exactMatch) anchor.setAttribute('aria-current', 'page')
       else anchor.removeAttribute('aria-current')
     }
   }
@@ -2161,7 +2181,7 @@ function renderPlan() {
   }
   const importInput = document.createElement('input')
   importInput.type = 'file'
-  importInput.accept = 'application/json'
+  importInput.accept = 'application/json,.json'
   importInput.className = 'sr-only'
   importInput.setAttribute('aria-label', 'Import progress backup JSON file')
   const importBtn = node('button', '', 'plan-backup-btn')
@@ -2446,16 +2466,19 @@ function render() {
   activeVisualizers = []
   storage.set('resume', lesson.id)
   storage.set('step:' + lesson.id, tab)
-  document.title = (drill?.title ?? note?.title ?? section.title) + ' | ' + lesson.title + ' | ComProg'
+  const extras = untaughtNotes(lesson)
+  const allPocketCards = isPocketCardSet(extras)
+  const notesPageTitle = allPocketCards ? `C++20 Pocket Cards (${extras.length})` : 'Extra notes'
+  document.title = (drill?.title ?? note?.title ?? (tab === 'notes' ? notesPageTitle : section.title)) + ' | ' + lesson.title + ' | ComProg'
   $('title').textContent = lesson.title
   $('position').textContent = lesson.lab ? 'Chapter ' + (index + 1) + ' / ' + realChapters().length : 'Reference'
   // Reading, video and quiz steps never show the editor; the next coding drill is one click away.
-  const nextDrill = drills.find(d => !accepted(d.id)) ?? capstoneDrill
+  const nextDrill = drills.find(d => !drillPassed(lesson, d)) ?? capstoneDrill
   const jumpTarget = nextDrill ? 'drill:' + nextDrill.id : (lesson.lab ? 'practice' : null)
   const jump = jumpTarget && !practice ? link(nextDrill ? `Code: ${nextDrill.title.replace(/^[^:]+:\s*/, '')} →` : 'Open the assignment →', lessonURL(lesson.id, jumpTarget), 'assignment-jump') : null
   if (jump) {
     jump.setAttribute('aria-label', 'Open coding assessment for ' + lesson.title)
-    if (nextDrill ? accepted(nextDrill.id) : accepted(lesson.id)) jump.classList.add('is-done')
+    if (nextDrill ? drillPassed(lesson, nextDrill) : accepted(lesson.id)) jump.classList.add('is-done')
   }
   const label = node('label', 'Lesson', 'sr-only')
   label.htmlFor = 'lesson-step'
@@ -2467,13 +2490,16 @@ function render() {
     select.append(option)
   }
   // Each untaught note is its own option so the dropdown names the active one.
-  for (const extra of lesson.notes.filter(n => !n.taught)) {
-    const extraOption = node('option', 'Extra: ' + extra.title)
+  for (const extra of extras) {
+    const extraLabel = allPocketCards
+      ? 'Card: ' + extra.title.replace(/^Session Card:\s*/i, '')
+      : 'Extra: ' + extra.title
+    const extraOption = node('option', extraLabel)
     extraOption.value = extra.name
     select.append(extraOption)
   }
-  if (lesson.notes.some(n => !n.taught)) {
-    const notesOption = node('option', 'All extra notes')
+  if (extras.length) {
+    const notesOption = node('option', allPocketCards ? `C++20 Pocket Cards (${extras.length})` : 'All extra notes')
     notesOption.value = 'notes'
     select.append(notesOption)
   }
@@ -2637,19 +2663,31 @@ function render() {
     reading.prepend(titleEl)
     attachReadingMetaAndToc(reading, titleEl, mdMeta, {
       key: bookmarkKey(lesson.id, note.name),
-      label: note.title
+      label: note.title,
+      defaultOpen: !isVideo
     })
     const checks = (lesson.quizzes ?? []).flatMap((item, i) => item.note === note.name ? [i] : [])
     if (checks.length) reading.append(renderQuizBlock(lesson, checks, true))
     renderTopicPractice(reading, note.name)
   } else if (tab === 'notes') {
     const list = node('ul', '', 'notes-list')
-    for (const item of lesson.notes) {
+    for (const item of extras) {
       const entry = node('li')
-      entry.append(link(item.title, lessonURL(lesson.id, item.name)))
+      const displayTitle = allPocketCards ? item.title.replace(/^Session Card:\s*/i, '') : item.title
+      entry.append(link(displayTitle, lessonURL(lesson.id, item.name)))
       list.append(entry)
     }
-    reading.append(node('h2', 'Extra notes'), list)
+    if (allPocketCards) {
+      reading.append(
+        node('h2', notesPageTitle),
+        node('p', 'Quick-reference C++20 sheets for contest I/O, STL containers, anti-hack hashing, stress testing, and debugging.'),
+        list
+      )
+    } else if (extras.length) {
+      reading.append(node('h2', 'Extra notes'), list)
+    } else {
+      reading.append(node('h2', 'Extra notes'), node('p', 'No extra notes for this chapter.'))
+    }
   } else {
     const mdMeta = renderMarkdown(section.markdown)
     if (section.id === 'learn') mountVisualizerPanel(lesson.id)
@@ -2678,7 +2716,27 @@ function render() {
   const next = sequence[stepIndex + 1]
   const pagination = $('pagination')
   pagination.replaceChildren()
-  if (tab === 'notes' || (note && !note.taught)) {
+  if (isSessionCard(note)) {
+    const cards = extras.filter(isSessionCard)
+    const cardIdx = cards.findIndex(c => c.name === note.name)
+    const prevCard = cardIdx > 0 ? cards[cardIdx - 1] : null
+    const nextCard = cardIdx >= 0 && cardIdx < cards.length - 1 ? cards[cardIdx + 1] : null
+    if (prevCard) {
+      const prevCardLink = link('← Previous card', lessonURL(lesson.id, prevCard.name))
+      prevCardLink.dataset.nav = 'prev'
+      prevCardLink.title = 'Previous card: ' + prevCard.title.replace(/^Session Card:\s*/i, '') + ' ([)'
+      prevCardLink.setAttribute('aria-keyshortcuts', 'BracketLeft')
+      pagination.append(prevCardLink)
+    }
+    pagination.append(link('All pocket cards', lessonURL(lesson.id, 'notes'), 'pagination-index'))
+    if (nextCard) {
+      const nextCardLink = link('Next card →', lessonURL(lesson.id, nextCard.name))
+      nextCardLink.dataset.nav = 'next'
+      nextCardLink.title = 'Next card: ' + nextCard.title.replace(/^Session Card:\s*/i, '') + ' (])'
+      nextCardLink.setAttribute('aria-keyshortcuts', 'BracketRight')
+      pagination.append(nextCardLink)
+    }
+  } else if (tab === 'notes' || (note && !note.taught)) {
     pagination.append(link('Back to lessons', lessonURL(lesson.id, firstStep(lesson))))
   } else {
     let prevLink = null
@@ -2689,8 +2747,8 @@ function render() {
     }
     if (prevLink) {
       prevLink.dataset.nav = 'prev'
-      prevLink.title = 'Previous step ([ or Alt+Left)'
-      prevLink.setAttribute('aria-keyshortcuts', 'BracketLeft Alt+ArrowLeft')
+      prevLink.title = 'Previous step ([)'
+      prevLink.setAttribute('aria-keyshortcuts', 'BracketLeft')
       pagination.append(prevLink)
     }
     let nextStepLink = null
@@ -2701,8 +2759,8 @@ function render() {
     }
     if (nextStepLink) {
       nextStepLink.dataset.nav = 'next'
-      nextStepLink.title = 'Next step (] or Alt+Right)'
-      nextStepLink.setAttribute('aria-keyshortcuts', 'BracketRight Alt+ArrowRight')
+      nextStepLink.title = 'Next step (])'
+      nextStepLink.setAttribute('aria-keyshortcuts', 'BracketRight')
       pagination.append(nextStepLink)
     }
   }
@@ -2773,8 +2831,9 @@ function updateConsole() {
   const key = activeRunKey()
   const busy = submissions.has(key) || activeRun?.key === key
   $('run').disabled = $('check').disabled = $('run-tests').disabled = busy
+  const currentPassed = activeDrill ? drillPassed(lesson, activeDrill) : accepted(lesson.id)
   $('output').textContent = statuses.get(key) ??
-    (accepted(activeCodeKey()) ? 'Accepted by the judge.' : 'Run the visible tests, then submit to the judge to finish this drill.')
+    (currentPassed ? 'Accepted by the judge.' : 'Run the visible tests, then submit to the judge to finish this drill.')
   renderTestReport(key)
 }
 
@@ -3104,10 +3163,11 @@ let searchActiveIndex = -1
 let searchReturnFocus = null
 
 function buildSearchIndex() {
-  if (!course) return { lessons: [], drills: [], modules: [], bookmarked: [] }
+  if (!course) return { lessons: [], cards: [], drills: [], modules: [], bookmarked: [] }
   const bookmarks = getBookmarkSet()
   const byKey = new Map()
   const lessons = []
+  const cards = []
   const drills = []
   for (const [chIndex, chapter] of course.entries()) {
     const chLabel = chapter.lab ? `Ch. ${chIndex + 1} · ${chapter.title}` : chapter.title
@@ -3125,20 +3185,28 @@ function buildSearchIndex() {
       const stem = canonicalNoteStem(note.name)
       const modules = modulesFor(stem)
       const key = bookmarkKey(chapter.id, note.name)
+      const card = isSessionCard(note)
       const entry = {
-        kind: 'lesson',
+        kind: card ? 'card' : 'lesson',
         key,
         title: note.title,
-        subtitle: chLabel,
+        subtitle: card ? 'Reference library · C++20 pocket card' : chLabel,
         modules,
         done: lessonSeen(note.name),
         bookmarked: bookmarks.has(key),
         href: lessonURL(chapter.id, note.name),
         titleLower: note.title.toLowerCase(),
-        searchText: [note.title, chapter.title, stem.replace(/_/g, ' '), ...modules].join(' ').toLowerCase()
+        searchText: [
+          note.title,
+          chapter.title,
+          stem.replace(/_/g, ' '),
+          ...(card ? ['pocket card', 'reference card', 'cpp20', 'c++20'] : []),
+          ...modules
+        ].join(' ').toLowerCase()
       }
       byKey.set(key, entry)
       if (note.taught) lessons.push(entry)
+      else if (card) cards.push(entry)
     }
     const chDrills = chapterDrills(chapter)
     for (const drill of chDrills) {
@@ -3197,7 +3265,7 @@ function buildSearchIndex() {
     })
   }
   const bookmarked = getBookmarks().map(key => byKey.get(key)).filter(Boolean)
-  return { lessons, drills, modules, bookmarked }
+  return { lessons, cards, drills, modules, bookmarked }
 }
 
 function scoreSearchItem(item, queryLower, tokens) {
@@ -3262,6 +3330,7 @@ function renderSearchResults() {
   }
 
   const lessonMatches = filterList(searchIndex.lessons, tokens.length ? 8 : 6)
+  const cardMatches = filterList(searchIndex.cards, tokens.length ? Math.max(12, searchIndex.cards.length) : 4)
   const drillMatches = filterList(searchIndex.drills, tokens.length ? 6 : 4)
   const moduleMatches = filterList(searchIndex.modules, tokens.length ? 6 : 4)
 
@@ -3279,6 +3348,7 @@ function renderSearchResults() {
       const idx = searchActions.length
       const option = node('button', '', 'search-item')
       option.type = 'button'
+      option.tabIndex = -1
       option.id = 'search-opt-' + idx
       option.setAttribute('role', 'option')
       option.setAttribute('aria-selected', 'false')
@@ -3314,6 +3384,9 @@ function renderSearchResults() {
           if (item.passed) badges.push({ text: 'Passed ✓', cls: 'is-done' })
         } else if (item.kind === 'lesson') {
           if (item.done) badges.push({ text: 'Done ✓', cls: 'is-done' })
+        } else if (item.kind === 'card') {
+          badges.push({ text: 'Card', cls: 'is-card' })
+          if (item.done) badges.push({ text: 'Done ✓', cls: 'is-done' })
         } else if (item.kind === 'guide') {
           badges.push({ text: 'Guide', cls: 'is-level' })
         }
@@ -3339,6 +3412,23 @@ function renderSearchResults() {
           cls: 'is-noi'
         })
       }
+      if (item.done) badges.push({ text: 'Done ✓', cls: 'is-done' })
+      return {
+        title: item.title,
+        subtitle: item.subtitle,
+        badges,
+        run: () => jumpToHash(item.href)
+      }
+    })
+  )
+
+  addGroup(
+    'Pocket cards',
+    tokens.length ? `${cardMatches.total} found` : `${cardMatches.total} cards`,
+    cardMatches.items.map(item => {
+      const badges = []
+      if (item.bookmarked) badges.push({ text: 'Saved', cls: 'is-saved' })
+      badges.push({ text: 'Card', cls: 'is-card' })
       if (item.done) badges.push({ text: 'Done ✓', cls: 'is-done' })
       return {
         title: item.title,
@@ -3406,13 +3496,14 @@ function renderSearchResults() {
     }]
   )
 
-  const courseMatches = lessonMatches.total + drillMatches.total + moduleMatches.total
+  const courseMatches = lessonMatches.total + cardMatches.total + drillMatches.total + moduleMatches.total
   if (raw && courseMatches === 0) {
-    searchResults.prepend(node('p', `No lessons, drills, or NOI.PH modules match "${raw}". Press Enter to search Codeforces instead.`, 'search-empty'))
+    searchResults.prepend(node('p', `No lessons, pocket cards, drills, or NOI.PH modules match "${raw}". Press Enter to search Codeforces instead.`, 'search-empty'))
   }
+  const cardsSummary = searchIndex.cards.length ? `, ${searchIndex.cards.length} pocket cards` : ''
   searchStatus.textContent = raw
     ? `${courseMatches} course matches for ${raw}, plus Codeforces Training Arena.`
-    : `${searchIndex.lessons.length} lessons, ${searchIndex.drills.length} drills, and ${searchIndex.modules.length} NOI.PH modules available.`
+    : `${searchIndex.lessons.length} lessons${cardsSummary}, ${searchIndex.drills.length} drills, and ${searchIndex.modules.length} NOI.PH modules available.`
 
   if (searchActions.length) setSearchActive(0, false)
 }
@@ -3471,6 +3562,11 @@ document.addEventListener('keydown', event => {
   if (searchModal.hidden) {
     if (!course || isTrainingRoute() || isPlanRoute()) return
     if (isEditableTarget(event.target) || isEditableTarget(document.activeElement)) return
+    if (event.key === 'Escape' && focusMode && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault()
+      setFocusMode(false)
+      return
+    }
     if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
       if ($('workspace').hidden && $('reading')?.querySelector('.focus-btn')) {
         event.preventDefault()
@@ -3479,10 +3575,7 @@ document.addEventListener('keydown', event => {
       }
     }
     let navDir = null
-    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-      if (event.key === 'ArrowLeft') navDir = 'prev'
-      else if (event.key === 'ArrowRight') navDir = 'next'
-    } else if (!event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (!event.altKey && !event.ctrlKey && !event.metaKey) {
       if (event.key === '[') navDir = 'prev'
       else if (event.key === ']') navDir = 'next'
     }
@@ -3572,6 +3665,32 @@ async function ensureCourse(key) {
   storage.remember(courseKey)
 }
 
+function resolveTargetStep(targetChapter, step, targetCourseKey) {
+  if (!targetChapter || !step) return firstStep(targetChapter)
+  if (step === 'practice') {
+    if (targetChapter.lab || chapterDrills(targetChapter).length) return 'practice'
+    return firstStep(targetChapter)
+  }
+  if (step === 'quiz') {
+    return targetChapter.quizzes?.length ? 'quiz' : firstStep(targetChapter)
+  }
+  if (step === 'recommended') {
+    return targetChapter.recommended?.problems?.length ? 'recommended' : firstStep(targetChapter)
+  }
+  if (step === 'notes') {
+    return untaughtNotes(targetChapter).length ? 'notes' : firstStep(targetChapter)
+  }
+  if (step.startsWith('drill:')) {
+    const drillId = step.slice(6)
+    return chapterDrills(targetChapter).some(d => d.id === drillId) ? step : firstStep(targetChapter)
+  }
+  if (targetChapter.sections?.some(s => s.id === step)) return step
+  const stem = canonicalNoteStem(step)
+  const mappedName = (targetCourseKey === 'cpp' && cppNotes[stem] ? cppNotes[stem] : stem) + '.md'
+  if (targetChapter.notes?.some(n => n.name === mappedName)) return mappedName
+  return firstStep(targetChapter)
+}
+
 window.addEventListener('hashchange', async () => {
   closeSearch({ restoreFocus: false })
   if (!course || location.hash === '#main') return
@@ -3596,16 +3715,17 @@ try {
     button.onclick = async () => {
       const onTrain = isTrainingRoute()
       if (mine === courseKey && !onTrain) return
+      const prevParts = readRoute()
+      const prevStep = !onTrain && lesson ? (prevParts[1] || storage.get('step:' + lesson.id)) : null
+      const currentId = lesson?.id
       await ensureCourse(mine)
       if (isPlanRoute()) {
         location.hash = '#' + mine + '/plan'
         return
       }
-      const currentId = lesson?.id
       const targetChapter = course.find(item => item.id === currentId) ?? course[0]
-      const step = !onTrain && lesson && location.hash.split('/').at(-1)
-      const targetStep = (!onTrain && targetChapter?.lab && ['practice', 'quiz'].includes(step))
-        ? step
+      const targetStep = (!onTrain && targetChapter)
+        ? resolveTargetStep(targetChapter, prevStep, mine)
         : firstStep(targetChapter)
       const target = '#' + mine + '/' + targetChapter.id + '/' + targetStep
       if (window.location.hash === target) render()
