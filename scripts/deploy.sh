@@ -52,7 +52,7 @@ docker run -d \
 
 echo "==> Running local health checks on 127.0.0.1:8790"
 for attempt in $(seq 1 15); do
-  if curl -fsS http://127.0.0.1:8790/ >/dev/null && curl -fsS http://127.0.0.1:8790/api/codeforces/leaderboard >/dev/null; then
+  if curl -fsS http://127.0.0.1:8790/ >/dev/null && curl -fsS http://127.0.0.1:8790/api/health >/dev/null && curl -fsS http://127.0.0.1:8790/api/codeforces/leaderboard >/dev/null; then
     echo "==> Site healthy on attempt ${attempt}. Checking the judge"
     docker exec "${CONTAINER}" node site/judge-smoke.mjs || {
       echo "ERROR: the site is live, but the judge gave wrong or no verdicts." >&2
