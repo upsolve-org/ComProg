@@ -397,7 +397,15 @@ const EXPECTED_LESSONS = [
   'lis_and_lcs',
   'interval_and_range_dp',
   'heavy_light_decomposition',
-  'mo_algorithm_and_sqrt_decomp'
+  'mo_algorithm_and_sqrt_decomp',
+  'dsu_disjoint_set_union',
+  'shortest_path_dijkstra',
+  'minimum_spanning_tree',
+  'bridges_and_articulation_points',
+  'kmp_prefix_function',
+  'centroid_decomposition',
+  'persistent_segment_tree',
+  'treap'
 ]
 
 test('lesson visualizers resolve by stem, .md filename, and folder path without altering chapter visualizers', () => {
@@ -1115,18 +1123,445 @@ test('mo_algorithm_and_sqrt_decomp visualizer matches Set distinct counts on eve
   assert.deepEqual(parsePreset(viz, 'bad mo'), viz.presets[0])
 })
 
-test('total visualizer count reaches 33 with zero emoji across all titles, summaries, and frames', () => {
+test('dsu_disjoint_set_union visualizer maintains exact components and flattens paths on find', () => {
+  const viz = createVisualizer('dsu_disjoint_set_union.md')
+  const bruteComponents = (n, ops) => {
+    const adj = Array.from({ length: n }, () => [])
+    for (const op of ops) {
+      if (op[0] === 'U') {
+        adj[op[1]].push(op[2])
+        adj[op[2]].push(op[1])
+      }
+    }
+    const vis = new Array(n).fill(false)
+    let comps = 0
+    for (let i = 0; i < n; i++) {
+      if (vis[i]) continue
+      comps++
+      const q = [i]
+      vis[i] = true
+      while (q.length) {
+        const u = q.shift()
+        for (const v of adj[u]) if (!vis[v]) { vis[v] = true; q.push(v) }
+      }
+    }
+    return comps
+  }
+  for (const preset of viz.presets) {
+    const res = viz.build(preset)
+    assert.equal(res.components, bruteComponents(preset.n, preset.ops))
+    // Every root size must sum to n
+    let sizeSum = 0
+    for (let i = 0; i < preset.n; i++) {
+      if (res.parent[i] === i) sizeSum += res.sz[i]
+    }
+    assert.equal(sizeSum, preset.n)
+  }
+  // Preset 0 compresses depth-3 chain on F(7)
+  const r0 = viz.build(viz.presets[0])
+  assert.ok(r0.compressions >= 2, 'expected at least 2 compressed pointers on preset 0')
+  const rootOf7 = r0.parent[7]
+  assert.equal(r0.parent[rootOf7], rootOf7, 'node 7 must point directly to root after find(7)')
+
+  const custom = viz.parse('5: U 0 1, U 2 3, U 1 2, F 3')
+  assert.equal(viz.build(custom).components, 2)
+  assert.equal(viz.parse('2: U 0 1'), undefined)
+  assert.equal(viz.parse('5: U 0 0'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad dsu'), viz.presets[0])
+})
+
+test('shortest_path_dijkstra visualizer matches Bellman-Ford shortest paths and skips stale heap entries', () => {
+  const viz = createVisualizer('shortest_path_dijkstra.md')
+  const bellmanFord = (n, source, edges) => {
+    const d = new Array(n).fill(Infinity)
+    d[source] = 0
+    for (let it = 0; it < n - 1; it++) {
+      for (const [u, v, w] of edges) {
+        if (d[u] !== Infinity && d[u] + w < d[v]) d[v] = d[u] + w
+      }
+    }
+    return d
+  }
+  for (const preset of viz.presets) {
+    const res = viz.build(preset)
+    assert.deepEqual(res.dist, bellmanFord(preset.n, preset.source ?? 0, preset.edges))
+  }
+  // Preset 0 must explicitly skip stale entries
+  assert.ok(viz.build(viz.presets[0]).staleSkipped >= 2)
+  // Preset 2 leaves node 4 unreachable
+  assert.equal(viz.build(viz.presets[2]).dist[4], Infinity)
+
+  const custom = viz.parse('4: 0->1/9 0->2/2 2->1/3 1->3/1 2->3/8')
+  const customRes = viz.build(custom)
+  assert.deepEqual(customRes.dist, [0, 5, 2, 6])
+  assert.ok(customRes.staleSkipped >= 1)
+  assert.equal(viz.parse('2: 0->1/5'), undefined)
+  assert.equal(viz.parse('4: 0->1/-2'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad graph'), viz.presets[0])
+})
+
+test('minimum_spanning_tree visualizer matches independent Prim MST weight and builds acyclic spanning tree', () => {
+  const viz = createVisualizer('minimum_spanning_tree.md')
+  const primWeight = (n, edges) => {
+    const adj = Array.from({ length: n }, () => [])
+    for (const [u, v, w] of edges) {
+      adj[u].push([v, w])
+      adj[v].push([u, w])
+    }
+    const inMst = new Array(n).fill(false)
+    inMst[0] = true
+    let total = 0
+    let count = 1
+    while (count < n) {
+      let bestW = Infinity
+      let bestV = -1
+      for (let u = 0; u < n; u++) {
+        if (!inMst[u]) continue
+        for (const [v, w] of adj[u]) {
+          if (!inMst[v] && w < bestW) { bestW = w; bestV = v }
+        }
+      }
+      if (bestV === -1) break
+      inMst[bestV] = true
+      total += bestW
+      count++
+    }
+    return total
+  }
+  for (const preset of viz.presets) {
+    const res = viz.build(preset)
+    assert.equal(res.totalWeight, primWeight(preset.n, preset.edges))
+    assert.equal(res.mstEdges.length, preset.n - 1)
+    assert.equal(res.components, 1)
+  }
+  assert.equal(viz.build(viz.presets[0]).totalWeight, 13)
+  assert.ok(viz.build(viz.presets[0]).rejectedEdges.length >= 1)
+
+  const custom = viz.parse('4: 0-1/4 1-2/1 2-3/2 0-3/5 0-2/3')
+  assert.equal(viz.build(custom).totalWeight, 6)
+  assert.equal(viz.parse('4: 0-1/3 1-2/4'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad mst'), viz.presets[0])
+})
+
+test('bridges_and_articulation_points visualizer matches brute-force edge/vertex removal connectivity oracle', () => {
+  const viz = createVisualizer('bridges_and_articulation_points.md')
+  const countComps = (n, edges, skipNode = -1, skipEdgeIdx = -1) => {
+    const adj = Array.from({ length: n }, () => [])
+    edges.forEach(([u, v], idx) => {
+      if (idx === skipEdgeIdx || u === skipNode || v === skipNode) return
+      adj[u].push(v)
+      adj[v].push(u)
+    })
+    const vis = new Array(n).fill(false)
+    let comps = 0
+    for (let i = 0; i < n; i++) {
+      if (i === skipNode || vis[i]) continue
+      comps++
+      const q = [i]
+      vis[i] = true
+      while (q.length) {
+        const u = q.shift()
+        for (const v of adj[u]) if (!vis[v]) { vis[v] = true; q.push(v) }
+      }
+    }
+    return comps
+  }
+  const verifyTarjan = preset => {
+    const res = viz.build(preset)
+    const base = countComps(preset.n, preset.edges)
+    const expectedBridges = []
+    preset.edges.forEach(([a, b], idx) => {
+      if (countComps(preset.n, preset.edges, -1, idx) > base) {
+        expectedBridges.push([Math.min(a, b), Math.max(a, b)])
+      }
+    })
+    expectedBridges.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    const expectedAps = []
+    for (let v = 0; v < preset.n; v++) {
+      if (countComps(preset.n, preset.edges, v, -1) > base) expectedAps.push(v)
+    }
+    assert.deepEqual(res.bridges, expectedBridges)
+    assert.deepEqual(res.articulations, expectedAps)
+  }
+  for (const preset of viz.presets) verifyTarjan(preset)
+  // Preset 1 explicitly tests root AP with 0 bridges
+  assert.deepEqual(viz.build(viz.presets[1]).bridges, [])
+  assert.deepEqual(viz.build(viz.presets[1]).articulations, [0])
+
+  const custom = viz.parse('5: 0-1 1-2 2-0 2-3 3-4')
+  verifyTarjan(custom)
+  assert.deepEqual(viz.build(custom).bridges, [[2, 3], [3, 4]])
+  assert.deepEqual(viz.build(custom).articulations, [2, 3])
+  assert.equal(viz.parse('2: 0-1'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad tarjan'), viz.presets[0])
+})
+
+test('kmp_prefix_function visualizer matches brute-force longest proper border at every index', () => {
+  const viz = createVisualizer('kmp_prefix_function.md')
+  const brutePi = s => {
+    const out = new Array(s.length).fill(0)
+    for (let i = 1; i < s.length; i++) {
+      for (let len = i; len >= 1; len--) {
+        if (s.slice(0, len) === s.slice(i - len + 1, i + 1)) {
+          out[i] = len
+          break
+        }
+      }
+    }
+    return out
+  }
+  for (const preset of viz.presets) {
+    const res = viz.build(preset)
+    assert.deepEqual(res.pi, brutePi(preset.text))
+  }
+  assert.ok(viz.build(viz.presets[0]).fallbacks.length >= 2)
+  assert.deepEqual(viz.build(viz.parse('aabaaab')).pi, brutePi('aabaaab'))
+  assert.equal(viz.parse('ab'), undefined)
+  assert.equal(viz.parse('12345'), undefined)
+  assert.deepEqual(parsePreset(viz, '!!'), viz.presets[0])
+})
+
+test('centroid_decomposition visualizer enforces maxSub <= floor(compSize/2) and O(log N) depth', () => {
+  const viz = createVisualizer('centroid_decomposition.md')
+  const verifyCd = preset => {
+    const res = viz.build(preset)
+    const n = preset.parent.length
+    assert.equal(res.checks.length, n)
+    assert.deepEqual([...res.order].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i))
+    for (const { compSize, maxSub } of res.checks) {
+      assert.ok(maxSub <= Math.floor(compSize / 2), `centroid balance violated: maxSub=${maxSub} > floor(${compSize}/2)`)
+    }
+    assert.ok(res.maxDepth <= Math.ceil(Math.log2(n)), `centroid depth ${res.maxDepth} exceeds ceil(log2(${n}))`)
+    const roots = res.cdParent.filter(p => p === -1)
+    assert.equal(roots.length, 1, 'centroid tree must have exactly one root')
+  }
+  for (const preset of viz.presets) verifyCd(preset)
+  const custom = viz.parse('-1 0 1 2 3 4 5 6')
+  verifyCd(custom)
+  assert.equal(viz.parse('0 0 1 2'), undefined)
+  assert.equal(viz.parse('-1 2 1 0'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad tree'), viz.presets[0])
+})
+
+test('persistent_segment_tree visualizer isolates all versions and allocates exactly 7 + 3k nodes', () => {
+  const viz = createVisualizer('persistent_segment_tree.md')
+  const verifyPersistent = preset => {
+    const res = viz.build(preset)
+    assert.equal(res.roots.length, preset.updates.length + 1)
+    assert.equal(res.nodes.length, 7 + 3 * preset.updates.length)
+    const expectedArr = preset.values.slice()
+    const checkVersion = (vIdx, arr) => {
+      assert.deepEqual(res.versions[vIdx].values, arr)
+      let pref = 0
+      for (let i = 0; i < 4; i++) {
+        pref += arr[i]
+        assert.equal(res.versions[vIdx].prefixSums[i], pref)
+        assert.equal(res.queryRange(res.roots[vIdx], 0, i), pref)
+      }
+      assert.equal(res.versions[vIdx].total, pref)
+    }
+    checkVersion(0, expectedArr.slice())
+    preset.updates.forEach(([idx, val], k) => {
+      expectedArr[idx] = val
+      checkVersion(k + 1, expectedArr.slice())
+    })
+    // Re-check version 0 after all updates to guarantee immutability
+    checkVersion(0, preset.values)
+  }
+  for (const preset of viz.presets) verifyPersistent(preset)
+  const custom = viz.parse('1 2 3 4 | 0 10, 2 -5')
+  verifyPersistent(custom)
+  assert.equal(viz.parse('1 2 3 | 0 5'), undefined)
+  assert.equal(viz.parse('1 2 3 4 | 5 9'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad pst'), viz.presets[0])
+})
+
+test('treap visualizer maintains BST key order and max-heap priority invariants across split and merge', () => {
+  const viz = createVisualizer('treap.md')
+  const collectInorder = (node, out = []) => {
+    if (!node) return out
+    collectInorder(node.left, out)
+    out.push(node.key)
+    collectInorder(node.right, out)
+    return out
+  }
+  const verifyHeap = node => {
+    if (!node) return
+    if (node.left) {
+      assert.ok(node.prio > node.left.prio, `max-heap violated: ${node.prio} <= ${node.left.prio}`)
+      assert.ok(node.left.key < node.key, `BST violated: ${node.left.key} >= ${node.key}`)
+      verifyHeap(node.left)
+    }
+    if (node.right) {
+      assert.ok(node.prio > node.right.prio, `max-heap violated: ${node.prio} <= ${node.right.prio}`)
+      assert.ok(node.right.key > node.key, `BST violated: ${node.right.key} <= ${node.key}`)
+      verifyHeap(node.right)
+    }
+  }
+  const verifyTreap = preset => {
+    const res = viz.build(preset)
+    for (const tree of [res.initialTree, res.splitLeft, res.splitRight, res.finalTree]) {
+      verifyHeap(tree)
+      const keys = collectInorder(tree)
+      for (let i = 1; i < keys.length; i++) {
+        assert.ok(keys[i - 1] < keys[i], 'in-order keys must strictly increase')
+      }
+    }
+    for (const k of collectInorder(res.splitLeft)) assert.ok(k <= preset.splitKey)
+    for (const k of collectInorder(res.splitRight)) assert.ok(k > preset.splitKey)
+    const expectedFinal = [...preset.items.map(([k]) => k), preset.insertItem[0]].sort((a, b) => a - b)
+    assert.deepEqual(collectInorder(res.finalTree), expectedFinal)
+  }
+  for (const preset of viz.presets) verifyTreap(preset)
+  assert.equal(viz.build(viz.presets[0]).finalTree.key, 25)
+  const custom = viz.parse('10:60 20:85 30:40 40:70 | 25:90')
+  verifyTreap(custom)
+  assert.equal(viz.parse('10:60 20:60 30:40 | 25:90'), undefined)
+  assert.equal(viz.parse('10:60 20:85 30:40 | 20:90'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad treap'), viz.presets[0])
+})
+
+test('Wave 7 audit regressions: Fenwick upward arcs, zero rx across all 41 visualizers, createVisualizer guard, reduced motion, and dropdown option', () => {
+  globalThis.document = { createElement: makeElement, createElementNS: (_, tag) => makeElement(tag) }
+  globalThis.matchMedia = () => ({ matches: false })
+
+  // 1. Fenwick tree jump arc control points must ALWAYS curve upward above bit[] (cy < 92)
+  const fenwick = createVisualizer('fenwick_tree.md')
+  let checkedArcs = 0
+  fenwick.presets.forEach((preset, pi) => {
+    for (const frame of buildFrames(fenwick, pi).frames) {
+      const stage = makeElement('svg')
+      fenwick.render(stage, frame, { width: 400, hit: fenwick })
+      for (const child of stage.children) {
+        if (child.tagName === 'path') {
+          const d = child.getAttribute('d') ?? ''
+          const m = d.match(/Q\s+([-\d.]+)\s+([-\d.]+)/)
+          if (m) {
+            checkedArcs++
+            assert.ok(Number(m[2]) < 92, 'Fenwick arc control point cy=' + m[2] + ' must be < 92 (above bit[])')
+          }
+        }
+      }
+    }
+  })
+  assert.ok(checkedArcs >= 6, 'expected to inspect multiple Fenwick jump arcs')
+
+  // 2. ZERO rx= attributes anywhere in rendered SVG across ALL 41 visualizers (and extras)
+  const collectNodes = (node, out = []) => {
+    out.push(node)
+    for (const ch of node.children ?? []) collectNodes(ch, out)
+    return out
+  }
+  const allViz = []
+  for (const [k, v] of Object.entries(VISUALIZERS)) {
+    allViz.push([k, v])
+    for (const [ek, ev] of Object.entries(v.extra ?? {})) allViz.push([k + '/' + ek, ev])
+  }
+  for (const stem of lessonVisualizerIds) allViz.push([stem, LESSON_VISUALIZERS[stem]])
+
+  for (const [name, hit] of allViz) {
+    hit.presets.forEach((_, pi) => {
+      for (const frame of buildFrames(hit, pi).frames) {
+        const stage = makeElement('svg')
+        hit.render(stage, frame, { width: 400, hit })
+        for (const el of collectNodes(stage)) {
+          assert.equal(el.getAttribute?.('rx'), undefined, 'found forbidden rx attribute in ' + name)
+        }
+      }
+    })
+  }
+
+  // 3. createVisualizer must NOT collide lowercase .md lesson filenames with 2-digit chapter prefixes
+  assert.equal(createVisualizer('01_knapsack_and_subsets.md'), undefined)
+  assert.equal(createVisualizer('05_unlisted_lesson.md'), undefined)
+  assert.equal(createVisualizer('03_Two_Pointers_and_Sliding_Window')?.title, VISUALIZERS['03'].title)
+  assert.equal(createVisualizer('01')?.title, VISUALIZERS['01'].title)
+
+  // 4. HLD, Two Pointers, and Max Flow viewBox widths prevent footer clipping
+  for (const [stem, minW] of [['heavy_light_decomposition', 430], ['two_pointers_templates', 400], ['max_flow_and_matching', 420]]) {
+    const hit = createVisualizer(stem)
+    hit.presets.forEach((_, pi) => {
+      for (const frame of buildFrames(hit, pi).frames) {
+        const size = hit.render(makeElement('svg'), frame, { width: 400, hit })
+        assert.ok(size.width >= minW, stem + ' width ' + size.width + ' < ' + minW)
+      }
+    })
+  }
+
+  // 5. renderKnapsack draws no negative x labels; renderBinary clamps all pointer badges inside [12, width - 12]
+  const knap = VISUALIZERS['06']
+  for (const frame of buildFrames(knap, 0).frames) {
+    const stage = makeElement('svg')
+    knap.render(stage, frame, { width: 400, hit: knap })
+    for (const el of collectNodes(stage)) {
+      if (el.tagName === 'text') assert.ok(Number(el.getAttribute('x')) >= 0, 'negative text x in knapsack: ' + el.getAttribute('x'))
+    }
+  }
+  const bin = VISUALIZERS['02']
+  bin.presets.forEach((_, pi) => {
+    for (const frame of buildFrames(bin, pi).frames) {
+      const stage = makeElement('svg')
+      const size = bin.render(stage, frame, { width: 400, hit: bin })
+      for (const el of collectNodes(stage)) {
+        if (el.tagName === 'text' && ['lo', 'mid', 'hi'].includes(el.textContent)) {
+          const x = Number(el.getAttribute('x'))
+          assert.ok(x >= 12 && x <= size.width - 12, `binary pointer ${el.textContent} x=${x} outside [12, ${size.width - 12}]`)
+        }
+      }
+    }
+  })
+
+  // 6. mountVisualizer hides "from the lesson input" option (-1) when visualizer has no typed input
+  const findSelect = root => collectNodes(root).find(n => n.className === 'viz-preset')
+  const noInputContainer = makeElement('div')
+  const noInputCtrl = mountVisualizer(noInputContainer, VISUALIZERS['02'])
+  assert.ok(!findSelect(noInputContainer).children.some(o => o.value === '-1'), 'visualizer without typed input must not offer -1 option')
+  noInputCtrl.destroy()
+
+  const withInputContainer = makeElement('div')
+  const withInputCtrl = mountVisualizer(withInputContainer, VISUALIZERS['10'])
+  assert.ok(findSelect(withInputContainer).children.some(o => o.value === '-1'), 'visualizer with typed input must offer -1 option')
+  withInputCtrl.destroy()
+
+  // 7. prefers-reduced-motion: reduce slows playback instead of speeding it up
+  const origSetTimeout = globalThis.setTimeout
+  const origClearTimeout = globalThis.clearTimeout
+  const recordedDelays = []
+  globalThis.setTimeout = (fn, ms) => { recordedDelays.push(ms); return recordedDelays.length }
+  globalThis.clearTimeout = () => {}
+  try {
+    globalThis.matchMedia = () => ({ matches: false })
+    const c1 = mountVisualizer(makeElement('div'), VISUALIZERS['02'])
+    c1.play()
+    const normalDelay = recordedDelays.at(-1)
+    c1.destroy()
+
+    globalThis.matchMedia = () => ({ matches: true })
+    const c2 = mountVisualizer(makeElement('div'), VISUALIZERS['02'])
+    c2.play()
+    const reducedDelay = recordedDelays.at(-1)
+    c2.destroy()
+
+    assert.ok(reducedDelay > normalDelay, `reduced motion delay (${reducedDelay}) must be slower than normal (${normalDelay})`)
+  } finally {
+    globalThis.setTimeout = origSetTimeout
+    globalThis.clearTimeout = origClearTimeout
+  }
+
+  delete globalThis.document
+})
+
+test('total visualizer count reaches 41 with zero emoji across all titles, summaries, and frames', () => {
   assert.equal(Object.keys(VISUALIZERS).length, 12)
-  assert.equal(lessonVisualizerIds.length, 21)
-  assert.equal(Object.keys(VISUALIZERS).length + lessonVisualizerIds.length, 33)
+  assert.equal(lessonVisualizerIds.length, 29)
+  assert.equal(Object.keys(VISUALIZERS).length + lessonVisualizerIds.length, 41)
   const emojiRe = /\p{Extended_Pictographic}/u
-  for (const stem of lessonVisualizerIds) {
-    const hit = LESSON_VISUALIZERS[stem]
-    assert.ok(!emojiRe.test(hit.title), 'emoji found in title for ' + stem)
-    assert.ok(!emojiRe.test(hit.summary), 'emoji found in summary for ' + stem)
+  for (const [id, hit] of [...Object.entries(VISUALIZERS), ...lessonVisualizerIds.map(stem => [stem, LESSON_VISUALIZERS[stem]])]) {
+    assert.ok(!emojiRe.test(hit.title), 'emoji found in title for ' + id)
+    assert.ok(!emojiRe.test(hit.summary), 'emoji found in summary for ' + id)
     for (const preset of hit.presets) {
       for (const frame of hit.build(preset).frames) {
-        assert.ok(!emojiRe.test(frame.explain), 'emoji found in explain for ' + stem)
+        assert.ok(!emojiRe.test(frame.explain), 'emoji found in explain for ' + id)
       }
     }
   }
