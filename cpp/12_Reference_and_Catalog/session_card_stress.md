@@ -62,12 +62,13 @@ g++ -std=gnu++20 -O2 -Wall -Wextra main.cpp -o main.exe
 g++ -std=gnu++20 -O2 brute.cpp -o brute.exe
 g++ -std=gnu++20 -O2 gen.cpp -o gen.exe
 
-1..2000 | ForEach-Object {
-    .\gen.exe $_ > in.txt
-    .\main.exe < in.txt > out_main.txt
-    .\brute.exe < in.txt > out_brute.txt
-    if (Compare-Object (Get-Content out_brute.txt) (Get-Content out_main.txt)) {
-        Write-Host "WA on seed $_"; break
+for ($i = 1; $i -le 2000; $i++) {
+    .\gen.exe $i | Set-Content -Encoding ascii in.txt
+    Get-Content in.txt -Raw | .\main.exe | Set-Content -Encoding ascii out_main.txt
+    if ($LASTEXITCODE -ne 0) { Write-Host "RE on seed $i"; break }
+    Get-Content in.txt -Raw | .\brute.exe | Set-Content -Encoding ascii out_brute.txt
+    if (Compare-Object @(Get-Content out_brute.txt) @(Get-Content out_main.txt)) {
+        Write-Host "WA on seed $i"; break
     }
 }
 ```

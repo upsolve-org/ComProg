@@ -178,7 +178,7 @@ def min_covering_window(s, t):
     window = defaultdict(int)
     formed = 0
 
-    best_len = float("inf")
+    best_len = len(s) + 1
     best_l = 0
     left = 0
 
@@ -198,7 +198,7 @@ def min_covering_window(s, t):
                 formed -= 1
             left += 1
 
-    return "" if best_len == float("inf") else s[best_l : best_l + best_len]
+    return "" if best_len > len(s) else s[best_l : best_l + best_len]
 ```
 
 ### 4. At-Most-$K$ and Exact-$K$ Distinct Subarrays
