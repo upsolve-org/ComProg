@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  ERROR_FRAME, SPEEDS, VISUALIZERS, buildFrames, clampPreset, createVisualizer, formatVars, getFrame, mountVisualizer,
+  ERROR_FRAME, LESSON_VISUALIZERS, SPEEDS, VISUALIZERS, buildFrames, clampPreset, createVisualizer, cross2D,
+  formatVars, getFrame, lessonVisualizerIds, mountVisualizer,
   earliestFinish, parsePreset, piecesDone, speedOf, splitNumbers, stepBounds, viewFrame, drawArray
 } from './visualizers.mjs'
 
@@ -372,5 +373,209 @@ test('every frame of every visualizer renders into an SVG without throwing', () 
       }
     })
   }
+  delete globalThis.document
+})
+
+const EXPECTED_LESSONS = [
+  'segment_tree',
+  'topological_sort',
+  'sparse_table',
+  'strongly_connected_components',
+  'geometry_basics'
+]
+
+test('lesson visualizers resolve by stem, .md filename, and folder path without altering chapter visualizers', () => {
+  assert.deepEqual([...lessonVisualizerIds].sort(), [...EXPECTED_LESSONS].sort())
+  for (const stem of EXPECTED_LESSONS) {
+    const expected = LESSON_VISUALIZERS[stem]
+    assert.ok(expected, 'missing lesson visualizer ' + stem)
+    assert.equal(createVisualizer(stem)?.title, expected.title)
+    assert.equal(createVisualizer(stem + '.md')?.title, expected.title)
+    assert.equal(createVisualizer(stem.toUpperCase() + '.MD')?.title, expected.title)
+    assert.equal(createVisualizer('05_Data_Structures/' + stem + '.md')?.title, expected.title)
+  }
+  assert.equal(createVisualizer('nonexistent_lesson.md'), undefined)
+  assert.deepEqual(Object.keys(VISUALIZERS).sort(), MODULES)
+})
+
+test('every lesson visualizer meets the full visualizer contract and produces valid frames', () => {
+  for (const stem of lessonVisualizerIds) {
+    const hit = createVisualizer(stem)
+    assert.ok(hit.title.length > 8, 'title too short for ' + stem)
+    assert.ok(hit.summary.endsWith('.'), 'summary must end with a period for ' + stem)
+    assert.ok(hit.presets.length >= 2, 'need at least 2 presets for ' + stem)
+    assert.equal(typeof hit.labels, 'function')
+    assert.equal(typeof hit.build, 'function')
+    assert.equal(typeof hit.parse, 'function')
+    assert.ok(hit.inputLabel.length > 4, 'missing inputLabel for ' + stem)
+    assert.equal(typeof hit.render, 'function')
+
+    assert.ok(buildFrames(hit, 0, '').frames[0]?.explain, 'empty typed input must fall back for ' + stem)
+    assert.equal(buildFrames(hit, 99).index, 0)
+
+    hit.presets.forEach((preset, index) => {
+      assert.ok(hit.labels(preset, index).length > 0, 'empty preset label for ' + stem)
+      const result = hit.build(preset, index)
+      assert.ok(result.frames.length > 1, stem + ' preset ' + index + ' produced too few frames')
+      for (const frame of result.frames) {
+        assert.equal(typeof frame.explain, 'string')
+        assert.ok(frame.explain.length > 8, stem + ' frame explanation too short: ' + frame.explain)
+        assert.ok(!frame.explain.endsWith('undefined'), 'unfilled value in ' + stem + ': ' + frame.explain)
+        assert.equal(typeof frame.vars, 'object')
+      }
+    })
+  }
+})
+
+test('segment_tree visualizer builds exact segment sums and matches brute force on range queries', () => {
+  const viz = createVisualizer('segment_tree.md')
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    const [ql, qr] = preset.query
+    const brute = preset.values.slice(ql, qr + 1).reduce((a, b) => a + b, 0)
+    const total = preset.values.reduce((a, b) => a + b, 0)
+    assert.equal(result.answer, brute)
+    assert.equal(result.frames.at(-1).tree[1], total)
+    assert.ok(result.taken.length >= 1 && result.taken.length <= 2 * Math.ceil(Math.log2(preset.values.length)) + 1)
+  }
+  const custom = viz.parse('5 -2 8 1 4 | 0 4')
+  assert.deepEqual(custom, { values: [5, -2, 8, 1, 4], query: [0, 4] })
+  assert.equal(viz.build(custom).answer, 16)
+  const single = viz.parse('5 -2 8 1 4 | 2 2')
+  assert.equal(viz.build(single).answer, 8)
+  assert.equal(viz.parse('1 2 3 | 2 1'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad input'), viz.presets[0])
+})
+
+test('topological_sort visualizer runs Kahn algorithm accurately on DAGs and detects cycles', () => {
+  const viz = createVisualizer('topological_sort.md')
+  for (const preset of viz.presets.slice(0, 2)) {
+    const result = viz.build(preset)
+    assert.equal(result.hasCycle, false)
+    assert.equal(result.order.length, preset.n)
+    assert.deepEqual([...result.order].sort((a, b) => a - b), Array.from({ length: preset.n }, (_, i) => i))
+    const pos = new Map(result.order.map((node, index) => [node, index]))
+    for (const [u, v] of preset.edges) {
+      assert.ok(pos.get(u) < pos.get(v), `edge ${u}->${v} violated in topological order ${result.order}`)
+    }
+  }
+  const cyclic = viz.build(viz.presets[2])
+  assert.equal(cyclic.hasCycle, true)
+  assert.ok(cyclic.order.length < viz.presets[2].n)
+  assert.deepEqual(cyclic.frames.at(-1).blocked, [1, 2, 3, 4])
+
+  const parsed = viz.parse('4: 0->1 0->2 1->3 2->3')
+  assert.equal(parsed.n, 4)
+  assert.equal(viz.build(parsed).hasCycle, false)
+  assert.equal(viz.parse('1: 0->0'), undefined)
+  assert.deepEqual(parsePreset(viz, 'invalid'), viz.presets[0])
+})
+
+test('sparse_table visualizer matches brute-force RMQ across presets and all subranges', () => {
+  const viz = createVisualizer('sparse_table.md')
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    const [ql, qr] = preset.query
+    const brute = Math.min(...preset.values.slice(ql, qr + 1))
+    assert.equal(result.answer, brute)
+    const { k, i1, i2 } = result.queryInfo
+    assert.equal(k, Math.floor(Math.log2(qr - ql + 1)))
+    assert.equal(Math.min(result.table[k][i1], result.table[k][i2]), brute)
+  }
+  const arr = [7, 2, 9, 1, 5, 3, 8]
+  for (let l = 0; l < arr.length; l++) {
+    for (let r = l; r < arr.length; r++) {
+      const expected = Math.min(...arr.slice(l, r + 1))
+      assert.equal(viz.build({ values: arr, query: [l, r] }).answer, expected, `RMQ [${l}..${r}] mismatch`)
+    }
+  }
+  assert.deepEqual(viz.parse('9 4 6 2 | 1 3'), { values: [9, 4, 6, 2], query: [1, 3] })
+  assert.equal(viz.parse('9 4 | 0 5'), undefined)
+  assert.deepEqual(parsePreset(viz, 'not numbers'), viz.presets[0])
+})
+
+test('strongly_connected_components visualizer finds exact Kosaraju SCCs', () => {
+  const viz = createVisualizer('strongly_connected_components.md')
+  const normalize = sccs => sccs.map(c => [...c].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0])
+  assert.deepEqual(normalize(viz.build(viz.presets[0]).sccs), [[0, 1, 2], [3, 4], [5]])
+  assert.deepEqual(normalize(viz.build(viz.presets[1]).sccs), [[0, 1], [2, 3, 4], [5], [6]])
+  assert.deepEqual(normalize(viz.build(viz.presets[2]).sccs), [[0, 1, 2, 3], [4]])
+
+  // Verify mutual reachability equivalence on every preset
+  for (const preset of viz.presets) {
+    const { compId } = viz.build(preset)
+    const reach = Array.from({ length: preset.n }, (_, i) => {
+      const row = new Array(preset.n).fill(false)
+      row[i] = true
+      return row
+    })
+    for (const [u, v] of preset.edges) reach[u][v] = true
+    for (let k = 0; k < preset.n; k++) {
+      for (let i = 0; i < preset.n; i++) {
+        for (let j = 0; j < preset.n; j++) {
+          if (reach[i][k] && reach[k][j]) reach[i][j] = true
+        }
+      }
+    }
+    for (let u = 0; u < preset.n; u++) {
+      for (let v = 0; v < preset.n; v++) {
+        assert.equal(compId[u] === compId[v], reach[u][v] && reach[v][u])
+      }
+    }
+  }
+  const custom = viz.parse('4: 0->1 1->0 1->2 2->3 3->2')
+  assert.equal(viz.build(custom).sccs.length, 2)
+  assert.deepEqual(parsePreset(viz, 'bad'), viz.presets[0])
+})
+
+test('geometry_basics visualizer computes exact strictly-convex CCW Andrew monotone chain hull', () => {
+  const viz = createVisualizer('geometry_basics.md')
+  const r0 = viz.build(viz.presets[0])
+  assert.deepEqual(r0.hull, [[1, 1], [6, 1], [5, 3], [4, 4], [2, 5]])
+
+  const r2 = viz.build(viz.presets[2])
+  assert.deepEqual(r2.hull, [[1, 1], [5, 1], [5, 5], [1, 5]])
+
+  for (const preset of viz.presets) {
+    const { hull, points } = viz.build(preset)
+    const m = hull.length
+    assert.ok(m >= 3)
+    for (let i = 0; i < m; i++) {
+      const a = hull[i]
+      const b = hull[(i + 1) % m]
+      const c = hull[(i + 2) % m]
+      assert.ok(cross2D(a, b, c) > 0, 'hull must make strictly CCW turns')
+      for (const p of points) {
+        assert.ok(cross2D(a, b, p) >= 0, `point ${p} outside hull edge ${a}->${b}`)
+      }
+    }
+  }
+
+  const collinear = viz.parse('0,0 2,2 4,4')
+  assert.deepEqual(viz.build(collinear).hull, [[0, 0], [4, 4]])
+  assert.equal(viz.parse('0,0 1,1'), undefined)
+  assert.deepEqual(parsePreset(viz, 'oops'), viz.presets[0])
+})
+
+test('every frame of every lesson visualizer renders into an SVG and mounts cleanly', () => {
+  globalThis.document = { createElement: makeElement, createElementNS: (_, tag) => makeElement(tag) }
+  globalThis.matchMedia = () => ({ matches: false })
+  for (const stem of lessonVisualizerIds) {
+    const hit = createVisualizer(stem)
+    hit.presets.forEach((preset, presetIndex) => {
+      for (const frame of buildFrames(hit, presetIndex).frames) {
+        const stage = makeElement('svg')
+        const size = hit.render(stage, frame, { width: 400, hit })
+        assert.ok(size.width > 0 && size.height > 0, stem + ' rendered an empty stage')
+        assert.ok(stage.children.length > 0, stem + ' rendered no shapes')
+      }
+    })
+  }
+  const container = makeElement('div')
+  const controller = mountVisualizer(container, createVisualizer('segment_tree.md'))
+  assert.ok(controller.total > 5)
+  controller.go(controller.total - 1)
+  assert.equal(controller.frame().answer, 19)
+  controller.destroy()
   delete globalThis.document
 })
