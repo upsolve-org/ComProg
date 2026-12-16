@@ -106,6 +106,16 @@ function complexityIcon() {
   svg.append(path)
   return svg
 }
+function mashupIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('class', 'icon is-first mashup-icon')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', 'M10 2h4M12 14l3-3M20 14a8 8 0 1 1-16 0a8 8 0 0 1 16 0')
+  svg.append(path)
+  return svg
+}
 let focusMode = false
 function syncFocusButtons() {
   for (const btn of document.querySelectorAll('.focus-btn')) {
@@ -648,6 +658,48 @@ let cfLeaderboardMeta = null
 let cfChallenge = null
 let cfLeaderboardRerender = null
 let cfLeaderboardReqId = 0
+let cfMashupTimer = null
+let pendingOpenMashup = false
+const CF_MASHUP_STORAGE_KEY = 'comprog:cf:mashup'
+const CF_MASHUP_PRESETS = [
+  {
+    id: 'div4',
+    label: 'Div. 4 Warmup (800 / 900 / 1100 / 1300) — 2h00m',
+    shortLabel: 'Div. 4 Warmup',
+    durationLabel: '2h00m',
+    durationSec: 2 * 3600,
+    targets: [800, 900, 1100, 1300]
+  },
+  {
+    id: 'div3',
+    label: 'Div. 3 Standard (900 / 1100 / 1300 / 1500 / 1700) — 2h15m',
+    shortLabel: 'Div. 3 Standard',
+    durationLabel: '2h15m',
+    durationSec: 2 * 3600 + 15 * 60,
+    targets: [900, 1100, 1300, 1500, 1700]
+  },
+  {
+    id: 'div2',
+    label: 'Div. 2 Practice (1100 / 1400 / 1700 / 2000) — 2h00m',
+    shortLabel: 'Div. 2 Practice',
+    durationLabel: '2h00m',
+    durationSec: 2 * 3600,
+    targets: [1100, 1400, 1700, 2000]
+  },
+  {
+    id: 'noi-gold',
+    label: 'NOI.PH Gold Mashup (1600 / 1900 / 2100 / 2300) — 3h00m',
+    shortLabel: 'NOI.PH Gold Mashup',
+    durationLabel: '3h00m',
+    durationSec: 3 * 3600,
+    targets: [1600, 1900, 2100, 2300]
+  }
+]
+const cfMashupPrefs = {
+  presetId: 'div4',
+  unsolvedOnly: true,
+  hideTags: true
+}
 const cfState = {
   tags: [],
   tagMode: 'all',
@@ -852,6 +904,561 @@ function openTrainingQuery(query = '') {
   const next = '#training' + (clean ? '?q=' + encodeURIComponent(clean) : '')
   if (location.hash === next) render()
   else location.hash = next
+}
+
+function stopMashupTimer() {
+  if (cfMashupTimer !== null) {
+    clearInterval(cfMashupTimer)
+    cfMashupTimer = null
+  }
+}
+
+window.addEventListener('pagehide', stopMashupTimer)
+
+function getMashupPreset(id) {
+  return CF_MASHUP_PRESETS.find(item => item.id === id) ?? CF_MASHUP_PRESETS[0]
+}
+
+function formatMashupClock(totalSeconds) {
+  const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0))
+  const h = Math.floor(sec / 3600)
+  const m = Math.floor((sec % 3600) / 60)
+  const s = sec % 60
+  return [h, m, s].map(n => String(n).padStart(2, '0')).join(':')
+}
+
+function getMashupRemainingSec(state) {
+  if (!state) return 0
+  if (state.running && Number.isFinite(state.endsAt)) {
+    return Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000))
+  }
+  return Math.max(0, Math.round(Number(state.remainingSec) || 0))
+}
+
+function loadMashupState() {
+  try {
+    const raw = localStorage.getItem(CF_MASHUP_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    if (!Array.isArray(parsed.slots) || !parsed.slots.length) return null
+    const preset = getMashupPreset(parsed.presetId)
+    const slots = parsed.slots
+      .filter(s => s && typeof s === 'object' && typeof s.id === 'string' && typeof s.name === 'string' &&
+        typeof s.url === 'string' && s.url.startsWith('https://codeforces.com/'))
+      .map((s, idx) => ({
+        slot: typeof s.slot === 'string' && s.slot ? s.slot : String.fromCharCode(65 + idx),
+        target: Number.isFinite(Number(s.target)) ? Number(s.target) : (preset.targets[idx] ?? 1000),
+        id: s.id,
+        name: s.name,
+        url: s.url,
+        rating: Number.isFinite(Number(s.rating)) && Number(s.rating) > 0 ? Number(s.rating) : null,
+        tags: Array.isArray(s.tags) ? s.tags.filter(t => typeof t === 'string') : []
+      }))
+    if (!slots.length) return null
+    const durationSec = Number.isFinite(Number(parsed.durationSec)) && Number(parsed.durationSec) > 0
+      ? Math.round(Number(parsed.durationSec))
+      : preset.durationSec
+    let running = Boolean(parsed.running)
+    let endsAt = running && Number.isFinite(Number(parsed.endsAt)) ? Number(parsed.endsAt) : null
+    let remainingSec = Number.isFinite(Number(parsed.remainingSec))
+      ? Math.max(0, Math.min(durationSec, Math.round(Number(parsed.remainingSec))))
+      : durationSec
+    if (running) {
+      if (endsAt === null) {
+        running = false
+      } else {
+        const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
+        remainingSec = left
+        if (left <= 0) {
+          running = false
+          endsAt = null
+        }
+      }
+    }
+    const state = {
+      presetId: preset.id,
+      unsolvedOnly: typeof parsed.unsolvedOnly === 'boolean' ? parsed.unsolvedOnly : true,
+      hideTags: typeof parsed.hideTags === 'boolean' ? parsed.hideTags : true,
+      durationSec,
+      remainingSec,
+      running,
+      endsAt,
+      slots
+    }
+    cfMashupPrefs.presetId = state.presetId
+    cfMashupPrefs.unsolvedOnly = state.unsolvedOnly
+    cfMashupPrefs.hideTags = state.hideTags
+    return state
+  } catch {
+    return null
+  }
+}
+
+function saveMashupState(state) {
+  try {
+    if (!state) localStorage.removeItem(CF_MASHUP_STORAGE_KEY)
+    else localStorage.setItem(CF_MASHUP_STORAGE_KEY, JSON.stringify(state))
+  } catch { /* Storage is optional */ }
+}
+
+function generateMashupSlots(problems, preset, { unsolvedOnly, solvedIds }) {
+  const usedIds = new Set()
+  const slots = []
+  let widenedRange = false
+  let includedSolved = false
+  for (const [idx, target] of preset.targets.entries()) {
+    let pool = problems.filter(p =>
+      p.rating !== null &&
+      Math.abs(p.rating - target) <= 100 &&
+      !usedIds.has(p.id) &&
+      (!unsolvedOnly || !solvedIds.has(p.id))
+    )
+    if (!pool.length) {
+      pool = problems.filter(p =>
+        p.rating !== null &&
+        Math.abs(p.rating - target) <= 200 &&
+        !usedIds.has(p.id) &&
+        (!unsolvedOnly || !solvedIds.has(p.id))
+      )
+      if (pool.length) widenedRange = true
+    }
+    if (!pool.length && unsolvedOnly) {
+      pool = problems.filter(p =>
+        p.rating !== null &&
+        Math.abs(p.rating - target) <= 100 &&
+        !usedIds.has(p.id)
+      )
+      if (pool.length) includedSolved = true
+    }
+    if (!pool.length) {
+      pool = problems.filter(p => p.rating !== null && !usedIds.has(p.id))
+      if (pool.length) widenedRange = true
+    }
+    if (!pool.length) break
+    const pick = pool[Math.floor(Math.random() * pool.length)]
+    usedIds.add(pick.id)
+    slots.push({
+      slot: String.fromCharCode(65 + idx),
+      target,
+      id: pick.id,
+      name: pick.name,
+      url: pick.url,
+      rating: pick.rating,
+      tags: Array.isArray(pick.tags) ? pick.tags.slice() : []
+    })
+  }
+  return { slots, widenedRange, includedSolved }
+}
+
+function renderMashupWorkbench({ problems = [], solvedIds, onSolvedChange } = {}) {
+  stopMashupTimer()
+  let mashup = loadMashupState()
+
+  const details = node('details', '', 'cf-mashup')
+  details.id = 'cf-mashup'
+  details.open = pendingOpenMashup || Boolean(mashup?.slots?.length)
+
+  const summary = node('summary', '', 'cf-mashup-summary')
+  const summaryMain = node('div', '', 'cf-mashup-summary-main')
+  const titleRow = node('div', '', 'cf-mashup-summary-title')
+  titleRow.append(mashupIcon(), node('span', 'Virtual Mashup / Mock Contest'))
+  const summaryMeta = node('span', '', 'cf-mashup-summary-meta')
+  summaryMain.append(titleRow, summaryMeta)
+  summary.append(summaryMain)
+
+  const body = node('div', '', 'cf-mashup-body')
+
+  // Controls row: Preset, Unsolved only, Hide topic tags, Generate Round
+  const controls = node('div', '', 'cf-mashup-controls')
+
+  const presetField = node('div', '', 'cf-mashup-field cf-mashup-field-preset')
+  const presetLabel = node('label', 'Round preset', 'cf-control-label')
+  presetLabel.htmlFor = 'cf-mashup-preset'
+  const presetSelect = node('select', '', 'cf-select')
+  presetSelect.id = 'cf-mashup-preset'
+  for (const preset of CF_MASHUP_PRESETS) {
+    const opt = node('option', preset.label)
+    opt.value = preset.id
+    presetSelect.append(opt)
+  }
+  presetSelect.value = cfMashupPrefs.presetId
+  presetField.append(presetLabel, presetSelect)
+
+  const checksWrap = node('div', '', 'cf-mashup-checks')
+
+  const unsolvedLabel = node('label', '', 'cf-mashup-check')
+  const unsolvedInput = document.createElement('input')
+  unsolvedInput.type = 'checkbox'
+  unsolvedInput.id = 'cf-mashup-unsolved'
+  unsolvedInput.checked = cfMashupPrefs.unsolvedOnly
+  unsolvedLabel.append(unsolvedInput, node('span', 'Unsolved only'))
+
+  const hideTagsLabel = node('label', '', 'cf-mashup-check')
+  const hideTagsInput = document.createElement('input')
+  hideTagsInput.type = 'checkbox'
+  hideTagsInput.id = 'cf-mashup-hide-tags'
+  hideTagsInput.checked = cfMashupPrefs.hideTags
+  hideTagsLabel.append(hideTagsInput, node('span', 'Hide topic tags'))
+
+  checksWrap.append(unsolvedLabel, hideTagsLabel)
+
+  const generateBtn = node('button', 'Generate Round', 'primary cf-mashup-gen-btn')
+  generateBtn.type = 'button'
+
+  controls.append(presetField, checksWrap, generateBtn)
+
+  const notice = node('p', '', 'cf-mashup-notice')
+  notice.setAttribute('role', 'status')
+  notice.setAttribute('aria-live', 'polite')
+  notice.hidden = true
+
+  const boardHost = node('div', '', 'cf-mashup-board')
+
+  // References updated on every 1s tick without re-creating the DOM table.
+  let clockEl = null
+  let scorePillEl = null
+  let startBtnEl = null
+  let pauseBtnEl = null
+  let slotRowRefs = []
+
+  function showNotice(text, kind = 'info') {
+    if (!text) {
+      notice.hidden = true
+      notice.textContent = ''
+      notice.className = 'cf-mashup-notice'
+      return
+    }
+    notice.hidden = false
+    notice.textContent = text
+    notice.className = 'cf-mashup-notice is-' + kind
+  }
+
+  function countSolvedInRound() {
+    if (!mashup?.slots?.length) return 0
+    let count = 0
+    for (const s of mashup.slots) {
+      if (solvedIds.has(s.id)) count++
+    }
+    return count
+  }
+
+  function updateSummaryAndClock() {
+    if (!mashup?.slots?.length) {
+      const preset = getMashupPreset(presetSelect.value)
+      summaryMeta.textContent = `${preset.shortLabel} · ${preset.durationLabel}`
+      summaryMeta.classList.remove('is-cleared')
+      return
+    }
+    const preset = getMashupPreset(mashup.presetId)
+    const total = mashup.slots.length
+    const solvedCount = countSolvedInRound()
+    const cleared = total > 0 && solvedCount === total
+    const remaining = getMashupRemainingSec(mashup)
+    const clock = formatMashupClock(remaining)
+    const expired = remaining <= 0 && !cleared
+
+    summaryMeta.textContent = cleared
+      ? `ROUND CLEARED · ${solvedCount}/${total} · ${clock}`
+      : `${preset.shortLabel} · Solved ${solvedCount}/${total} · ${clock}`
+    summaryMeta.classList.toggle('is-cleared', cleared)
+
+    if (clockEl) {
+      clockEl.textContent = clock
+      clockEl.classList.toggle('is-running', mashup.running && !cleared)
+      clockEl.classList.toggle('is-cleared', cleared)
+      clockEl.classList.toggle('is-expired', expired)
+    }
+    if (scorePillEl) {
+      scorePillEl.textContent = cleared
+        ? `ROUND CLEARED · Solved ${solvedCount} / ${total} · Remaining ${clock}`
+        : `Solved ${solvedCount} / ${total} · Remaining ${clock}`
+      scorePillEl.classList.toggle('is-cleared', cleared)
+      scorePillEl.classList.toggle('is-expired', expired)
+    }
+    if (startBtnEl) {
+      startBtnEl.disabled = mashup.running
+    }
+    if (pauseBtnEl) {
+      pauseBtnEl.disabled = !mashup.running
+    }
+  }
+
+  function ensureMashupTimer() {
+    stopMashupTimer()
+    if (!mashup?.running) return
+    cfMashupTimer = setInterval(() => {
+      if (!isTrainingRoute() || !details.isConnected || !mashup?.running) {
+        stopMashupTimer()
+        return
+      }
+      const remaining = getMashupRemainingSec(mashup)
+      if (remaining <= 0) {
+        mashup.remainingSec = 0
+        mashup.running = false
+        mashup.endsAt = null
+        saveMashupState(mashup)
+        stopMashupTimer()
+      }
+      updateSummaryAndClock()
+    }, 1000)
+  }
+
+  function syncSolvedRows() {
+    for (const { slot, tr, checkBtn } of slotRowRefs) {
+      const isSolved = solvedIds.has(slot.id)
+      tr.classList.toggle('is-solved', isSolved)
+      checkBtn.classList.toggle('is-solved', isSolved)
+      checkBtn.setAttribute('aria-pressed', String(isSolved))
+      checkBtn.title = isSolved ? 'Mark as unsolved' : 'Mark as solved'
+      checkBtn.setAttribute('aria-label', (isSolved ? 'Solved ' : 'Mark solved ') + slot.id)
+      setText(checkBtn, isSolved ? '✓' : '')
+    }
+    updateSummaryAndClock()
+  }
+
+  function renderBoard() {
+    boardHost.replaceChildren()
+    clockEl = null
+    scorePillEl = null
+    startBtnEl = null
+    pauseBtnEl = null
+    slotRowRefs = []
+
+    if (!mashup?.slots?.length) {
+      stopMashupTimer()
+      boardHost.append(node(
+        'p',
+        'Pick a contest preset above and select Generate Round to build a timed mock contest from the Codeforces problemset.',
+        'cf-mashup-empty'
+      ))
+      updateSummaryAndClock()
+      return
+    }
+
+    const bar = node('div', '', 'cf-mashup-bar')
+    const statusCluster = node('div', '', 'cf-mashup-status-cluster')
+    scorePillEl = node('span', '', 'cf-mashup-score-pill')
+    scorePillEl.setAttribute('aria-live', 'polite')
+    clockEl = node('span', '', 'cf-mashup-clock')
+    clockEl.setAttribute('aria-label', 'Countdown timer')
+    statusCluster.append(clockEl, scorePillEl)
+
+    const timerActions = node('div', '', 'cf-mashup-timer-actions')
+    startBtnEl = node('button', 'Start', 'primary cf-mashup-btn')
+    startBtnEl.type = 'button'
+    startBtnEl.onclick = () => {
+      if (!mashup || mashup.running) return
+      const rem = getMashupRemainingSec(mashup)
+      const startFrom = rem > 0 ? rem : mashup.durationSec
+      mashup.remainingSec = startFrom
+      mashup.running = true
+      mashup.endsAt = Date.now() + startFrom * 1000
+      saveMashupState(mashup)
+      updateSummaryAndClock()
+      ensureMashupTimer()
+    }
+
+    pauseBtnEl = node('button', 'Pause', 'cf-mashup-btn')
+    pauseBtnEl.type = 'button'
+    pauseBtnEl.onclick = () => {
+      if (!mashup || !mashup.running) return
+      mashup.remainingSec = getMashupRemainingSec(mashup)
+      mashup.running = false
+      mashup.endsAt = null
+      saveMashupState(mashup)
+      stopMashupTimer()
+      updateSummaryAndClock()
+    }
+
+    const resetBtn = node('button', 'Reset', 'cf-mashup-btn')
+    resetBtn.type = 'button'
+    resetBtn.onclick = () => {
+      if (!mashup) return
+      mashup.remainingSec = mashup.durationSec
+      mashup.running = false
+      mashup.endsAt = null
+      saveMashupState(mashup)
+      stopMashupTimer()
+      updateSummaryAndClock()
+    }
+
+    const clearBtn = node('button', 'Clear round', 'cf-mashup-btn cf-mashup-clear-btn')
+    clearBtn.type = 'button'
+    clearBtn.onclick = () => {
+      stopMashupTimer()
+      mashup = null
+      saveMashupState(null)
+      showNotice('')
+      renderBoard()
+    }
+
+    timerActions.append(startBtnEl, pauseBtnEl, resetBtn, clearBtn)
+    bar.append(statusCluster, timerActions)
+
+    const wrap = node('div', '', 'table-wrap cf-mashup-table-wrap')
+    const table = node('table', '', 'cf-mashup-table')
+    const thead = node('thead')
+    const htr = node('tr')
+    for (const col of ['Done', 'Slot', 'Problem', 'Rating', 'Topics']) {
+      const th = node('th', col)
+      th.scope = 'col'
+      htr.append(th)
+    }
+    thead.append(htr)
+
+    const tbody = node('tbody')
+    for (const slot of mashup.slots) {
+      const isSolved = solvedIds.has(slot.id)
+      const tr = node('tr', '', isSolved ? 'is-solved' : '')
+
+      const tdDone = node('td', '', 'cf-td-status')
+      const checkBtn = node('button', isSolved ? '✓' : '', 'cf-solve-btn' + (isSolved ? ' is-solved' : ''))
+      checkBtn.type = 'button'
+      checkBtn.title = isSolved ? 'Mark as unsolved' : 'Mark as solved'
+      checkBtn.setAttribute('aria-label', (isSolved ? 'Solved ' : 'Mark solved ') + slot.id)
+      checkBtn.setAttribute('aria-pressed', String(isSolved))
+      checkBtn.onclick = () => {
+        if (solvedIds.has(slot.id)) solvedIds.delete(slot.id)
+        else solvedIds.add(slot.id)
+        saveSolvedProblems(solvedIds)
+        syncSolvedRows()
+        onSolvedChange?.()
+      }
+      tdDone.append(checkBtn)
+
+      const tdSlot = node('td', '', 'cf-mashup-td-slot')
+      tdSlot.append(node('span', slot.slot, 'cf-mashup-slot'))
+
+      const tdProb = node('td', '', 'cf-td-name')
+      const pLink = link(`${slot.id} ${slot.name} ↗`, slot.url, 'cf-problem-link')
+      pLink.target = '_blank'
+      pLink.rel = 'noopener noreferrer'
+      tdProb.append(pLink)
+
+      const tdRating = node('td', '', 'cf-td-rating')
+      const tier = ratingTier(slot.rating)
+      const rBadge = node('span', slot.rating ? `${slot.rating}` : 'Unrated', 'cf-rating-badge ' + tier.className)
+      rBadge.title = `${tier.label} (slot target ~${slot.target})`
+      tdRating.append(rBadge)
+
+      const tdTags = node('td', '', 'cf-mashup-td-tags')
+      if (mashup.hideTags) {
+        tdTags.append(node('span', 'Hidden (contest mode)', 'cf-mashup-tags-hidden'))
+      } else if (slot.tags?.length) {
+        const tagList = node('div', '', 'cf-row-tags')
+        for (const t of slot.tags) tagList.append(node('span', t, 'cf-mashup-tag'))
+        tdTags.append(tagList)
+      } else {
+        tdTags.append(node('span', 'No tags', 'cf-mashup-tags-hidden'))
+      }
+
+      tr.append(tdDone, tdSlot, tdProb, tdRating, tdTags)
+      tbody.append(tr)
+      slotRowRefs.push({ slot, tr, checkBtn })
+    }
+    table.append(thead, tbody)
+    wrap.append(table)
+    boardHost.append(bar, wrap)
+
+    updateSummaryAndClock()
+    ensureMashupTimer()
+  }
+
+  presetSelect.onchange = () => {
+    cfMashupPrefs.presetId = presetSelect.value
+    updateSummaryAndClock()
+  }
+
+  unsolvedInput.onchange = () => {
+    cfMashupPrefs.unsolvedOnly = unsolvedInput.checked
+    if (mashup) {
+      mashup.unsolvedOnly = unsolvedInput.checked
+      saveMashupState(mashup)
+    }
+  }
+
+  hideTagsInput.onchange = () => {
+    cfMashupPrefs.hideTags = hideTagsInput.checked
+    if (mashup) {
+      mashup.hideTags = hideTagsInput.checked
+      saveMashupState(mashup)
+      renderBoard()
+    }
+  }
+
+  generateBtn.onclick = () => {
+    const pool = problems.length ? problems : (cfDataset?.problems ?? [])
+    if (!pool.length) {
+      showNotice('Codeforces problemset is still loading. Try Generate Round again in a moment.', 'warn')
+      return
+    }
+    const preset = getMashupPreset(presetSelect.value)
+    cfMashupPrefs.presetId = preset.id
+    cfMashupPrefs.unsolvedOnly = unsolvedInput.checked
+    cfMashupPrefs.hideTags = hideTagsInput.checked
+    const { slots, widenedRange, includedSolved } = generateMashupSlots(pool, preset, {
+      unsolvedOnly: unsolvedInput.checked,
+      solvedIds
+    })
+    if (!slots.length) {
+      showNotice('Could not find rated problems for this preset. Try refreshing the problemset.', 'warn')
+      return
+    }
+    stopMashupTimer()
+    mashup = {
+      presetId: preset.id,
+      unsolvedOnly: unsolvedInput.checked,
+      hideTags: hideTagsInput.checked,
+      durationSec: preset.durationSec,
+      remainingSec: preset.durationSec,
+      running: false,
+      endsAt: null,
+      slots
+    }
+    saveMashupState(mashup)
+    if (includedSolved) {
+      showNotice('Generated round; some slots included already-solved problems because no unsolved ones remained in range.', 'info')
+    } else if (widenedRange) {
+      showNotice('Generated round; widened rating window slightly for a sparse slot.', 'info')
+    } else {
+      showNotice('')
+    }
+    details.open = true
+    renderBoard()
+  }
+
+  body.append(controls, notice, boardHost)
+  details.append(summary, body)
+  details.addEventListener('toggle', () => {
+    if (!cfDataset && details.open) pendingOpenMashup = true
+  })
+  renderBoard()
+  return { element: details, syncSolved: syncSolvedRows }
+}
+
+function revealVirtualMashup({ consume = true } = {}) {
+  const tool = $('cf-mashup')
+  if (!tool) return
+  if (consume) pendingOpenMashup = false
+  tool.open = true
+  tool.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const preset = $('cf-mashup-preset')
+  if (preset) preset.focus({ preventScroll: true })
+}
+
+function openVirtualMashup() {
+  closeSearch({ restoreFocus: false })
+  pendingOpenMashup = true
+  if (isTrainingRoute()) {
+    if ($('cf-mashup')) {
+      revealVirtualMashup()
+    } else {
+      renderTraining()
+    }
+  } else {
+    location.hash = '#training'
+  }
 }
 
 // "#cpp/<chapter>/<step>" or "#python/<chapter>/<step>". A bare "#<chapter>/<step>"
@@ -1075,6 +1682,7 @@ function renderProgress() {
 }
 
 function renderTraining() {
+  stopMashupTimer()
   setFocusMode(false)
   planBackupStatus = null
   const reading = $('reading')
@@ -1103,8 +1711,11 @@ function renderTraining() {
   reading.append(container)
 
   if (!cfDataset) {
+    const loadingSolvedIds = getSolvedProblems()
+    const mashupPanel = renderMashupWorkbench({ problems: [], solvedIds: loadingSolvedIds })
     const loadingBox = node('div', 'Loading 11,500+ Codeforces problems, tags, and ratings…', 'cf-loading')
-    container.append(loadingBox)
+    container.append(mashupPanel.element, loadingBox)
+    if (pendingOpenMashup) requestAnimationFrame(() => revealVirtualMashup({ consume: false }))
     const showRetry = () => {
       cfLoading = false
       loadingBox.replaceChildren(
@@ -1460,6 +2071,13 @@ function renderTraining() {
     saveLinkedAccount(linked)
   }
 
+  // Virtual Mashup / Timed Mock Contest Simulator (below account/leaderboard, above problem filters)
+  const mashupPanel = renderMashupWorkbench({
+    problems,
+    solvedIds,
+    onSolvedChange: () => refreshTable()
+  })
+
   // Controls Deck: Search, Tag Dropdown, Sort by Rating, Min/Max Rating, Status
   const controls = node('div', '', 'cf-controls-grid')
 
@@ -1757,6 +2375,7 @@ function renderTraining() {
           if (solvedIds.has(p.id)) solvedIds.delete(p.id)
           else solvedIds.add(p.id)
           saveSolvedProblems(solvedIds)
+          mashupPanel.syncSolved()
           refreshTable()
         }
         tdStatus.append(checkBtn)
@@ -1864,8 +2483,9 @@ function renderTraining() {
     refreshTable()
   }
 
-  container.append(topBar, accountAndBoard, controls, tierBar, tagCloudWrap, spotlightBox, tableWrap, pagerWrap)
+  container.append(topBar, accountAndBoard, mashupPanel.element, controls, tierBar, tagCloudWrap, spotlightBox, tableWrap, pagerWrap)
   refreshTable()
+  if (pendingOpenMashup) requestAnimationFrame(() => revealVirtualMashup())
 }
 
 // `onlyNote` limits the table to the problems that train one lesson.
@@ -2126,8 +2746,8 @@ const COMPLEXITY_TIERS = [
     algos: 'Bitmask DP, subset enumeration, meet-in-the-middle (for N/2)',
     lessons: ['bitmask_dp', '01_knapsack_and_subsets', 'complete_search_and_backtracking'],
     eval: n => {
-      const log10 = n * Math.LOG10E * Math.LN2
-      return { ops: log10 < 300 ? Math.pow(2, n) : Infinity, log10 }
+      const log10 = Math.max(0, n * Math.log10(2))
+      return { ops: Number.isFinite(log10) && log10 < 300 ? Math.pow(2, n) : Infinity, log10 }
     }
   },
   {
@@ -2141,8 +2761,9 @@ const COMPLEXITY_TIERS = [
         for (let i = 2; i <= n; i++) fact *= i
         return { ops: fact, log10: Math.log10(fact) }
       }
-      const log10 = n * Math.log10(n / Math.E) + 0.5 * Math.log10(2 * Math.PI * n)
-      return { ops: log10 < 300 ? Math.pow(10, log10) : Infinity, log10 }
+      const log10N = Math.log10(n)
+      const log10 = Math.max(0, n * (log10N - Math.LOG10E) + 0.5 * (Math.log10(2 * Math.PI) + log10N))
+      return { ops: Number.isFinite(log10) && log10 < 300 ? Math.pow(10, log10) : Infinity, log10 }
     }
   }
 ]
@@ -2166,6 +2787,7 @@ function parseConstraintN(raw) {
 }
 
 function formatSciParts(value) {
+  if (!Number.isFinite(value) || value <= 0) return { mantText: '1.00', exp: 0 }
   let exp = Math.floor(Math.log10(value))
   let mant = value / Math.pow(10, exp)
   let mantText = mant.toFixed(2)
@@ -2188,6 +2810,10 @@ function formatOpsNode({ ops, log10 }) {
   if (Number.isFinite(ops) && ops < 1e100) {
     const { mantText, exp } = formatSciParts(ops)
     span.append(`${mantText} × 10`, node('sup', String(exp)))
+    return span
+  }
+  if (!Number.isFinite(log10)) {
+    span.append('> 10', node('sup', '10^308'))
     return span
   }
   if (log10 < 1e9) {
@@ -2514,6 +3140,7 @@ const planURL = () => '#' + (courseKey === 'cpp' ? 'cpp' : 'python') + '/plan'
 const isPlanRoute = () => /^#(?:(?:cpp|python)\/)?plan$/.test(location.hash)
 
 function renderPlan() {
+  stopMashupTimer()
   setFocusMode(false)
   const reading = $('reading')
   reading.querySelector('video')?.pause()
@@ -2905,6 +3532,8 @@ function renderPlan() {
 }
 
 function render() {
+  stopMashupTimer()
+  if (!isTrainingRoute()) pendingOpenMashup = false
   if (isPlanRoute()) {
     if (location.hash !== planURL()) history.replaceState(null, '', planURL())
     lastRoute = location.hash
@@ -3665,13 +4294,24 @@ function buildSearchIndex() {
   if (!course) return { tools: [], lessons: [], cards: [], drills: [], modules: [], bookmarked: [] }
   const bookmarks = getBookmarkSet()
   const byKey = new Map()
-  const tools = [{
-    kind: 'tool',
-    title: 'Complexity & Constraint Estimator',
-    subtitle: 'Check operation counts and SAFE / TIGHT / TLE verdicts for C++20, PyPy3, and CPython on Training plan',
-    titleLower: 'complexity & constraint estimator',
-    searchText: 'complexity constraint estimator big o time limit tle tight safe budget ops operations runtime cpp pypy cpython plan calculator'
-  }]
+  const tools = [
+    {
+      kind: 'tool',
+      title: 'Complexity & Constraint Estimator',
+      subtitle: 'Check operation counts and SAFE / TIGHT / TLE verdicts for C++20, PyPy3, and CPython on Training plan',
+      titleLower: 'complexity & constraint estimator',
+      searchText: 'complexity constraint estimator big o time limit tle tight safe budget ops operations runtime cpp pypy cpython plan calculator',
+      run: () => openComplexityEstimator()
+    },
+    {
+      kind: 'tool',
+      title: 'Virtual Mashup / Mock Contest',
+      subtitle: 'Generate a timed Div. 4, Div. 3, Div. 2, or NOI.PH Gold mock round with hidden tags on Training Arena',
+      titleLower: 'virtual mashup / mock contest',
+      searchText: 'virtual mashup mock contest simulator timer countdown round div4 div3 div2 div. 4 div. 3 div. 2 noi gold practice codeforces training arena',
+      run: () => openVirtualMashup()
+    }
+  ]
   const lessons = []
   const cards = []
   const drills = []
@@ -3909,12 +4549,12 @@ function renderSearchResults() {
 
   const addToolsGroup = () => addGroup(
     'Tools',
-    'Training plan',
+    tokens.length ? `${toolMatches.total} found` : `${toolMatches.total} tools`,
     toolMatches.items.map(item => ({
       title: item.title,
       subtitle: item.subtitle,
       badges: [{ text: 'Tool', cls: 'is-noi' }],
-      run: () => openComplexityEstimator()
+      run: item.run
     }))
   )
 
@@ -4225,6 +4865,8 @@ window.addEventListener('hashchange', async () => {
   if (matches.matches) document.querySelector('.sidebar').open = false
   if (pendingOpenComplexityTool && isPlanRoute()) {
     requestAnimationFrame(() => revealComplexityTool())
+  } else if (pendingOpenMashup && isTrainingRoute()) {
+    if ($('cf-mashup')) requestAnimationFrame(() => revealVirtualMashup({ consume: Boolean(cfDataset) }))
   } else {
     $('main').focus({ preventScroll: true })
     window.scrollTo({ top: 0, behavior: 'instant' })
