@@ -12,7 +12,7 @@ import { activeChapterIndex, buildFilmChapters, filmNotes } from './video.mjs'
 import { detectLanguage, highlightHTML, languageBadge } from './highlight.mjs'
 import { createVisualizer, mountVisualizer } from './visualizers.mjs'
 import { filterAndSortProblems, ratingTier, unpackProblems } from './codeforces.mjs'
-import { modulesFor } from './noi.mjs'
+import { modulesFor, noiModules } from './noi.mjs'
 import { cppNotes, optionOrder, stageFor, stages, topicState } from './plan.mjs'
 import '@fontsource-variable/geist/wght.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
@@ -204,10 +204,21 @@ function enhanceCodeBlocks() {
   }
 }
 
-// Drop one visualizer into a chapter's Overview step (01–11).
-function mountVisualizerPanel(chapter) {
+// Drop one visualizer into a chapter's Overview step (01–11) or a taught topic lesson.
+function mountVisualizerPanel(targetId, { isNote = false } = {}) {
   const reading = $('reading')
-  const hit = createVisualizer(chapter.id)
+  const lookup = key => {
+    const found = createVisualizer(key)
+    // Prevent chapter-prefix fallback (e.g. "01_knapsack_and_subsets.md" -> "01") on topic notes.
+    if (isNote && found && /^\d{2}_/.test(key) && found === createVisualizer(key.slice(0, 2))) return undefined
+    return found
+  }
+  let resolvedKey = targetId
+  let hit = lookup(resolvedKey)
+  if (!hit && isNote && String(targetId).endsWith('.md')) {
+    resolvedKey = String(targetId).slice(0, -3)
+    hit = lookup(resolvedKey)
+  }
   if (!hit) return
   const panel = node('section', '', 'visualizer')
   panel.setAttribute('aria-label', 'Interactive demonstration')
@@ -220,7 +231,8 @@ function mountVisualizerPanel(chapter) {
   // "Examples & notes" is another reading step, so its runs must stop too.
   activeVisualizers.push(mountVisualizer(mountPoint, hit))
   for (const key of Object.keys(hit.extra ?? {})) {
-    const more = createVisualizer(chapter.id, key)
+    const more = createVisualizer(resolvedKey, key)
+    if (!more) continue
     mountPoint.append(node('h3', more.title, 'viz-more'))
     activeVisualizers.push(mountVisualizer(mountPoint, more))
   }
@@ -281,7 +293,9 @@ const testReports = new Map()
 const submissions = new Set()
 let editorKey
 let activeDrill = null
+let lastChatKey = null
 let activeVisualizers = []
+const planState = { stage: 'all', hideDone: false }
 let lastRoute
 let cfDataset = null
 let cfLoading = false
@@ -477,6 +491,17 @@ function openTraining(tag) {
   cfState.search = ''
   cfState.tags = tag ? [tag] : []
   const next = '#training' + (tag ? '?tag=' + encodeURIComponent(tag) : '')
+  if (location.hash === next) render()
+  else location.hash = next
+}
+
+function openTrainingQuery(query = '') {
+  const clean = String(query ?? '').trim()
+  cfState.spotlight = null
+  cfState.page = 1
+  cfState.tags = []
+  cfState.search = clean
+  const next = '#training' + (clean ? '?q=' + encodeURIComponent(clean) : '')
   if (location.hash === next) render()
   else location.hash = next
 }
@@ -1723,6 +1748,50 @@ function renderPlan() {
   }
   reading.append(now)
 
+  // Overall progress summary across all 6 stages.
+  const allTopics = plan.flatMap(stage => stage.topics)
+  const allStates = allTopics.map(topic => topicState(topic, has))
+  const topicsDone = allStates.filter(state => state.done).length
+  const lessonsRead = allStates.filter(state => state.seen).length
+  const drillsTotal = allTopics.reduce((sum, topic) => sum + topic.drills.length, 0)
+  const drillsPassed = allStates.reduce((sum, state) => sum + state.drills, 0)
+  const planProblemIds = new Set(allTopics.flatMap(topic => topic.problems.map(problem => problem.id)))
+  let problemsSolved = 0
+  for (const id of planProblemIds) if (has.problem(id)) problemsSolved++
+  const pct = Math.round((topicsDone / Math.max(1, allTopics.length)) * 100)
+
+  const summarySection = node('section', '', 'plan-summary')
+  summarySection.setAttribute('aria-label', 'Overall progress across all six stages')
+  const summaryHead = node('div', '', 'plan-summary-head')
+  summaryHead.append(
+    node('span', '6-stage progress', 'plan-summary-title'),
+    node('span', `${topicsDone} of ${allTopics.length} topics complete (${pct}%)`, 'plan-summary-pct')
+  )
+  const progressTrack = node('div', '', 'plan-progress-track')
+  progressTrack.setAttribute('role', 'progressbar')
+  progressTrack.setAttribute('aria-label', 'Training plan completion')
+  progressTrack.setAttribute('aria-valuemin', '0')
+  progressTrack.setAttribute('aria-valuemax', String(allTopics.length))
+  progressTrack.setAttribute('aria-valuenow', String(topicsDone))
+  const progressFill = node('div', '', 'plan-progress-fill')
+  progressFill.style.width = `${pct}%`
+  progressTrack.append(progressFill)
+
+  const statsGrid = node('div', '', 'plan-stats-grid')
+  for (const [label, value, total] of [
+    ['Lessons read', lessonsRead, allTopics.length],
+    ['Drills passed', drillsPassed, drillsTotal],
+    ['Problems solved', problemsSolved, planProblemIds.size]
+  ]) {
+    const stat = node('div', '', 'plan-stat')
+    const num = node('strong', '', 'plan-stat-val')
+    num.append(String(value), node('span', ` / ${total}`, 'plan-stat-total'))
+    stat.append(node('span', label, 'plan-stat-label'), num)
+    statsGrid.append(stat)
+  }
+  summarySection.append(summaryHead, progressTrack, statsGrid)
+  reading.append(summarySection)
+
   const how = node('div', '', 'plan-how')
   for (const [title, body] of [
     ['Each topic', 'Take the lesson, pass its drill if it has one, then solve two of its Codeforces problems. That finishes the topic.'],
@@ -1741,49 +1810,127 @@ function renderPlan() {
   noi.append(link('Find the lesson for each module', lessonURL(course.at(-1).id, 'noi_training_map.md')), '.')
   reading.append(fit, noi)
 
-  for (const [index, stage] of plan.entries()) {
-    const states = stage.topics.map(topic => topicState(topic, has))
-    const done = states.filter(state => state.done).length
-    const block = node('details', '', 'plan-stage' + (done === states.length ? ' is-done' : ''))
-    block.open = next ? stage.topics.includes(next.topic) || states.some(state => state.started && !state.done) : false
-    const summary = node('summary')
-    const name = node('div', '', 'plan-stage-name')
-    name.append(node('h2', stage.title), node('p', stage.goal))
-    const meta = node('div', '', 'plan-stage-meta')
-    meta.append(node('span', 'Rated ' + stage.aim), node('strong', `${done} of ${states.length} topics`))
-    summary.append(node('span', String(index + 1), 'plan-stage-number'), name, meta)
-    block.append(summary)
-    const list = node('ol', '', 'plan-topics')
-    for (const [i, topic] of stage.topics.entries()) {
-      const state = states[i]
-      const row = node('li', '', 'plan-topic' + (state.done ? ' is-done' : next?.topic === topic ? ' is-next' : ''))
-      const main = node('div', '', 'plan-topic-main')
-      main.append(link(topic.title, lessonURL(topic.chapter.id, topic.note), 'plan-topic-title'))
-      const parts = node('div', '', 'plan-parts')
-      const part = (label, ok, a) => {
-        const element = a ?? node('span')
-        element.className = 'plan-part' + (ok ? ' is-done' : '')
-        setText(element, (ok ? '✓ ' : '') + label)
-        parts.append(element)
-      }
-      part('Lesson', state.seen, link('', lessonURL(topic.chapter.id, topic.note)))
-      for (const drill of topic.drills) {
-        part(drill.title.replace(/^[^:]+:\s*/, ''), drill.passed, link('', lessonURL(topic.chapter.id, 'drill:' + drill.id)))
-      }
-      if (topic.problems.length) {
-        const ratings = topic.problems.map(p => p.rating).filter(Boolean)
-        const span = Math.min(...ratings) === Math.max(...ratings) ? String(ratings[0]) : Math.min(...ratings) + '–' + Math.max(...ratings)
-        part(`Codeforces ${state.solved}/${state.wanted} · ${span}`, state.solved >= state.wanted)
-      }
-      if (topic.modules.length) parts.append(node('span', 'NOI.PH ' + topic.modules.join(', '), 'plan-part'))
-      main.append(parts)
-      row.append(node('span', state.done ? '✓' : String(i + 1), 'plan-mark'), main)
-      if (state.next) row.append(nextLink(topic, state.next, 'plan-next'))
-      list.append(row)
+  // Compact stage filter + Hide completed topics toolbar.
+  const toolbar = node('div', '', 'plan-toolbar')
+  const filterGroup = node('div', '', 'plan-stage-filters')
+  filterGroup.setAttribute('role', 'group')
+  filterGroup.setAttribute('aria-label', 'Filter by stage')
+  const filterBtns = []
+  const makeFilterBtn = (value, label, titleText) => {
+    const btn = node('button', label, 'plan-filter-btn')
+    btn.type = 'button'
+    if (titleText) {
+      btn.title = titleText
+      btn.setAttribute('aria-label', titleText)
     }
-    block.append(list)
-    reading.append(block)
+    btn.onclick = () => {
+      planState.stage = value
+      renderStages()
+    }
+    filterGroup.append(btn)
+    filterBtns.push({ value, btn })
   }
+  makeFilterBtn('all', 'All stages', 'Show all 6 stages')
+  for (const [index, stage] of plan.entries()) {
+    makeFilterBtn(index, String(index + 1), `Stage ${index + 1}: ${stage.title} (Rated ${stage.aim})`)
+  }
+
+  const hideToggle = node('button', '', 'plan-hide-toggle')
+  hideToggle.type = 'button'
+  const hideBox = node('span', '', 'plan-toggle-box')
+  hideBox.setAttribute('aria-hidden', 'true')
+  const hideLabel = node('span', topicsDone > 0 ? `Hide completed (${topicsDone})` : 'Hide completed topics')
+  hideToggle.append(hideBox, hideLabel)
+  hideToggle.onclick = () => {
+    planState.hideDone = !planState.hideDone
+    renderStages()
+  }
+
+  toolbar.append(filterGroup, hideToggle)
+  const stagesHost = node('div', '', 'plan-stages-list')
+  reading.append(toolbar, stagesHost)
+
+  function renderStages() {
+    stagesHost.replaceChildren()
+    for (const { value, btn } of filterBtns) {
+      const active = planState.stage === value
+      btn.classList.toggle('is-active', active)
+      btn.setAttribute('aria-pressed', String(active))
+    }
+    hideToggle.classList.toggle('is-active', planState.hideDone)
+    hideToggle.setAttribute('aria-pressed', String(planState.hideDone))
+    setText(hideBox, planState.hideDone ? '✓' : '')
+
+    let visibleCount = 0
+    for (const [index, stage] of plan.entries()) {
+      if (planState.stage !== 'all' && planState.stage !== index) continue
+      const states = stage.topics.map(topic => topicState(topic, has))
+      const done = states.filter(state => state.done).length
+      const entries = stage.topics.map((topic, i) => ({ topic, state: states[i], i }))
+      const shownEntries = planState.hideDone ? entries.filter(item => !item.state.done) : entries
+      if (planState.hideDone && !shownEntries.length && planState.stage === 'all') continue
+      visibleCount++
+      const block = node('details', '', 'plan-stage' + (done === states.length ? ' is-done' : ''))
+      block.open = planState.stage !== 'all'
+        ? true
+        : (next ? stage.topics.includes(next.topic) || states.some(state => state.started && !state.done) : false)
+      const summary = node('summary')
+      const name = node('div', '', 'plan-stage-name')
+      name.append(node('h2', stage.title), node('p', stage.goal))
+      const meta = node('div', '', 'plan-stage-meta')
+      meta.append(node('span', 'Rated ' + stage.aim), node('strong', `${done} of ${states.length} topics`))
+      summary.append(node('span', String(index + 1), 'plan-stage-number'), name, meta)
+      block.append(summary)
+      if (!shownEntries.length) {
+        const empty = node('div', '', 'plan-empty')
+        const showBtn = node('button', 'Show completed topics', 'cf-mini-btn')
+        showBtn.type = 'button'
+        showBtn.onclick = () => { planState.hideDone = false; renderStages() }
+        empty.append(node('p', `All ${states.length} topics in Stage ${index + 1} are complete.`), showBtn)
+        block.append(empty)
+      } else {
+        const list = node('ol', '', 'plan-topics')
+        for (const { topic, state, i } of shownEntries) {
+          const row = node('li', '', 'plan-topic' + (state.done ? ' is-done' : next?.topic === topic ? ' is-next' : ''))
+          const main = node('div', '', 'plan-topic-main')
+          main.append(link(topic.title, lessonURL(topic.chapter.id, topic.note), 'plan-topic-title'))
+          const parts = node('div', '', 'plan-parts')
+          const part = (label, ok, a) => {
+            const element = a ?? node('span')
+            element.className = 'plan-part' + (ok ? ' is-done' : '')
+            setText(element, (ok ? '✓ ' : '') + label)
+            parts.append(element)
+          }
+          part('Lesson', state.seen, link('', lessonURL(topic.chapter.id, topic.note)))
+          for (const drill of topic.drills) {
+            part(drill.title.replace(/^[^:]+:\s*/, ''), drill.passed, link('', lessonURL(topic.chapter.id, 'drill:' + drill.id)))
+          }
+          if (topic.problems.length) {
+            const ratings = topic.problems.map(p => p.rating).filter(Boolean)
+            const span = Math.min(...ratings) === Math.max(...ratings) ? String(ratings[0]) : Math.min(...ratings) + '–' + Math.max(...ratings)
+            part(`Codeforces ${state.solved}/${state.wanted} · ${span}`, state.solved >= state.wanted)
+          }
+          if (topic.modules.length) parts.append(node('span', 'NOI.PH ' + topic.modules.join(', '), 'plan-part'))
+          main.append(parts)
+          row.append(node('span', state.done ? '✓' : String(i + 1), 'plan-mark'), main)
+          if (state.next) row.append(nextLink(topic, state.next, 'plan-next'))
+          list.append(row)
+        }
+        block.append(list)
+      }
+      stagesHost.append(block)
+    }
+
+    if (!visibleCount) {
+      const empty = node('div', '', 'plan-empty')
+      const showBtn = node('button', 'Show completed topics', 'cf-mini-btn')
+      showBtn.type = 'button'
+      showBtn.onclick = () => { planState.hideDone = false; renderStages() }
+      empty.append(node('p', 'Every topic across all 6 stages is complete.'), showBtn)
+      stagesHost.append(empty)
+    }
+  }
+  renderStages()
   renderProgress()
 }
 
@@ -1818,7 +1965,6 @@ function render() {
     }
   }
   const [, id, selected] = location.hash.slice(1).split('/')
-  const previousChapter = lesson
   lesson = course.find(item => item.id === id) ?? course.find(item => item.id === storage.get('resume')) ?? course[0]
   const index = course.indexOf(lesson)
   const sequence = currentChapter()
@@ -1883,12 +2029,13 @@ function render() {
   select.onchange = () => { location.hash = lessonURL(lesson.id, select.value) }
   $('tabs').replaceChildren(label, ...(jump ? [jump] : []), select)
 
+  const hasTutor = Boolean(practice && (drill ? drill.hints?.length : lesson.lab))
   $('workspace').hidden = !showEditor
-  $('tutor').hidden = !(practice && (!drill || drill.labIndex !== undefined))
+  $('tutor').hidden = !hasTutor
   $('check').hidden = !practice
   $('run-tests').hidden = !(practice && drill?.cases?.length)
   if (drill?.cases?.length) {
-    $('run-tests').textContent = `Run ${drill.cases.length} tests`
+    $('run-tests-label').textContent = `Run ${drill.cases.length} tests`
   }
   $('layout').classList.toggle('with-editor', showEditor)
   $('layout').classList.toggle('is-full-width', !showEditor)
@@ -1903,9 +2050,11 @@ function render() {
     const after = renderRecommendedBlock(lesson, drill.afterNote)
     if (after) reading.append(after)
     appendNextInPlan(reading, drill.afterNote)
-    if (drill.labIndex !== undefined) {
-      if (previousChapter !== lesson) $('question').value = ''
-      $('ask').querySelector('button').disabled = pendingHints.has(lesson.id)
+    if (drill.hints?.length) {
+      const chatKey = activeChatKey()
+      if (lastChatKey !== chatKey) $('question').value = ''
+      lastChatKey = chatKey
+      $('ask').querySelector('button').disabled = pendingHints.has(chatKey)
       renderChat()
     }
   } else if (practice) {
@@ -1913,8 +2062,10 @@ function render() {
       node('p', courseKey === 'cpp'
         ? 'Run your own input to compile and execute with g++ -O2 -std=gnu++20, then submit for hidden correctness and stress checks.'
         : 'Run your own input in the editor, then submit for hidden correctness and stress checks.', 'assignment-note'))
-    if (previousChapter !== lesson) $('question').value = ''
-    $('ask').querySelector('button').disabled = pendingHints.has(lesson.id)
+    const chatKey = activeChatKey()
+    if (lastChatKey !== chatKey) $('question').value = ''
+    lastChatKey = chatKey
+    $('ask').querySelector('button').disabled = pendingHints.has(chatKey)
     renderChat()
   } else if (isQuizTab) {
     reading.append(
@@ -2000,6 +2151,7 @@ function render() {
       }
       reading.replaceChildren(videoStage, transcript, notes)
     }
+    if (note.taught) mountVisualizerPanel(note.name, { isNote: true })
     const modules = planStages().flatMap(stage => stage.topics).find(topic => topic.note === note.name)?.modules ?? []
     if (modules.length) {
       const line = node('p', 'Covers topics from NOI.PH ', 'lesson-modules')
@@ -2020,7 +2172,7 @@ function render() {
     reading.append(node('h2', 'Extra notes'), list)
   } else {
     renderMarkdown(section.markdown)
-    if (section.id === 'learn') mountVisualizerPanel(lesson)
+    if (section.id === 'learn') mountVisualizerPanel(lesson.id)
     reading.prepend(node('h2', section.title))
   }
 
@@ -2057,8 +2209,9 @@ function activeCodeKey() {
   return activeDrill ? activeDrill.id : lesson.id
 }
 
-// Both courses share drill ids, so results are kept per course.
+// Both courses share drill ids, so results and tutor chats are kept per course.
 const activeRunKey = () => courseKey + ':' + activeCodeKey()
+const activeChatKey = () => courseKey + ':' + (activeDrill ? activeDrill.id : lesson.id)
 
 function renderEditor(id, drill = null) {
   const chapter = course.find(item => item.id === lesson.id)
@@ -2337,7 +2490,7 @@ window.addEventListener('message', event => {
 })
 
 function renderChat() {
-  const history = chats.get(courseKey + ':' + lesson.id) ?? []
+  const history = chats.get(activeChatKey()) ?? []
   $('conversation').replaceChildren(...history.map(({ who, text }) => {
     const message = node('div', '', who === 'You' ? 'learner-message' : 'tutor-message')
     message.append(node('strong', who), node('p', text))
@@ -2355,33 +2508,400 @@ $('reset').onclick = () => {
   editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: fresh } })
   editor.focus()
 }
+// Workspace shortcuts: Ctrl/Cmd+Enter runs tests, Ctrl/Cmd+Shift+Enter submits to the judge.
+// Capture phase ensures CodeMirror's default Mod-Enter handler does not intercept it.
+$('workspace').addEventListener('keydown', event => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key !== 'Enter') return
+  if ($('workspace').hidden) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (event.shiftKey) {
+    if (!$('check').hidden && !$('check').disabled) submit()
+  } else if (!$('run-tests').hidden && !$('run-tests').disabled) {
+    runAllTests()
+  } else if (!$('run').disabled) {
+    run()
+  }
+}, true)
+if (/(Mac|iPhone|iPad)/i.test(navigator.platform || navigator.userAgent)) {
+  if ($('search-kbd')) $('search-kbd').textContent = '⌘K'
+  if ($('run-tests-kbd')) $('run-tests-kbd').textContent = '⌘↵'
+  if ($('check-kbd')) $('check-kbd').textContent = '⌘⇧↵'
+  $('run-tests').title = 'Run visible tests (Cmd+Enter)'
+  $('check').title = 'Submit to the judge (Cmd+Shift+Enter)'
+}
+
+// =====================================================================
+// Global Quick-Search Palette (Ctrl+K / Cmd+K)
+// =====================================================================
+const cppToPythonNote = Object.fromEntries(Object.entries(cppNotes).map(([py, cpp]) => [cpp, py]))
+const canonicalNoteStem = name => {
+  const stem = String(name ?? '').replace(/\.md$/, '')
+  return cppToPythonNote[stem] ?? stem
+}
+const searchModal = $('search-modal')
+const searchInput = $('search-input')
+const searchResults = $('search-results')
+const searchStatus = $('search-status')
+const searchTrigger = $('search-trigger')
+let searchIndex = null
+let searchActions = []
+let searchActiveIndex = -1
+let searchReturnFocus = null
+
+function buildSearchIndex() {
+  if (!course) return { lessons: [], drills: [], modules: [] }
+  const lessons = []
+  const drills = []
+  for (const [chIndex, chapter] of course.entries()) {
+    const chLabel = chapter.lab ? `Ch. ${chIndex + 1} · ${chapter.title}` : chapter.title
+    for (const note of chapter.notes.filter(item => item.taught)) {
+      const stem = canonicalNoteStem(note.name)
+      const modules = modulesFor(stem)
+      lessons.push({
+        kind: 'lesson',
+        title: note.title,
+        subtitle: chLabel,
+        modules,
+        done: lessonSeen(note.name),
+        href: lessonURL(chapter.id, note.name),
+        titleLower: note.title.toLowerCase(),
+        searchText: [note.title, chapter.title, stem.replace(/_/g, ' '), ...modules].join(' ').toLowerCase()
+      })
+    }
+    for (const drill of chapterDrills(chapter)) {
+      const passed = drillPassed(chapter, drill)
+      drills.push({
+        kind: 'drill',
+        title: drill.title,
+        subtitle: chapter.title,
+        difficulty: drill.difficulty,
+        passed,
+        href: lessonURL(chapter.id, 'drill:' + drill.id),
+        titleLower: drill.title.toLowerCase(),
+        searchText: [drill.title, drill.id, drill.difficulty, chapter.title, drill.task].join(' ').toLowerCase()
+      })
+    }
+  }
+  const modules = []
+  for (const mod of noiModules) {
+    const targets = mod.lessons.map(stem => {
+      const noteName = (courseKey === 'cpp' && cppNotes[stem] || stem) + '.md'
+      const chapter = course.find(item => item.notes.some(n => n.name === noteName))
+      const note = chapter?.notes.find(n => n.name === noteName)
+      return chapter && note ? { stem, chapter, note } : null
+    }).filter(Boolean)
+    if (!targets.length) continue
+    modules.push({
+      kind: 'module',
+      title: mod.name,
+      about: mod.about,
+      targets,
+      titleLower: mod.name.toLowerCase(),
+      searchText: [
+        mod.name,
+        mod.about,
+        mod.beyond ?? '',
+        ...targets.flatMap(t => [t.note.title, t.stem.replace(/_/g, ' ')])
+      ].join(' ').toLowerCase()
+    })
+  }
+  return { lessons, drills, modules }
+}
+
+function scoreSearchItem(item, queryLower, tokens) {
+  for (const token of tokens) {
+    if (!item.searchText.includes(token)) return -1
+  }
+  let score = 1
+  if (item.titleLower === queryLower) score += 120
+  else if (item.titleLower.startsWith(queryLower)) score += 60
+  else if (item.titleLower.includes(queryLower)) score += 30
+  for (const token of tokens) {
+    if (item.titleLower.includes(token)) score += 10
+  }
+  return score
+}
+
+function jumpToHash(href) {
+  closeSearch({ restoreFocus: false })
+  if (location.hash === href) {
+    render()
+    $('main').focus({ preventScroll: true })
+  } else {
+    location.hash = href
+  }
+}
+
+function setSearchActive(index, scroll = true) {
+  if (!searchActions.length) {
+    searchActiveIndex = -1
+    searchInput.removeAttribute('aria-activedescendant')
+    return
+  }
+  const next = ((index % searchActions.length) + searchActions.length) % searchActions.length
+  if (searchActiveIndex >= 0 && searchActions[searchActiveIndex]) {
+    const prevEl = searchActions[searchActiveIndex].element
+    prevEl.classList.remove('is-active')
+    prevEl.setAttribute('aria-selected', 'false')
+  }
+  searchActiveIndex = next
+  const current = searchActions[next].element
+  current.classList.add('is-active')
+  current.setAttribute('aria-selected', 'true')
+  searchInput.setAttribute('aria-activedescendant', current.id)
+  if (scroll) current.scrollIntoView({ block: 'nearest' })
+}
+
+function renderSearchResults() {
+  if (!searchIndex) searchIndex = buildSearchIndex()
+  const raw = searchInput.value.trim()
+  const queryLower = raw.toLowerCase()
+  const tokens = queryLower.split(/\s+/).filter(Boolean)
+
+  const filterList = (list, limit) => {
+    if (!tokens.length) return { items: list.slice(0, limit), total: list.length }
+    const scored = []
+    for (const item of list) {
+      const score = scoreSearchItem(item, queryLower, tokens)
+      if (score >= 0) scored.push({ item, score })
+    }
+    scored.sort((a, b) => b.score - a.score)
+    return { items: scored.slice(0, limit).map(s => s.item), total: scored.length }
+  }
+
+  const lessonMatches = filterList(searchIndex.lessons, tokens.length ? 8 : 6)
+  const drillMatches = filterList(searchIndex.drills, tokens.length ? 6 : 4)
+  const moduleMatches = filterList(searchIndex.modules, tokens.length ? 6 : 4)
+
+  searchResults.replaceChildren()
+  searchActions = []
+  searchActiveIndex = -1
+
+  const addGroup = (heading, countText, entries) => {
+    if (!entries.length) return
+    const group = node('div', '', 'search-group')
+    const head = node('div', '', 'search-group-head')
+    head.append(node('span', heading, 'search-group-title'), node('span', countText, 'search-group-count'))
+    group.append(head)
+    for (const entry of entries) {
+      const idx = searchActions.length
+      const option = node('button', '', 'search-item')
+      option.type = 'button'
+      option.id = 'search-opt-' + idx
+      option.setAttribute('role', 'option')
+      option.setAttribute('aria-selected', 'false')
+      const main = node('div', '', 'search-item-main')
+      const top = node('div', '', 'search-item-top')
+      top.append(node('span', entry.title, 'search-item-title'))
+      if (entry.badges?.length) {
+        const badgeRow = node('div', '', 'search-item-badges')
+        for (const badge of entry.badges) {
+          badgeRow.append(node('span', badge.text, 'search-badge ' + (badge.cls || '')))
+        }
+        top.append(badgeRow)
+      }
+      main.append(top)
+      if (entry.subtitle) main.append(node('div', entry.subtitle, 'search-item-sub'))
+      option.append(main, icon('→'))
+      option.addEventListener('mouseenter', () => setSearchActive(idx, false))
+      option.addEventListener('click', () => entry.run())
+      group.append(option)
+      searchActions.push({ element: option, run: entry.run })
+    }
+    searchResults.append(group)
+  }
+
+  addGroup(
+    'Lessons',
+    tokens.length ? `${lessonMatches.total} found` : `${lessonMatches.total} lessons`,
+    lessonMatches.items.map(item => {
+      const badges = []
+      if (item.modules.length) {
+        badges.push({
+          text: 'NOI.PH ' + item.modules[0] + (item.modules.length > 1 ? ` +${item.modules.length - 1}` : ''),
+          cls: 'is-noi'
+        })
+      }
+      if (item.done) badges.push({ text: 'Done ✓', cls: 'is-done' })
+      return {
+        title: item.title,
+        subtitle: item.subtitle,
+        badges,
+        run: () => jumpToHash(item.href)
+      }
+    })
+  )
+
+  addGroup(
+    'Coding drills',
+    tokens.length ? `${drillMatches.total} found` : `${drillMatches.total} drills`,
+    drillMatches.items.map(item => {
+      const badges = [{ text: item.difficulty, cls: 'is-level' }]
+      if (item.passed) badges.push({ text: 'Passed ✓', cls: 'is-done' })
+      return {
+        title: item.title,
+        subtitle: item.subtitle,
+        badges,
+        run: () => jumpToHash(item.href)
+      }
+    })
+  )
+
+  addGroup(
+    'NOI.PH modules',
+    tokens.length ? `${moduleMatches.total} found` : `${moduleMatches.total} modules`,
+    moduleMatches.items.map(item => {
+      // Jump to the specific lesson in this module that best matches the query, or its first lesson.
+      let target = item.targets[0]
+      if (tokens.length && item.targets.length > 1) {
+        const direct = item.targets.find(t => {
+          const hay = (t.note.title + ' ' + t.stem.replace(/_/g, ' ')).toLowerCase()
+          return tokens.some(tok => hay.includes(tok))
+        })
+        if (direct) target = direct
+      }
+      const extraCount = item.targets.length - 1
+      return {
+        title: item.title,
+        subtitle: `${item.about} · Opens: ${target.note.title}${extraCount > 0 ? ` (+${extraCount} more)` : ''}`,
+        badges: [{ text: 'NOI.PH', cls: 'is-noi' }],
+        run: () => jumpToHash(lessonURL(target.chapter.id, target.note.name))
+      }
+    })
+  )
+
+  addGroup(
+    'Codeforces Training Arena',
+    raw ? 'Pre-filtered search' : '11,500+ problems',
+    [{
+      title: raw ? `Search "${raw}" on Codeforces Training Arena` : 'Open Codeforces Training Arena',
+      subtitle: raw
+        ? 'Filter rated Codeforces problems matching this query'
+        : 'Browse rated problems by topic tag, difficulty, and solved status',
+      badges: [{ text: 'Arena', cls: 'is-arena' }],
+      run: () => {
+        closeSearch({ restoreFocus: false })
+        openTrainingQuery(raw)
+        $('main').focus({ preventScroll: true })
+      }
+    }]
+  )
+
+  const courseMatches = lessonMatches.total + drillMatches.total + moduleMatches.total
+  if (raw && courseMatches === 0) {
+    searchResults.prepend(node('p', `No lessons, drills, or NOI.PH modules match "${raw}". Press Enter to search Codeforces instead.`, 'search-empty'))
+  }
+  searchStatus.textContent = raw
+    ? `${courseMatches} course matches for ${raw}, plus Codeforces Training Arena.`
+    : `${searchIndex.lessons.length} lessons, ${searchIndex.drills.length} drills, and ${searchIndex.modules.length} NOI.PH modules available.`
+
+  if (searchActions.length) setSearchActive(0, false)
+}
+
+function openSearch() {
+  if (!course) return
+  if (!searchModal.hidden) {
+    searchInput.focus()
+    searchInput.select()
+    return
+  }
+  searchReturnFocus = document.activeElement
+  searchIndex = buildSearchIndex()
+  searchModal.hidden = false
+  document.body.classList.add('search-open')
+  renderSearchResults()
+  searchInput.focus()
+  searchInput.select()
+}
+
+function closeSearch({ restoreFocus = true } = {}) {
+  if (searchModal.hidden) return
+  searchModal.hidden = true
+  document.body.classList.remove('search-open')
+  if (restoreFocus) {
+    if (searchReturnFocus && searchReturnFocus.isConnected && typeof searchReturnFocus.focus === 'function') {
+      searchReturnFocus.focus()
+    } else {
+      searchTrigger?.focus()
+    }
+  }
+  searchReturnFocus = null
+}
+
+searchTrigger?.addEventListener('click', openSearch)
+for (const el of searchModal.querySelectorAll('[data-search-close]')) {
+  el.addEventListener('click', () => closeSearch({ restoreFocus: true }))
+}
+searchInput?.addEventListener('input', renderSearchResults)
+
+document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    if (searchModal.hidden) openSearch()
+    else closeSearch({ restoreFocus: true })
+    return
+  }
+  if (searchModal.hidden) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeSearch({ restoreFocus: true })
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    setSearchActive(searchActiveIndex + 1)
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    setSearchActive(searchActiveIndex - 1)
+  } else if (event.key === 'Enter') {
+    if (document.activeElement?.hasAttribute('data-search-close')) return
+    if (searchActiveIndex >= 0 && searchActions[searchActiveIndex]) {
+      event.preventDefault()
+      searchActions[searchActiveIndex].run()
+    }
+  } else if (event.key === 'Tab') {
+    const focusables = [searchInput, searchModal.querySelector('.search-close')].filter(Boolean)
+    if (!focusables.length) return
+    const idx = focusables.indexOf(document.activeElement)
+    event.preventDefault()
+    const next = event.shiftKey
+      ? focusables[(idx <= 0 ? focusables.length : idx) - 1]
+      : focusables[(idx + 1) % focusables.length]
+    next.focus()
+  }
+})
+
 $('ask').addEventListener('submit', async event => {
   event.preventDefault()
   const question = $('question').value.trim()
   if (!question) return
-  const id = lesson.id
-  const chatKey = courseKey + ':' + id
+  const targetDrill = activeDrill
+  const lessonId = lesson.id
+  const courseName = courseKey
+  const chatKey = courseName + ':' + (targetDrill ? targetDrill.id : lessonId)
   const history = chats.get(chatKey) ?? []
   const previous = history.filter(item => item.reviewed).map(item => item.text).slice(0, 3)
   history.push({ who: 'You', text: question })
   chats.set(chatKey, history)
   $('question').value = ''
   const button = $('ask').querySelector('button')
-  pendingHints.add(id)
+  pendingHints.add(chatKey)
   button.disabled = true
   renderChat()
+  const payload = targetDrill
+    ? { drill: targetDrill.id, lesson: lessonId, question, previous, course: courseName }
+    : { lesson: lessonId, question, previous, course: courseName }
   try {
     const response = await fetch('/api/tutor', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(courseKey === 'cpp' ? { lesson: id, question, previous, course: 'cpp' } : { lesson: id, question, previous })
+      body: JSON.stringify(payload)
     })
     const result = await response.json()
     history.push({ who: 'Tutor', text: result.hint || result.error, reviewed: result.reviewed })
   } catch {
     history.push({ who: 'Tutor', text: 'The tutor is unavailable. Try again in a moment.' })
   } finally {
-    pendingHints.delete(id)
-    if (lesson.id === id) {
+    pendingHints.delete(chatKey)
+    if (activeChatKey() === chatKey) {
       button.disabled = false
       renderChat()
     }
@@ -2400,6 +2920,7 @@ async function ensureCourse(key) {
 }
 
 window.addEventListener('hashchange', async () => {
+  closeSearch({ restoreFocus: false })
   if (!course || location.hash === '#main') return
   const requested = /^#(cpp|python)\//.exec(location.hash)?.[1]
   if (requested && requested !== courseKey) {

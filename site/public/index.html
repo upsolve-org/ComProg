@@ -23,6 +23,11 @@
       <button type="button" data-course="python" aria-pressed="true">Python</button>
       <button type="button" data-course="cpp" aria-pressed="false">C++20</button>
     </div>
+    <button type="button" id="search-trigger" class="search-trigger" aria-label="Search lessons, drills, and NOI.PH modules" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog" aria-controls="search-modal">
+      <svg class="icon is-first" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <span class="search-trigger-label">Search</span>
+      <kbd class="kbd" id="search-kbd" aria-hidden="true">Ctrl K</kbd>
+    </button>
     <div class="progress"><progress id="progress" max="12" value="0" aria-label="Course progress"></progress><span id="progress-label"></span></div>
   </header>
   <div class="shell">
@@ -49,7 +54,7 @@
           <div class="workspace-head"><span class="filename" id="filename">main.py</span><button type="button" id="reset">Reset code</button></div>
           <div id="editor"></div>
           <div class="console">
-            <div class="tools"><button type="button" id="run-tests" class="primary">Run tests</button><button type="button" id="run">Run my input</button><button type="button" id="check" class="paper">Submit to the judge</button></div>
+            <div class="tools"><button type="button" id="run-tests" class="primary" title="Run visible tests (Ctrl+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><span id="run-tests-label">Run tests</span><kbd class="kbd kbd-on-primary" id="run-tests-kbd" aria-hidden="true">Ctrl+↵</kbd></button><button type="button" id="run" title="Run with custom input">Run my input</button><button type="button" id="check" class="paper" title="Submit to the judge (Ctrl+Shift+Enter)" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"><span>Submit to the judge</span><kbd class="kbd kbd-on-paper" id="check-kbd" aria-hidden="true">Ctrl+⇧+↵</kbd></button></div>
             <div id="test-results" class="test-results" hidden></div>
             <label for="stdin">Custom input</label>
             <textarea id="stdin" rows="3" spellcheck="false" maxlength="30000"></textarea>
@@ -60,6 +65,24 @@
       </div>
 
     </main>
+  </div>
+  <div id="search-modal" class="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-modal-title">
+      <div class="search-head">
+        <svg class="icon is-alone search-head-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <label class="sr-only" id="search-modal-title" for="search-input">Quick search across lessons, drills, NOI.PH modules, and Codeforces</label>
+        <input id="search-input" class="search-input" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="search-results" placeholder="Search lessons, drills, NOI.PH modules, or Codeforces…">
+        <button type="button" class="search-close" data-search-close aria-label="Close search"><kbd class="kbd">Esc</kbd></button>
+      </div>
+      <div id="search-status" class="sr-only" role="status" aria-live="polite"></div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> Navigate</span>
+        <span><kbd class="kbd">↵</kbd> Open</span>
+        <span><kbd class="kbd">Esc</kbd> Close</span>
+      </div>
+    </div>
   </div>
   <iframe id="runner" title="Python runtime" sandbox="allow-scripts" src="/runner.html" hidden></iframe>
 </body>
