@@ -2413,7 +2413,7 @@ export const drillSuites = {
     },
     large: r => [
       join([[100_000, 0], list(100_000, () => 0)]),
-      join([[100_000, 1_000_000_000], list(100_000, () => r(-2, 2) * 1_000_000_000)])
+      join([[100_000, 1_000_000_000], list(100_000, () => r(-2, 2) * 500_000_000)])
     ]
   },
   '02-min-max-partition': {
@@ -2938,7 +2938,7 @@ export const drillSuites = {
         let a
         if (mode === 0 || mode === 1) a = list(n, () => 1)
         else if (mode === 2) {
-          a = list(n, () => r(1, 1_000_000_000))
+          a = list(n, () => r(1, 536_870_911))
           let x = 0
           for (let j = 0; j < n - 1; j++) x ^= a[j]
           a[n - 1] = x === 0 ? 1 : x
