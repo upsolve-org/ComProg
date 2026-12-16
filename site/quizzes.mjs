@@ -35,6 +35,17 @@ export const quizzes = [
       ],
       0,
       'PyPy3 uses a Just-In-Time (JIT) compiler that compiles hot Python loops into fast machine code, often running pure-Python loops 5x to 10x faster than CPython.'
+    ),
+    q(
+      'When stress-testing a fast Python solution against a brute-force checker, why should you generate tiny random inputs (such as `n` in `1..8` and values in `-5..5`) first?',
+      [
+        'Python’s `random.randint` only produces uniform integers when the range width is at most 16.',
+        'Tiny inputs trigger almost every boundary condition quickly and produce counterexamples small enough to trace by hand.',
+        'Maximum-size random inputs always expose off-by-one bugs faster than small ones.',
+        'A brute-force solver only runs reliably in Python when the input size is below 10.'
+      ],
+      1,
+      'Small random cases run thousands of times per second against a simple brute force, surfacing edge-case bugs with tiny counterexamples you can trace on paper.'
     )
   ],
   // 01_Foundations_and_Complexity
@@ -71,6 +82,17 @@ export const quizzes = [
       ],
       0,
       'At N = 200,000, O(N log N) performs roughly 3.6 million operations, fitting comfortably within 1 second in Python, whereas O(N²) requires 40 billion operations and will TLE.'
+    ),
+    q(
+      'In N-Queens backtracking, why can diagonal attacks for cell `(row, col)` be checked in `O(1)` using `row - col + n` and `row + col`?',
+      [
+        'Because `row - col + n` and `row + col` uniquely identify every individual cell on the board.',
+        'Because queens can only attack cells whose coordinates sum to an even number.',
+        'Every cell on the same falling diagonal shares a constant `row - col`, and every cell on the same rising diagonal shares a constant `row + col`.',
+        'Because Python lists automatically merge diagonal indices when sliced.'
+      ],
+      2,
+      'Moving down-right increments both `row` and `col` so `row - col` stays fixed (shifted by `+ n` for non-negative indexing), while moving down-left keeps `row + col` fixed.'
     )
   ],
   // 02_Binary_and_Ternary_Search
@@ -215,6 +237,50 @@ export const quizzes = [
       ],
       0,
       'Popping elements from the back that are >= the new element keeps the deque monotonic increasing from front to back, so the front always holds the window minimum.'
+    ),
+    q(
+      'Why can a Sparse Table answer range minimum queries in `O(1)` using two overlapping power-of-two blocks, whereas range sum queries cannot use the same overlap trick?',
+      [
+        'Python’s `bit_length()` only works for minimum queries and not for sums.',
+        'Two power-of-two blocks cannot cover an arbitrary interval `[l, r)` when summing numbers.',
+        'Range sums cannot be precomputed in `O(n log n)` space.',
+        'Minimum is idempotent (`min(x, x) == x`), so counting elements in the overlap twice does not change the answer, unlike addition.'
+      ],
+      3,
+      'Overlap-based `O(1)` queries require an idempotent operation (`min`, `max`, `gcd`, bitwise AND/OR). For sums or XOR, overlapping blocks double-count the middle elements.'
+    ),
+    q(
+      'In a lazy segment tree supporting range-add and range-sum queries, why must `push(node, l, mid, r)` be called inside `query` as well as inside `add`?',
+      [
+        'Descending into children without pushing leaves their stored `total` values stale, missing pending updates saved at `node`.',
+        'Because `query` modifies the underlying array elements even when no update occurred.',
+        'Without `push` in `query`, recursion depth exceeds `4 * n`.',
+        'Pushing in `query` is only needed when the queried range covers the entire array `[0, n)`.'
+      ],
+      0,
+      'A non-zero `pending[node]` means `node` itself is up to date, while its children have not yet received that deferred update. Pushing before recursing keeps child totals accurate.'
+    ),
+    q(
+      'How does a persistent segment tree create a new version after a single point update in `O(log n)` time and memory instead of copying all `O(n)` nodes?',
+      [
+        'It stores the full array in a Python `tuple` and relies on slicing to share memory.',
+        'It allocates new copies only for the `O(log n)` nodes along the root-to-leaf path and shares all unchanged child subtrees with the previous version.',
+        'It keeps implicit heap indices `2 * i` and `2 * i + 1` in a single `4 * n` list.',
+        'It rebuilds the entire tree lazily only when a query asks for version `0`.'
+      ],
+      1,
+      'Path copying duplicates only the ancestor nodes on the updated path and points their untouched child links to existing nodes, keeping every earlier root intact.'
+    ),
+    q(
+      'In an implicit treap that reverses ranges `[l, r]` via `split` and `merge`, why must `push(v)` execute before reading `size[left[v]]` inside `split`?',
+      [
+        'Because `push(v)` recalculates the random priority of node `v`.',
+        'Because `size[0]` becomes negative whenever `flip[v]` is `True`.',
+        'If `flip[v]` is set, `left[v]` and `right[v]` are still swapped, so `size[left[v]]` would count the wrong side of the sequence.',
+        'Pushing is only needed during the final in-order traversal, never during `split`.'
+      ],
+      2,
+      'An unpushed reversal flag means the logical left subtree is still stored at `right[v]`. Calling `push(v)` first swaps the children so `k <= size[left[v]]` splits at the true position.'
     )
   ],
   // 06_Dynamic_Programming
@@ -251,6 +317,39 @@ export const quizzes = [
       ],
       0,
       'Because computing dp[L][R] of length len requires shorter intervals of length < len to be ready, iterating in increasing order of interval length satisfies all dependencies.'
+    ),
+    q(
+      'In Digit DP with memoization across multiple queries `count_up_to(X)`, why should you only cache states where `tight` is `False`?',
+      [
+        'Because Python dictionaries cannot hash booleans when `tight` is `True`.',
+        'Because `tight` states are visited more frequently than non-tight states.',
+        'Caching `tight` states causes leading zeros to be counted twice.',
+        'Non-tight states allow free digits `0..9` independent of `X`, whereas tight states depend on the specific upper-bound digits of `X`.'
+      ],
+      3,
+      'Once a prefix is strictly smaller than `X`, all remaining positions allow digits `0..9` regardless of `X`, so non-tight DP results can be reused safely across every query.'
+    ),
+    q(
+      'When computing the `n`-th term of a `k`-term linear recurrence via matrix exponentiation, what is the complexity, and how can you speed up many queries sharing the same matrix `A`?',
+      [
+        'Each power takes `O(k³ log n)`; precomputing `A^(2^j)` lets each query multiply a vector by selected powers in `O(k² log n)`.',
+        'Each power takes `O(k² log n)`; precomputing `A^(2^j)` reduces each query to `O(1)`.',
+        'Each power takes `O(k log n)`; storing `A` as a sparse dict removes matrix multiplication.',
+        'Each power takes `O(k³ n)`; using `zip(*b)` reduces it to `O(k² n)`.'
+      ],
+      0,
+      'Multiplying two `k × k` matrices costs `O(k³)`, so binary exponentiation takes `O(k³ log n)`. For many queries on the same `A`, multiplying precomputed `A^(2^j)` into a length-`k` vector costs `O(k²)` per bit.'
+    ),
+    q(
+      'In the monotonic Convex Hull Trick using `collections.deque` (with decreasing slopes and increasing query points `p`), why can we safely `popleft()` the front line once the second line is `<=` it at `p`?',
+      [
+        'Because the deque can hold at most two lines at any point in the algorithm.',
+        'Because query points `p` only increase and the second line has a smaller slope, so the front line can never become lower again for any future `p`.',
+        'Because `popleft()` sorts the remaining lines by intercept in `O(1)`.',
+        'Because lines with equal slopes always intersect at `p = 0`.'
+      ],
+      1,
+      'With decreasing slopes, once a steeper-downward line overtakes the front line at `p`, it stays better for every later `p\' >= p`, so popping from the front preserves optimality in amortized `O(1)`.'
     )
   ],
   // 07_Graph_Algorithms
@@ -287,6 +386,50 @@ export const quizzes = [
       ],
       0,
       'low[v] > tin[u] means no node in v’s subtree has a back-edge reaching u or any ancestor of u, so removing edge (u, v) disconnects v’s subtree.'
+    ),
+    q(
+      'In Kosaraju’s algorithm, why do we run the second DFS on the reversed graph in reverse finish order of the first DFS?',
+      [
+        'Reversing the graph turns every directed cycle into a tree.',
+        'Processing vertices in reverse finish order guarantees shortest paths inside each component.',
+        'The vertex that finished last belongs to a source SCC (no incoming edges in the original graph), so searching from it in the reversed graph cannot escape into other SCCs.',
+        'The reversed graph always has half as many edges as the original graph.'
+      ],
+      2,
+      'In the condensation DAG, the highest finish time lies in a source component. Reversing all edges turns that source into a sink, so a search from it collects exactly that SCC and stops.'
+    ),
+    q(
+      'In Hierholzer’s algorithm for an undirected graph, why must you pop edges off `adj[u]` as you inspect them instead of looping over `adj[u]` from index `0` each time?',
+      [
+        'Python lists cannot iterate over `(v, i)` tuples more than once.',
+        'Popping edges is what distinguishes a directed graph from an undirected one.',
+        'Without popping, `len(answer)` is always `m + 2` instead of `m + 1`.',
+        'Re-scanning already-used edges whenever `u` is revisited degrades a high-degree vertex to `O(m²)` instead of `O(n + m)`.'
+      ],
+      3,
+      'When a high-degree vertex is revisited many times, scanning from index `0` repeats dead checks quadratically. Popping each adjacency entry as it is inspected guarantees `O(n + m)` total time.'
+    ),
+    q(
+      'In Dinic’s algorithm, why do we store each directed edge and its reverse residual edge at adjacent indices `2k` and `2k + 1` and keep a current-arc pointer `at[u]` per BFS phase?',
+      [
+        'Index `i ^ 1` locates the reverse edge in `O(1)`, and `at[u]` skips dead edges so each blocking-flow phase avoids retrying exhausted arcs.',
+        'Index `i ^ 1` guarantees every edge has capacity `1`, and `at[u]` eliminates the need for BFS level graphs.',
+        'Pairing edges at `i ^ 1` automatically converts maximum flow into a shortest path.',
+        'Because `collections.deque` requires an even number of entries in `adj[u]`.'
+      ],
+      0,
+      'Storing forward/reverse pairs at `i` and `i ^ 1` makes residual updates `O(1)`, and advancing `at[u]` past saturated or dead-end edges preserves Dinic’s polynomial blocking-flow bound.'
+    ),
+    q(
+      'Why must a rollback DSU used inside a time-segment tree for offline dynamic connectivity omit path compression?',
+      [
+        'Path compression makes union by size return the wrong connected component count.',
+        'Path compression mutates many `parent` pointers during `find`, which cannot be undone in `O(1)` per union, whereas union by size alone keeps `find` `O(log n)` with one stack entry per merge.',
+        'Python cannot run path compression inside a segment tree traversal.',
+        'Without path compression, `find` runs in `O(1)` worst-case time.'
+      ],
+      1,
+      'Rollback DSU pops `(child, parent)` changes from a history stack on leaving a time node. Union by size keeps tree depth `O(log n)` while touching only one `parent` and one `size` entry per merge.'
     )
   ],
   // 08_Trees_and_LCA
@@ -323,6 +466,28 @@ export const quizzes = [
       ],
       0,
       'In any tree, a vertex farthest from an arbitrary starting node is always a diameter endpoint; a second BFS from A finds the opposite endpoint B and the diameter.'
+    ),
+    q(
+      'Why does any root-to-node path in a Heavy-Light Decomposition cross at most `O(log n)` heavy chains?',
+      [
+        'Because every heavy chain is forced to have length exactly `√n`.',
+        'Because each node in a rooted tree has at most two children.',
+        'Stepping down a light edge enters a child whose subtree has at most half the size of the parent’s subtree, which can happen at most `⌊log₂ n⌋` times.',
+        'Because HLD re-roots the tree at the node with maximum degree.'
+      ],
+      2,
+      'The heavy child has the largest subtree, so every light child has `size[v] <= size[parent] / 2`. Halving the subtree size on each light edge bounds the number of chain transitions by `log₂ n`.'
+    ),
+    q(
+      'When counting paths of length `k` through a centroid `c` in Centroid Decomposition, why must you query `count[k - depth[v]]` for an entire child piece before adding that piece’s depths into `count`?',
+      [
+        'Because `count` must be cleared to `0` after every single vertex.',
+        'Because Python cannot read and write `count` inside the same loop.',
+        'Updating before querying would omit paths that end at the centroid `c` itself.',
+        'Updating `count` mid-piece would pair two vertices from the same child branch, whose simple path does not pass through `c`.'
+      ],
+      3,
+      'A path passes through `c` only when its endpoints lie in different branches of `c` (or one endpoint is `c` via `count[0] = 1`). Querying a whole branch before inserting it avoids same-branch false pairs.'
     )
   ],
   // 09_Mathematics_and_Number_Theory
@@ -359,6 +524,50 @@ export const quizzes = [
       ],
       0,
       'Subtracting 1 turns the lowest 1-bit into 0 and all lower 0-bits into 1s, so x & (x - 1) zeroes out that lowest set bit in O(1).'
+    ),
+    q(
+      'In quotient grouping for `⌊n / i⌋` over `1 <= i <= n`, if a block starts at `left` with quotient `q = n // left`, what is the rightmost index `right` that shares the same quotient `q`?',
+      [
+        '`n // q`',
+        '`left + q`',
+        '`n // (q + 1)`',
+        '`min(n, 2 * left)`'
+      ],
+      0,
+      'All integers `i` with `⌊n / i⌋ == q` satisfy `n / (q + 1) < i <= n / q`, so the largest such integer is `n // q`, giving at most `2√n` distinct quotient blocks.'
+    ),
+    q(
+      'When merging two congruences `x ≡ r₁ (mod m₁)` and `x ≡ r₂ (mod m₂)` where `m₁` and `m₂` are not necessarily coprime, when does a solution exist and what is the combined modulus?',
+      [
+        'A solution always exists, and it is unique modulo `m₁ * m₂`.',
+        'A solution exists iff `gcd(m₁, m₂)` divides `r₂ - r₁`, and it is unique modulo `lcm(m₁, m₂)`.',
+        'A solution exists iff `r₁ == r₂`, and it is unique modulo `gcd(m₁, m₂)`.',
+        'A solution exists iff both `m₁` and `m₂` are prime, solved via Fermat’s inverse.'
+      ],
+      1,
+      'Writing `x = r₁ + m₁ k` gives `m₁ k ≡ r₂ - r₁ (mod m₂)`, which is solvable iff `g = gcd(m₁, m₂)` divides `r₂ - r₁`. Dividing by `g` yields a unique solution modulo `lcm(m₁, m₂)` via `pow(m₁ // g, -1, m₂ // g)`.'
+    ),
+    q(
+      'In Andrew’s monotone chain convex hull, what changes if you replace `cross(hull[-2], hull[-1], p) <= 0` with `cross(hull[-2], hull[-1], p) < 0`?',
+      [
+        'The hull switches from counterclockwise order to clockwise order.',
+        'Interior points strictly inside the polygon are included on the hull.',
+        'Collinear points lying along the boundary edges of the hull are kept instead of popped.',
+        'Duplicate points no longer need to be removed before sorting.'
+      ],
+      2,
+      'When `cross(hull[-2], hull[-1], p) == 0`, the three points are collinear. Using `<= 0` discards intermediate boundary points for minimal vertices, while `< 0` retains collinear boundary points.'
+    ),
+    q(
+      'In Freivalds’ algorithm for checking `A × B == C` on `n × n` matrices, why do we evaluate `A(Br)` instead of `(AB)r`?',
+      [
+        'Because matrix multiplication is not associative over random binary vectors.',
+        'Because `A(Br)` eliminates all false positives in a single round.',
+        'Because Python’s `zip` only accepts vectors as its second argument.',
+        'Computing `Br` then `A(Br)` takes two `O(n²)` matrix-vector multiplications, whereas `(AB)r` still pays `O(n³)` to form `AB`.'
+      ],
+      3,
+      'Associativity guarantees `(AB)r == A(Br)`, but multiplying by the random vector `r` from right to left keeps every intermediate product a vector, cutting each round from `O(n³)` to `O(n²)`.'
     )
   ],
   // 10_String_Algorithms
@@ -395,6 +604,17 @@ export const quizzes = [
       ],
       0,
       'Because 2^k > 2^(k-1) + ... + 2^0, securing a 1 in a higher bit of the XOR result always beats any combination of lower bits.'
+    ),
+    q(
+      'Why does Zobrist hashing with XOR fail to distinguish multisets like `{5, 5}` and `{}`, and how should you combine random 64-bit element hashes when multiplicities matter?',
+      [
+        'XOR cancels any value appearing twice (`h ^ h == 0`), so for multisets you add the random 64-bit hashes modulo `2⁶⁴` instead.',
+        'XOR depends on element insertion order, so you must sort the multiset first.',
+        'XOR only works for elements smaller than `64`, so you must multiply the hashes instead.',
+        'XOR cannot be updated in `O(1)` when adding a new element to a prefix.'
+      ],
+      0,
+      'XOR tracks each element’s count modulo 2 (parity), so `{5, 5}` hashes identically to `{}`. Summing random `random.getrandbits(64)` keys modulo `2⁶⁴` preserves exact element counts while staying order-independent.'
     )
   ],
   // 11_Advanced_and_Niche_Techniques
@@ -431,6 +651,17 @@ export const quizzes = [
       ],
       0,
       'Interleaving low and high extremes alternates steps of size N - 1, N - 2, N - 3, ..., producing every distinct difference from 1 to N - 1.'
+    ),
+    q(
+      'In an impartial game solved with the Sprague–Grundy theorem, if a single move splits one heap of size `n` into two independent heaps of sizes `a` and `b`, what value does that move contribute to the `mex` set for `g(n)`?',
+      [
+        '`g(a) + g(b)` (the sum of the two subgame Grundy numbers).',
+        '`g(a) ^ g(b)` (the bitwise XOR of the two subgame Grundy numbers).',
+        '`max(g(a), g(b))` (the larger of the two subgame Grundy numbers).',
+        '`min(g(a), g(b))` (the smaller of the two subgame Grundy numbers).'
+      ],
+      1,
+      'Splitting one heap into two independent heaps yields a disjunctive sum of two subgames, whose combined Grundy number is `g(a) ^ g(b)` before taking `mex` over all moves from `n`.'
     )
   ],
   // 12_Reference_and_Catalog

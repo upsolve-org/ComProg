@@ -36,6 +36,17 @@ export const cppQuizzes = [
       ],
       1,
       'Both end the line. `endl` also forces a flush each time, which means 2·10⁵ separate writes instead of a few large ones.'
+    ),
+    q(
+      'A C++ stress tester declares `mt19937 rng(1);` inside the `for (int t = 1; t <= 500; t++)` loop body. What happens?',
+      [
+        'Each iteration reseeds `rng` to `1`, so it tests the exact same random array 500 times.',
+        'It advances the Mersenne Twister state automatically across loop iterations.',
+        'It fails to compile because `mt19937` cannot take a literal integer seed.',
+        'It produces cryptographically independent arrays on every test case.'
+      ],
+      0,
+      'Constructing `mt19937 rng(1)` inside the loop resets the generator state on every iteration. Declare `rng` once before the loop so each test gets fresh data.'
     )
   ],
 
@@ -73,6 +84,17 @@ export const cppQuizzes = [
       ],
       0,
       '`r + 1` is one past the last element when `r = n`, so the write needs a cell there. Any shorter vector gets an out-of-bounds write.'
+    ),
+    q(
+      'In C++ backtracking with global arrays `usedCol`, `falling`, and `rising`, what goes wrong if you omit the undo lines after `place(row + 1);`?',
+      [
+        'The arrays reset automatically when `place(row + 1)` returns because they are `vector<bool>`.',
+        'Earlier choices leave columns and diagonals permanently marked, so later branches skip valid placements.',
+        'The compiler inserts matching undo writes at the end of the `for` loop.',
+        'It causes infinite recursion because `row` never reaches `n`.'
+      ],
+      1,
+      'Shared arrays persist across recursive calls. Every state change made before `place(row + 1)` must be undone afterward so sibling branches see a clean board.'
     )
   ],
 
@@ -221,6 +243,50 @@ export const cppQuizzes = [
       ],
       1,
       'The O(log n) update relies on jumping to the next cell that covers `i`. Walking one by one misses long-range cells, so prefix aggregates come out low.'
+    ),
+    q(
+      'In a 0-indexed half-open Sparse Table query over `[l, r)`, why does `int j = __lg(r - l);` combine `table[j][l]` and `table[j][r - (1 << j)]`?',
+      [
+        'The two blocks are always disjoint and split `[l, r)` into exact halves.',
+        'Because `__lg(r - l)` returns the smallest `j` with `(1 << j) >= r - l`.',
+        'Both blocks have length `1 << j`, starting at `l` and ending at `r - 1`, so together they cover `[l, r)` without reading past `r - 1`.',
+        'Using `r - (1 << j) + 1` is required because `[l, r)` includes index `r`.'
+      ],
+      2,
+      '`__lg(len)` (or `bit_width(unsigned(len)) - 1`) gives the largest `j` with `2^j <= len`. The second block covers `[r - 2^j, r)`, meeting or overlapping `[l, l + 2^j)`.'
+    ),
+    q(
+      'A C++ lazy segment tree supports range-assign ("set every element in `[l, r)` to `x`") and treats `pending[node] == 0` as "no pending update". When does this fail?',
+      [
+        'Only when `n` is not a power of two.',
+        'When `pending` is `vector<long long>` instead of `vector<int>`.',
+        'Never, because assigning `0` leaves every child sum unchanged.',
+        'When an update assigns `0` to a range, `push` mistakes the pending assignment for "no update" and never clears the children.'
+      ],
+      3,
+      'A sentinel value must not collide with any legal update. For range-assign where `0` is valid, track a separate `vector<bool> hasPending` flag or use an out-of-range sentinel.'
+    ),
+    q(
+      'In a C++ persistent segment tree, `int insert(int old, ...)` copies `Node copy = nodes[old];` and appends to global `vector<Node> nodes`. Why is `Node& copy = nodes[old];` followed by recursive `insert(...)` a bug?',
+      [
+        'Recursive `nodes.push_back(...)` can reallocate the vector, invalidating the reference `copy` and causing undefined behavior, while also mutating the old version.',
+        'C++ forbids binding a non-const reference to a struct stored inside `std::vector`.',
+        'It only breaks persistence because `old` is passed by value.',
+        'It is completely safe as long as `old` is never `0`.'
+      ],
+      0,
+      'Holding a reference into `nodes` across recursive `push_back` calls risks dangling references on reallocation, and writing through it would overwrite the old version.'
+    ),
+    q(
+      'In a C++ implicit treap, `struct Node { int value, size = 1, left = 0, right = 0; ... };` and `vector<Node> t(1);` reserves node `0` as the empty tree. What breaks if you forget `t[0].size = 0;`?',
+      [
+        'Nothing breaks because `t[0]` is never read inside `update(v)`.',
+        'Every empty child reports size `1`, inflating leaf sizes to `3` and causing `split(v, k)` to cut at the wrong positions.',
+        'The compiler resets `t[0].size` to `0` automatically when constructing `vector<Node> t(1)`.',
+        'Only the priority comparison in `merge` is affected.'
+      ],
+      1,
+      'Because `Node::size` defaults to `1`, `t[0].size` starts as `1`. Every `update(v)` computes `t[t[v].left].size + 1 + t[t[v].right].size`, so leaving `t[0].size` nonzero corrupts every subtree size.'
     )
   ],
 
@@ -258,6 +324,39 @@ export const cppQuizzes = [
       ],
       2,
       'Each frame is tens of bytes and 200,000 of them pass 8 MB. Convert to an explicit stack with a BFS or post-order, or raise the stack limit locally.'
+    ),
+    q(
+      'A C++ Digit DP answers `[L, R]` with `countUpTo(R) - countUpTo(L - 1)` where `L` can be `0`. What breaks if `countUpTo` omits `if (x < 0) return 0;` and converts `x` via `to_string(x)`?',
+      [
+        'It returns `0` automatically because `-1` has no valid digits.',
+        'It throws `std::invalid_argument` inside `to_string`.',
+        '`to_string(-1)` starts with `\'-\'`, so `ch - \'0\'` yields `-3` and corrupts the digit transitions.',
+        'It silently wraps `-1` to `LLONG_MAX`.'
+      ],
+      2,
+      '`to_string(-1)` produces `"-1"`, whose first character `\'-\'` (ASCII 45) yields `-3` when subtracting `\'0\'`. Guarding `if (x < 0) return 0;` handles the `L == 0` boundary cleanly.'
+    ),
+    q(
+      'In C++ matrix exponentiation modulo `MOD = 1\'000\'000\'007`, a learner writes `res[i][j] += a[i][k] * b[k][j];` using `vector<vector<int>>` before taking `% MOD` after the `k`-loop. What fails first?',
+      [
+        'Nothing fails as long as `k <= 100`.',
+        'Only `res[i][j]` overflows after the `k`-loop finishes; `a[i][k] * b[k][j]` fits in `int`.',
+        'C++20 promotes `int * int` to `long long` automatically.',
+        'Even a single product `a[i][k] * b[k][j]` reaches `10¹⁸` and overflows 32-bit signed `int` immediately.'
+      ],
+      3,
+      'Two residues near `10⁹` multiply to `10¹⁸`, far beyond `INT_MAX`. Store matrices in `long long` (or cast `1LL * a[i][k] * b[k][j]`) and reduce modulo `MOD` before the sum overflows.'
+    ),
+    q(
+      'In C++ Convex Hull Trick, `useless(a, b, c)` compares `(c.height - a.height) * (a.slope - b.slope)` against `(b.height - a.height) * (a.slope - c.slope)`. Why cast to `__int128`?',
+      [
+        'Heights can reach `10¹²` and slopes `10⁹`, so their product exceeds `LLONG_MAX` (`9.2·10¹⁸`) and overflows signed `long long`.',
+        'Because `long long` cannot store negative slopes.',
+        'Because `deque<Line>` requires `__int128` comparison operators in C++20.',
+        'To perform exact floating-point division without rounding.'
+      ],
+      0,
+      'Cross-multiplying avoids floating-point error, but `(height diff) × (slope diff)` easily passes `9.2·10¹⁸`. Casting one factor to `__int128` keeps the integer test free of signed overflow.'
     )
   ],
 
@@ -295,6 +394,50 @@ export const cppQuizzes = [
       ],
       0,
       'The visit check sees the cycle edge back to a visited vertex and simply returns, so the cycle is never announced. Only an in-progress state turns the back edge into a detection.'
+    ),
+    q(
+      'Using Kosaraju’s topological SCC numbering (`comp[u]`), how do you check satisfiability and assign truth values in 2-SAT for variable `x` and its negation `not_x`?',
+      [
+        'Unsatisfiable if `comp[x] > comp[not_x]`; otherwise set `x` to `true` when `comp[x] == comp[not_x]`.',
+        'Unsatisfiable if `comp[x] == comp[not_x]`; otherwise set `x` to `true` when `comp[x] > comp[not_x]`.',
+        'Unsatisfiable if `comp[x] != comp[not_x]`; otherwise set `x` to `true` when `comp[x] < comp[not_x]`.',
+        'Always satisfiable as long as every clause adds only one directed implication edge.'
+      ],
+      1,
+      'If `x` and `not_x` share an SCC they imply each other, which is impossible. Otherwise choosing the literal whose SCC comes later in topological order guarantees `true` never implies `false`.'
+    ),
+    q(
+      'In C++ Hierholzer’s algorithm on an undirected graph, why is checking `answer.size() != m + 1` at the end still required after verifying at most two vertices have odd degree?',
+      [
+        'Self-loops increase `answer.size()` to `m + 2`.',
+        'Because `vector::pop_back()` skips the final vertex of the stack.',
+        'The graph can still have edges in another disconnected component that the walk from `start` never visits.',
+        'Parallel edges are not counted in `m`.'
+      ],
+      2,
+      'Degree parity alone allows multiple disconnected edge components (such as two disjoint triangles). Requiring `answer.size() == m + 1` verifies every edge was traversed in one connected piece.'
+    ),
+    q(
+      'In C++ Dinic’s algorithm, a learner writes `for (int i = at[u]; i < (int)adj[u].size(); i++)` instead of `for (int& i = at[u]; i < (int)adj[u].size(); i++)`. What goes wrong?',
+      [
+        'The code fails to compile because `at[u]` cannot bind to `int&`.',
+        'It computes the wrong maximum flow because reverse edges are skipped.',
+        'It pushes negative flow along saturated edges.',
+        'The local copy `i` never updates `at[u]`, disabling the current-arc optimization and risking TLE on dense level graphs.'
+      ],
+      3,
+      'Without the reference `int& i = at[u]`, exhausted edges are never skipped permanently within the DFS phase, so repeated calls from `u` rescan dead neighbors and lose the polynomial blocking-flow bound.'
+    ),
+    q(
+      'In C++ offline dynamic connectivity, an edge `+ u v` is added at query `i` and never removed before query `q`. What happens if you forget to flush the remaining entries of `since` into `[start, q)`?',
+      [
+        'Those permanent edges are never inserted into the time segment tree, so later `?` queries undercount connectivity.',
+        'They are inserted automatically at leaf `q - 1`.',
+        'The `walk` function crashes with an out-of-bounds read on `tree[4 * q]`.',
+        'Only the very first `?` query is affected.'
+      ],
+      0,
+      'Edges are inserted into the segment tree when their matching `- u v` arrives. Any edge still open in `since` at the end has lifetime `[start, q)` and must be flushed before `walk` runs.'
     )
   ],
 
@@ -332,6 +475,28 @@ export const cppQuizzes = [
       ],
       0,
       'The input format guarantees a parent label below every child, so a reverse sweep accumulates to fully settled children before it touches a parent.'
+    ),
+    q(
+      'In a C++ HLD path query loop `while (top[u] != top[v])`, which vertex must jump up via `u = parent[top[u]]` next?',
+      [
+        'The vertex with the larger `depth[u]`, regardless of `depth[top[u]]`.',
+        'The vertex whose chain head has the larger depth (`depth[top[u]] > depth[top[v]]`), not merely the larger `depth[u]`.',
+        'The vertex with the smaller `pos[u]`.',
+        'Either vertex arbitrarily, as long as both jump once per iteration.'
+      ],
+      1,
+      'Comparing `depth[u]` instead of `depth[top[u]]` can jump the node on the shallower chain past the LCA of `u` and `v`. Always advance the endpoint whose chain top `top[...]` sits deeper.'
+    ),
+    q(
+      'In C++ Centroid Decomposition, why does `fill(count.begin(), count.end(), 0);` after each centroid turn an `O(n log n)` solution into `O(n²)`?',
+      [
+        'Because `std::fill` runs in `O(n log n)` per call.',
+        'Because zeroing `count[0]` breaks the next centroid.',
+        'There are `n` centroids in total, so zeroing all `n` entries for every centroid does `Θ(n²)` work even when pieces have depth `1`.',
+        'It only slows down the first centroid and remains `O(n log n)` overall.'
+      ],
+      2,
+      'Centroid decomposition stays `O(n log n)` only if work at each centroid is proportional to its component size. Reset only `0..deepest` (or the indices actually touched) after each centroid.'
     )
   ],
 
@@ -369,6 +534,50 @@ export const cppQuizzes = [
       ],
       0,
       'Fermat’s inverse needs `a` coprime to `p`, i.e. `a < p`. With `n < MOD` every factorial value is coprime, so the scheme holds.'
+    ),
+    q(
+      'In C++ quotient grouping modulo `MOD = 1\'000\'000\'007`, you need `(left + right) * (right - left + 1) / 2 % MOD` for `n <= 10¹²`. What fails if you compute `((left + right) % MOD) * ((right - left + 1) % MOD) % MOD / 2`?',
+      [
+        'It overflows `long long` on `(left + right) % MOD`.',
+        'It only fails when `left == right`.',
+        'Nothing fails because `MOD` is odd.',
+        'Taking `% MOD` before dividing by `2` destroys parity and replaces modular division by `2` with integer floor division.'
+      ],
+      3,
+      'Modulo does not commute with `/ 2`. Halve whichever of `left + right` or `right - left + 1` is even before taking `% MOD`, or multiply by the modular inverse `(MOD + 1) / 2`.'
+    ),
+    q(
+      'Why does Lucas’s Theorem compute `C(n, k) mod p` for a small prime `p` (such as `1009`) when `n = 10¹⁸`, whereas precomputed factorials `fact[n]` fail?',
+      [
+        'For `n >= p`, `n! ≡ 0 (mod p)` has no inverse and the table would not fit in memory; Lucas’s theorem multiplies `C(nᵢ, kᵢ) mod p` over base-`p` digits using factorials only up to `p - 1`.',
+        'Because `long long` cannot store `n` modulo `p` when `n >= p`.',
+        'Lucas’s theorem works directly for any composite modulus `p` without factoring it.',
+        'Because `C(n, k) mod p` is always `0` whenever `n >= p`.'
+      ],
+      0,
+      'Once `n >= p`, `p` divides `n!`, making `fact[n] % p == 0`. Writing `n` and `k` in base `p` reduces `C(n, k) mod p` to the product of small `C(nᵢ, kᵢ) mod p` with `nᵢ, kᵢ < p`.'
+    ),
+    q(
+      'In C++ integer geometry with coordinates in `[-10⁹, 10⁹]`, `long long cross(Point p, Point q, Point r)` returns `(q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)`. When can signed 64-bit overflow strike?',
+      [
+        'Never, because `10⁹ × 10⁹ = 10¹⁸` fits safely in `long long` for any polygon area sum.',
+        'Coordinate differences reach `2·10⁹`, so each cross product can approach `8·10¹⁸`, and summing several cross products for polygon area overflows `LLONG_MAX` (`9.2·10¹⁸`).',
+        'Only when all three points are collinear and the cross product is `0`.',
+        'Only when `Point` uses `double` instead of `long long`.'
+      ],
+      1,
+      'Differences in `[-10⁹, 10⁹]` reach `2·10⁹`, making each term up to `4·10¹⁸` and their difference up to `8·10¹⁸`. Accumulating polygon areas over many edges easily passes `LLONG_MAX`; use `__int128` for wide sums.'
+    ),
+    q(
+      'Why does a C++ binary search over `double` prefer a fixed loop (`for (int it = 0; it < 100; ++it)`) over `while (hi - lo > 1e-12)`?',
+      [
+        'Because `double` cannot compare values using `>` in C++20.',
+        'Because 100 iterations is always faster than 10 iterations of a `while` loop.',
+        'When `lo` and `hi` are large (e.g. `10⁹`), adjacent `double` values are spaced farther apart than `1e-12`, so `mid` equals `lo` or `hi` and the `while` loop never terminates.',
+        'Because `hi - lo` overflows `double` whenever `lo` is negative.'
+      ],
+      2,
+      'A 64-bit IEEE `double` has 53 bits of significand (~15–17 digits). At magnitude `10⁹`, the spacing between representable doubles exceeds `1e-12`, causing `while (hi - lo > 1e-12)` to infinite-loop.'
     )
   ],
 
@@ -406,6 +615,17 @@ export const cppQuizzes = [
       ],
       0,
       '`push_back` can free the old buffer and move everything. Re-index `children[node][c - \'a\']` after the push, or `reserve` the expected node count.'
+    ),
+    q(
+      'In C++ Zobrist or multiset hashing, why seed `mt19937_64` with `chrono::steady_clock::now().time_since_epoch().count()` instead of a fixed seed like `mt19937_64 rng(42);` on Codeforces?',
+      [
+        'A fixed seed forces `mt19937_64` to output 32-bit values instead of 64-bit values.',
+        'C++20 forbids constructing `mt19937_64` with an integer literal.',
+        'Because `mt19937_64 rng(42)` returns `0` on its first call.',
+        'With a fixed seed, hackers can precompute colliding inputs against your known hash keys; a time-based 64-bit seed prevents deterministic anti-hash hacks.'
+      ],
+      3,
+      'In open-hacking contests, anyone can read your fixed PRNG seed and craft inputs whose XOR or sum hashes collide. Seeding `mt19937_64` from `steady_clock` randomizes hash keys per run.'
     )
   ],
 
@@ -454,6 +674,17 @@ export const cppQuizzes = [
       ],
       0,
       'Distinctness comes from 1..n and one +1 fixes the sum’s parity, apart from the n = 1 edge. Equal values or a random permutation control neither property.'
+    ),
+    q(
+      'When computing `g(h) = mex(...)` for heaps `0..H` with `m` possible moves in C++, why does allocating `vector<bool> seen(H + 1)` inside the outer loop cause TLE, whereas `seen(m + 1)` stays `O(H · m)`?',
+      [
+        'At most `m` reachable states exist from `h`, so `mex` is always `<= m`; sizing `seen` to `m + 1` makes each step `O(m)` instead of `O(H)`.',
+        'Because `vector<bool>` cannot exceed size `m + 1` in C++20.',
+        'Because Grundy numbers are always strictly less than `H / 2`.',
+        'Sizing `seen` to `H + 1` skips values greater than `m` and produces wrong answers.'
+      ],
+      0,
+      'A set of at most `m` non-negative integers has `mex <= m`. Ignoring reachable Grundy values `> m` and using a `seen` array of size `m + 1` keeps total time strictly `O(H · m)` instead of `O(H²)`.'
     )
   ],
 
