@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  ERROR_FRAME, LESSON_VISUALIZERS, SPEEDS, VISUALIZERS, buildFrames, clampPreset, createVisualizer, cross2D,
+  ERROR_FRAME, LESSON_ALIASES, LESSON_VISUALIZERS, SPEEDS, VISUALIZERS, buildFrames, clampPreset, createVisualizer, cross2D,
   formatVars, getFrame, lessonVisualizerIds, mountVisualizer,
   earliestFinish, parsePreset, piecesDone, speedOf, splitNumbers, stepBounds, viewFrame, drawArray
 } from './visualizers.mjs'
@@ -413,7 +413,17 @@ const EXPECTED_LESSONS = [
   'offline_dynamic_connectivity',
   'divisor_block_sums',
   'sprague_grundy',
-  'set_and_tree_hashing'
+  'set_and_tree_hashing',
+  'binary_search_templates',
+  'sliding_window_templates',
+  'sorting_and_custom_keys',
+  'greedy_templates',
+  'ordered_set_python',
+  '01_knapsack_and_subsets',
+  'grid_and_paths_dp',
+  'tree_dp',
+  'graph_traversal_bfs_dfs',
+  'shortest_path_bellman_floyd'
 ]
 
 test('lesson visualizers resolve by stem, .md filename, and folder path without altering chapter visualizers', () => {
@@ -1658,7 +1668,7 @@ test('set_and_tree_hashing visualizer produces equal root hashes for isomorphic 
   assert.deepEqual(parsePreset(viz, 'bad trees'), viz.presets[0])
 })
 
-test('Wave 7 audit regressions: Fenwick upward arcs, zero rx across all 49 visualizers, createVisualizer guard, reduced motion, and dropdown option', () => {
+test('Wave 7 audit regressions: Fenwick upward arcs, zero rx across all 59 visualizers, createVisualizer guard, reduced motion, and dropdown option', () => {
   globalThis.document = { createElement: makeElement, createElementNS: (_, tag) => makeElement(tag) }
   globalThis.matchMedia = () => ({ matches: false })
 
@@ -1708,8 +1718,10 @@ test('Wave 7 audit regressions: Fenwick upward arcs, zero rx across all 49 visua
     })
   }
 
-  // 3. createVisualizer must NOT collide lowercase .md lesson filenames with 2-digit chapter prefixes
-  assert.equal(createVisualizer('01_knapsack_and_subsets.md'), undefined)
+  // 3. createVisualizer must NOT collide unlisted lowercase .md lesson filenames with 2-digit chapter prefixes,
+  //    while listed 2-digit lesson stems (like 01_knapsack_and_subsets) resolve to their lesson visualizer
+  assert.equal(createVisualizer('01_knapsack_and_subsets.md')?.title, LESSON_VISUALIZERS['01_knapsack_and_subsets'].title)
+  assert.equal(createVisualizer('01_unlisted_lesson.md'), undefined)
   assert.equal(createVisualizer('05_unlisted_lesson.md'), undefined)
   assert.equal(createVisualizer('03_Two_Pointers_and_Sliding_Window')?.title, VISUALIZERS['03'].title)
   assert.equal(createVisualizer('01')?.title, VISUALIZERS['01'].title)
@@ -1788,10 +1800,393 @@ test('Wave 7 audit regressions: Fenwick upward arcs, zero rx across all 49 visua
   delete globalThis.document
 })
 
-test('total visualizer count reaches 49 with zero emoji across all titles, summaries, and frames', () => {
+test('Wave 10 audit regressions: all 8 visual and algorithmic fixes verified', () => {
+  globalThis.document = { createElement: makeElement, createElementNS: (_, tag) => makeElement(tag) }
+  globalThis.matchMedia = () => ({ matches: false })
+  const collectNodes = (node, out = []) => {
+    out.push(node)
+    for (const ch of node.children ?? []) collectNodes(ch, out)
+    return out
+  }
+
+  // 1. DSU stale pathB reproducer: pathB must observe live compressed parent[]
+  const dsuViz = createVisualizer('dsu_disjoint_set_union.md')
+  const dsuRepro = dsuViz.parse('8: U 0 1, U 2 3, U 0 2, U 4 5, U 6 7, U 4 6, U 0 4, U 7 6')
+  assert.ok(dsuRepro)
+  const dsuRes = dsuViz.build(dsuRepro)
+  assert.equal(dsuRes.compressions, 2, 'expected exactly 2 path compressions, not phantom double-count')
+  const compressFrames = dsuRes.frames.filter(f => f.phase === 'compress')
+  assert.equal(compressFrames.length, 1, 'expected exactly 1 compression frame for U(7, 6)')
+  for (const cf of compressFrames) {
+    assert.equal(cf.oldEdges.length, cf.flatEdges.length)
+    for (let i = 0; i < cf.oldEdges.length; i++) {
+      assert.notDeepEqual(cf.oldEdges[i], cf.flatEdges[i], 'phantom self-flattening edge detected')
+    }
+  }
+
+  // 2. Euler paths: vertex 0 degree badge stays clear of top header (badgeY >= 28) on presets & 6-7 node graphs
+  const eulerViz = createVisualizer('euler_paths.md')
+  const eulerCases = [
+    ...eulerViz.presets,
+    eulerViz.parse('7: 0-1 1-2 2-3 3-4 4-5 5-6 6-0')
+  ]
+  for (const preset of eulerCases) {
+    const res = eulerViz.build(preset)
+    const stage = makeElement('svg')
+    eulerViz.render(stage, res.frames[0], { width: 400, hit: eulerViz })
+    const nodes = collectNodes(stage)
+    const badges = nodes.filter(el => el.tagName === 'text' && /^d=\d+$/.test(el.textContent))
+    assert.equal(badges.length, preset.n)
+    const minBadgeY = Math.min(...badges.map(b => Number(b.getAttribute('y'))))
+    assert.ok(minBadgeY >= 28, `Euler vertex 0 degree badge y=${minBadgeY} collided with header`)
+  }
+
+  // 3. Centroid decomposition: 10-node chain and 10-node star have zero circle overlaps on both panes
+  const centViz = createVisualizer('centroid_decomposition.md')
+  const assertNoCircleOverlap = (stage, labelName) => {
+    const circles = collectNodes(stage).filter(el => el.tagName === 'circle')
+    for (let i = 0; i < circles.length; i++) {
+      for (let j = i + 1; j < circles.length; j++) {
+        const dx = Number(circles[i].getAttribute('cx')) - Number(circles[j].getAttribute('cx'))
+        const dy = Number(circles[i].getAttribute('cy')) - Number(circles[j].getAttribute('cy'))
+        const minD = Number(circles[i].getAttribute('r')) + Number(circles[j].getAttribute('r'))
+        assert.ok(Math.hypot(dx, dy) >= minD + 2, `${labelName}: circles ${i} and ${j} overlap (d=${Math.hypot(dx, dy).toFixed(1)} < ${minD + 2})`)
+      }
+    }
+  }
+  for (const [desc, str] of [
+    ['centroid 10-node chain', '-1 0 1 2 3 4 5 6 7 8'],
+    ['centroid 10-node star', '-1 0 0 0 0 0 0 0 0 0']
+  ]) {
+    const parsed = centViz.parse(str)
+    assert.ok(parsed, 'failed to parse ' + desc)
+    const res = centViz.build(parsed)
+    const stage = makeElement('svg')
+    centViz.render(stage, res.frames.at(-1), { width: 400, hit: centViz })
+    assertNoCircleOverlap(stage, desc)
+  }
+
+  // 4. Bridges & APs: back-edge curves inward toward (cx, cy) and AP side chips anchor outward outside AP box
+  const tarjanViz = createVisualizer('bridges_and_articulation_points.md')
+  const tarjanRes = tarjanViz.build(tarjanViz.presets[0])
+  const tarjanDone = makeElement('svg')
+  const tarjanSize = tarjanViz.render(tarjanDone, tarjanRes.frames.at(-1), { width: 400, hit: tarjanViz })
+  assert.ok(tarjanSize.width >= 500)
+  const tarjanNodes = collectNodes(tarjanDone)
+  const tCx = tarjanSize.width / 2
+  const tCy = 116
+  const backPaths = tarjanNodes.filter(el => el.tagName === 'path' && el.getAttribute('stroke-dasharray') === '4 3')
+  assert.ok(backPaths.length >= 1)
+  for (const p of backPaths) {
+    const m = (p.getAttribute('d') ?? '').match(/M\s+([-\d.]+)\s+([-\d.]+)\s+Q\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)/)
+    assert.ok(m)
+    const [, sx, sy, qx, qy, ex, ey] = m.map(Number)
+    const mx = (sx + ex) / 2
+    const my = (sy + ey) / 2
+    const dIn = Math.hypot(qx - tCx, qy - tCy)
+    const dOut = Math.hypot((2 * mx - qx) - tCx, (2 * my - qy) - tCy)
+    assert.ok(dIn <= dOut, 'back-edge Bezier control point must curve inward toward graph center')
+  }
+  const apTexts = tarjanNodes.filter(el => el.tagName === 'text' && el.textContent.includes('AP'))
+  assert.ok(apTexts.length >= 1)
+  for (const t of apTexts) {
+    const x = Number(t.getAttribute('x'))
+    const anchor = t.getAttribute('text-anchor')
+    if (x > tCx + 20) assert.equal(anchor, 'start')
+    else if (x < tCx - 20) assert.equal(anchor, 'end')
+  }
+
+  // 5. Tree hashing: 8-node chain has yGap >= 38 and zero circle/hash overlaps
+  const thViz = createVisualizer('set_and_tree_hashing.md')
+  const thChain = thViz.parse('-1 0 1 2 3 4 5 6 | -1 0 1 2 3 4 5 6')
+  assert.ok(thChain)
+  const thRes = thViz.build(thChain)
+  const thStage = makeElement('svg')
+  const thSize = thViz.render(thStage, thRes.frames.at(-1), { width: 400, hit: thViz })
+  assertNoCircleOverlap(thStage, 'tree hash 8-node chain')
+  assert.ok(thSize.height >= 340, 'tree hash height must grow dynamically for 8-node chain')
+
+  // 6. Offline dynamic connectivity: crowded bucket truncates with +k and never clips x < 0
+  const odcViz = createVisualizer('offline_dynamic_connectivity.md')
+  const crowded = odcViz.parse('5: 0-1@0..0 1-2@0..0 2-3@0..0 3-4@0..0 0-4@0..0 1-3@0..0')
+  assert.ok(crowded)
+  const odcRes = odcViz.build(crowded)
+  const odcStage = makeElement('svg')
+  odcViz.render(odcStage, odcRes.frames[0], { width: 400, hit: odcViz })
+  const odcEls = collectNodes(odcStage)
+  const leafTag = odcEls.find(el => el.tagName === 'text' && el.textContent.includes('+4'))
+  assert.ok(leafTag, 'expected crowded leaf bucket to truncate with +4 overflow')
+  for (const r of odcEls.filter(el => el.tagName === 'rect')) {
+    assert.ok(Number(r.getAttribute('x')) >= 0, 'negative rect x in offline dynamic connectivity')
+  }
+
+  // 7. Divisor block sums: shortened 'add:' label, wider 3rd stat box, no dead is-bright cell class
+  const divViz = createVisualizer('divisor_block_sums.md')
+  const divRes = divViz.build({ n: 30 })
+  const divStage = makeElement('svg')
+  divViz.render(divStage, divRes.frames[1], { width: 400, hit: divViz })
+  const divEls = collectNodes(divStage)
+  const addText = divEls.find(el => el.tagName === 'text' && el.textContent.startsWith('add: '))
+  assert.ok(addText, 'expected shortened add: stat box in divisor_block_sums')
+  assert.ok(!divEls.some(el => el.tagName === 'text' && el.textContent.startsWith('contrib:')), 'stale contrib: label still present')
+  assert.ok(!divEls.some(el => (el.getAttribute?.('class') ?? '').includes('viz-cell is-bright')), 'dead viz-cell is-bright class found')
+
+  // 8. Matrix exponentiation: k=40 done frame splits F(40)= across 2 lines and drops dead viz-label is-active
+  const matViz = createVisualizer('matrix_exponentiation.md')
+  const matRes = matViz.build({ k: 40 })
+  for (const frame of matRes.frames) {
+    const st = makeElement('svg')
+    matViz.render(st, frame, { width: 400, hit: matViz })
+    const els = collectNodes(st)
+    assert.ok(!els.some(el => (el.getAttribute?.('class') ?? '').includes('viz-label is-active')), 'dead viz-label is-active class found')
+  }
+  const matDone = makeElement('svg')
+  matViz.render(matDone, matRes.frames.at(-1), { width: 400, hit: matViz })
+  const matTexts = collectNodes(matDone).filter(el => el.tagName === 'text').map(el => el.textContent)
+  assert.ok(matTexts.includes('F(40) ='), 'expected line 1 "F(40) =" on done frame')
+  assert.ok(matTexts.includes('102334155'), 'expected line 2 "102334155" on done frame')
+
+  delete globalThis.document
+})
+
+test('Batch 6 lesson visualizers: algorithmic oracles for all 10 new visualizers and ordered_set_pbds alias', () => {
+  // 1. binary_search_templates
+  const bs = createVisualizer('binary_search_templates.md')
+  for (const preset of bs.presets) {
+    const res = bs.build(preset)
+    const expected = preset.values.findIndex(v => v >= preset.target)
+    assert.equal(res.answer, expected)
+  }
+  const bsCustom = bs.parse('-5 0 3 3 8 12 | 3')
+  assert.equal(bs.build(bsCustom).answer, 2)
+  assert.equal(bs.parse('5 2 8 | 3'), undefined) // rejects unsorted
+
+  // 2. sliding_window_templates
+  const sw = createVisualizer('sliding_window_templates.md')
+  const bruteMaxLen = (vals, k) => {
+    let best = 0
+    for (let i = 0; i < vals.length; i++) {
+      let s = 0
+      for (let j = i; j < vals.length; j++) {
+        s += vals[j]
+        if (s <= k) best = Math.max(best, j - i + 1)
+      }
+    }
+    return best
+  }
+  for (const preset of sw.presets) {
+    const res = sw.build(preset)
+    assert.equal(res.bestLen, bruteMaxLen(preset.values, preset.budget))
+  }
+  const swCustom = sw.parse('5 1 2 1 1 6 | 5')
+  assert.equal(sw.build(swCustom).bestLen, 4)
+  assert.equal(sw.parse('1 2 | 3'), undefined)
+
+  // 3. sorting_and_custom_keys (Coordinate Compression)
+  const cc = createVisualizer('sorting_and_custom_keys.md')
+  for (const preset of cc.presets) {
+    const res = cc.build(preset)
+    const expUnique = [...new Set(preset.values)].sort((a, b) => a - b)
+    assert.deepEqual(res.unique, expUnique)
+    assert.deepEqual(res.ranks.map(r => res.unique[r]), preset.values)
+    for (let i = 0; i < preset.values.length; i++) {
+      for (let j = 0; j < preset.values.length; j++) {
+        assert.equal(Math.sign(preset.values[i] - preset.values[j]), Math.sign(res.ranks[i] - res.ranks[j]))
+      }
+    }
+  }
+  assert.deepEqual(cc.build(cc.parse('1000 42 1000 99999 42')).ranks, [1, 0, 1, 2, 0])
+  assert.equal(cc.parse('1 2'), undefined)
+
+  // 4. greedy_templates (Interval Scheduling)
+  const gr = createVisualizer('greedy_templates.md')
+  const bruteMaxIntervals = ivs => {
+    let best = 0
+    const m = ivs.length
+    for (let mask = 0; mask < (1 << m); mask++) {
+      const picked = []
+      for (let i = 0; i < m; i++) if (mask & (1 << i)) picked.push(ivs[i])
+      picked.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      let ok = true
+      for (let i = 1; i < picked.length; i++) if (picked[i][0] < picked[i - 1][1]) ok = false
+      if (ok && picked.length > best) best = picked.length
+    }
+    return best
+  }
+  for (const preset of gr.presets) {
+    const res = gr.build(preset)
+    assert.equal(res.count, bruteMaxIntervals(preset.intervals))
+    for (let i = 1; i < res.chosen.length; i++) {
+      assert.ok(res.chosen[i][0] >= res.chosen[i - 1][1], 'chosen intervals must not overlap')
+    }
+  }
+  const grCustom = gr.parse('0-3 2-5 3-6 6-9 5-10')
+  assert.equal(gr.build(grCustom).count, bruteMaxIntervals(grCustom.intervals))
+  assert.equal(gr.parse('5-3 1-2'), undefined)
+
+  // 5. ordered_set_python + ordered_set_pbds alias
+  const os = createVisualizer('ordered_set_python.md')
+  assert.equal(LESSON_ALIASES.ordered_set_pbds, 'ordered_set_python')
+  assert.equal(createVisualizer('ordered_set_pbds'), os)
+  assert.equal(createVisualizer('ordered_set_pbds.md'), os)
+  assert.equal(createVisualizer('ORDERED_SET_PBDS.MD'), os)
+  assert.equal(createVisualizer('05_Data_Structures/ordered_set_pbds.md'), os)
+  const simOrderedSet = ops => {
+    const s = new Set()
+    const ans = []
+    for (const [k, a] of ops) {
+      if (k === 'I') s.add(a)
+      else if (k === 'E') s.delete(a)
+      else if (k === 'O') ans.push({ op: 'O', arg: a, result: [...s].filter(v => v < a).length })
+      else if (k === 'F') {
+        const sorted = [...s].sort((x, y) => x - y)
+        ans.push({ op: 'F', arg: a, result: a < sorted.length ? sorted[a] : null })
+      }
+    }
+    return { finalSet: [...s].sort((x, y) => x - y), answers: ans }
+  }
+  for (const preset of os.presets) {
+    const res = os.build(preset)
+    const exp = simOrderedSet(preset.ops)
+    assert.deepEqual(res.finalSet, exp.finalSet)
+    assert.deepEqual(res.answers, exp.answers)
+  }
+  const osCustom = os.parse('I 20, I 5, I 15, O 15, F 2, E 5, F 0')
+  assert.deepEqual(os.build(osCustom).answers, simOrderedSet(osCustom.ops).answers)
+  assert.equal(os.parse('I 5, F -1'), undefined)
+
+  // 6. 01_knapsack_and_subsets
+  const kn = createVisualizer('01_knapsack_and_subsets.md')
+  const bruteKnap = ({ capacity, items }) => {
+    let best = 0
+    for (let mask = 0; mask < (1 << items.length); mask++) {
+      let w = 0
+      let v = 0
+      items.forEach(([wt, val], i) => { if (mask & (1 << i)) { w += wt; v += val } })
+      if (w <= capacity) best = Math.max(best, v)
+    }
+    return best
+  }
+  for (const preset of kn.presets) {
+    assert.equal(kn.build(preset).best, bruteKnap(preset))
+  }
+  const knCustom = kn.parse('W=7 | 3:4 4:5 2:3 5:7')
+  assert.equal(kn.build(knCustom).best, 10)
+  assert.equal(kn.parse('2 | 1:5 2:6'), undefined)
+
+  // 7. grid_and_paths_dp
+  const gp = createVisualizer('grid_and_paths_dp.md')
+  const bruteGrid = grid => {
+    const R = grid.length
+    const C = grid[0].length
+    const memo = Array.from({ length: R }, () => new Array(C).fill(-1))
+    const dfs = (r, c) => {
+      if (r < 0 || c < 0 || grid[r][c] === 1) return 0
+      if (r === 0 && c === 0) return 1
+      if (memo[r][c] !== -1) return memo[r][c]
+      return (memo[r][c] = dfs(r - 1, c) + dfs(r, c - 1))
+    }
+    return dfs(R - 1, C - 1)
+  }
+  for (const preset of gp.presets) {
+    assert.equal(gp.build(preset).answer, bruteGrid(preset.grid))
+  }
+  const gpCustom = gp.parse('... / .#. / ...')
+  assert.equal(gp.build(gpCustom).answer, 2)
+  assert.equal(gp.parse('.. / ...'), undefined)
+
+  // 8. tree_dp (Max Weight Independent Set)
+  const td = createVisualizer('tree_dp.md')
+  const bruteMwis = (parent, weights) => {
+    const n = parent.length
+    let best = 0
+    for (let mask = 0; mask < (1 << n); mask++) {
+      let ok = true
+      let sum = 0
+      for (let i = 0; i < n; i++) {
+        if (mask & (1 << i)) {
+          sum += weights[i]
+          if (parent[i] >= 0 && (mask & (1 << parent[i]))) { ok = false; break }
+        }
+      }
+      if (ok && sum > best) best = sum
+    }
+    return best
+  }
+  for (const preset of td.presets) {
+    const res = td.build(preset)
+    assert.equal(res.best, bruteMwis(preset.parent, preset.weights))
+    const chosenSet = new Set(res.chosen)
+    let sum = 0
+    for (const u of res.chosen) {
+      sum += preset.weights[u]
+      assert.ok(!chosenSet.has(preset.parent[u]), 'adjacent vertices chosen in independent set')
+    }
+    assert.equal(sum, res.best)
+  }
+  const tdCustom = td.parse('-1 0 0 1 2 | 10 4 5 8 7')
+  assert.equal(td.build(tdCustom).best, bruteMwis(tdCustom.parent, tdCustom.weights))
+  assert.equal(td.parse('-1 0 0 | 5 4'), undefined)
+
+  // 9. graph_traversal_bfs_dfs (BFS Shortest-Hop Layers)
+  const bfs = createVisualizer('graph_traversal_bfs_dfs.md')
+  const floydUnweighted = (n, edges, s) => {
+    const d = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : 1e9)))
+    for (const [u, v] of edges) { d[u][v] = 1; d[v][u] = 1 }
+    for (let k = 0; k < n; k++)
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < n; j++)
+          if (d[i][k] + d[k][j] < d[i][j]) d[i][j] = d[i][k] + d[k][j]
+    return d[s].map(v => (v >= 1e9 ? -1 : v))
+  }
+  for (const preset of bfs.presets) {
+    const res = bfs.build(preset)
+    assert.deepEqual(res.dist, floydUnweighted(preset.n, preset.edges, preset.start))
+    // Order must be non-decreasing in BFS hop distance
+    const orderD = res.order.map(u => res.dist[u])
+    assert.deepEqual(orderD, [...orderD].sort((a, b) => a - b))
+  }
+  const bfsCustom = bfs.parse('5: 0-1 1-2 2-3 0-4')
+  assert.deepEqual(bfs.build(bfsCustom).dist, [0, 1, 2, 3, 1])
+  assert.equal(bfs.parse('2: 0-1'), undefined)
+
+  // 10. shortest_path_bellman_floyd (Bellman-Ford & Negative Cycle Check)
+  const bf = createVisualizer('shortest_path_bellman_floyd.md')
+  const oracleBf = ({ n, start = 0, edges }) => {
+    const INF = 1e9
+    const d = new Array(n).fill(INF)
+    d[start] = 0
+    for (let p = 0; p < n - 1; p++) {
+      for (const [u, v, w] of edges) {
+        if (d[u] < INF && d[u] + w < d[v]) d[v] = d[u] + w
+      }
+    }
+    let neg = false
+    for (const [u, v, w] of edges) {
+      if (d[u] < INF && d[u] + w < d[v]) neg = true
+    }
+    return { dist: d.map(x => (x >= INF ? null : x)), hasNegativeCycle: neg }
+  }
+  for (const preset of bf.presets) {
+    const res = bf.build(preset)
+    const exp = oracleBf(preset)
+    assert.equal(res.hasNegativeCycle, exp.hasNegativeCycle)
+    if (!exp.hasNegativeCycle) assert.deepEqual(res.dist, exp.dist)
+  }
+  assert.equal(bf.build(bf.presets[0]).hasNegativeCycle, false)
+  assert.deepEqual(bf.build(bf.presets[0]).dist, [0, 2, 7, -2, 4])
+  assert.equal(bf.build(bf.presets[2]).hasNegativeCycle, true)
+  const bfCustom = bf.parse('4: 0->1:5 0->2:4 2->1:-3 1->3:2')
+  assert.deepEqual(bf.build(bfCustom).dist, [0, 1, 4, 3])
+  const bfNeg = bf.parse('3: 0->1:1 1->2:-3 2->1:1')
+  assert.equal(bf.build(bfNeg).hasNegativeCycle, true)
+  assert.equal(bf.parse('2: 0->1:5'), undefined)
+})
+
+test('total visualizer count reaches 59 with zero emoji across all titles, summaries, and frames', () => {
   assert.equal(Object.keys(VISUALIZERS).length, 12)
-  assert.equal(lessonVisualizerIds.length, 37)
-  assert.equal(Object.keys(VISUALIZERS).length + lessonVisualizerIds.length, 49)
+  assert.equal(lessonVisualizerIds.length, 47)
+  assert.equal(Object.keys(VISUALIZERS).length + lessonVisualizerIds.length, 59)
   const emojiRe = /\p{Extended_Pictographic}/u
   for (const [id, hit] of [...Object.entries(VISUALIZERS), ...lessonVisualizerIds.map(stem => [stem, LESSON_VISUALIZERS[stem]])]) {
     assert.ok(!emojiRe.test(hit.title), 'emoji found in title for ' + id)
