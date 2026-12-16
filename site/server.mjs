@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { createReadStream } from 'node:fs'
 import { readFile, readdir, stat } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
 import { labs } from './labs.mjs'
 import { cppLabs } from './labs-cpp.mjs'
 import { tutorReply } from './tutor.mjs'
@@ -36,6 +37,7 @@ const types = {
   js: 'text/javascript; charset=utf-8', json: 'application/json; charset=utf-8',
   woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', png: 'image/png', vtt: 'text/vtt', mp4: 'video/mp4'
 }
+const cachedAssetExts = new Set(['woff', 'woff2', 'ttf', 'png'])
 const assets = new Map((await readdir(dist, { withFileTypes: true }))
   .filter(file => file.isFile() && types[file.name.split('.').pop()])
   .map(file => ['/' + file.name, file.name]))
@@ -125,10 +127,6 @@ async function refreshAllLinkedUsers() {
   }
 }
 
-setTimeout(function tick() {
-  refreshAllLinkedUsers().finally(() => setTimeout(tick, cfRefreshMs).unref())
-}, 15_000).unref()
-
 async function refreshCodeforcesCache() {
   if (cfRefreshPromise) return cfRefreshPromise
   cfRefreshPromise = (async () => {
@@ -163,7 +161,7 @@ function allowance(ip) {
 
 function json(res, status, data) {
   res.writeHead(status, { 'content-type': types.json, 'cache-control': 'no-store' })
-  res.end(JSON.stringify(data))
+  res.end(res.req?.method === 'HEAD' ? undefined : JSON.stringify(data))
 }
 
 async function readJSON(req, limit) {
@@ -215,13 +213,26 @@ function enqueue(req, res, body, task) {
   return error ? json(res, 429, { error }) : json(res, 202, { id, ...judgeQueue.view(id) })
 }
 
-createServer(async (req, res) => {
+export function createAppServer() {
+  return createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff')
   res.setHeader('referrer-policy', 'no-referrer')
   const path = req.url.split('?')[0]
+  if (path === '/api/health' && ['GET', 'HEAD'].includes(req.method)) {
+    return json(res, 200, {
+      ok: true,
+      judgeConfigured: judgeConfigured(),
+      drillCount: drills.size,
+      problemCacheLoaded: Boolean(cfCache),
+      leaderboardUsers: Object.keys(cfStore.users).length,
+      uptimeSec: Math.floor(process.uptime())
+    })
+  }
   if (path === '/api/codeforces' && ['GET', 'HEAD'].includes(req.method)) {
-    if (!cfCache || Date.now() - cfLastRefresh > 6 * 3600_000) {
+    if (!cfCache) {
       await refreshCodeforcesCache().catch(() => {})
+    } else if (Date.now() - cfLastRefresh > 6 * 3600_000) {
+      refreshCodeforcesCache().catch(err => console.warn('codeforces cache refresh failed:', err?.message ?? err))
     }
     if (!cfCache) return json(res, 503, { error: 'Codeforces problemset unavailable.' })
     res.writeHead(200, { 'content-type': types.json, 'cache-control': 'public, max-age=300' })
@@ -365,37 +376,31 @@ createServer(async (req, res) => {
     return job ? json(res, 200, job) : json(res, 404, { error: 'This submission expired. Submit again.' })
   }
   if (path === '/api/tutor' && req.method === 'POST') {
-    if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') {
-      return json(res, 403, { error: 'Open the tutor from the course.' })
+    const why = refused(req)
+    if (why === 'origin') return json(res, 403, { error: 'Open the tutor from the course.' })
+    if (why === 'type') return json(res, 415, { error: 'Send a JSON request.' })
+    let body
+    try { body = await readJSON(req, 12_000) } catch { return json(res, 400, { error: 'The tutor could not read this request.' }) }
+    if (tooLarge(body)) return json(res, 413, { error: 'Shorten your question and try again.' })
+    const { drill, lesson, question, previous, course } = body && typeof body === 'object' ? body : {}
+    const source = typeof drill === 'string' && drill
+      ? drills.get(drill)
+      : (course === 'cpp' ? cppExercises : exercises).get(lesson)
+    const target = source && Array.isArray(source.hints)
+      ? { title: source.title, task: source.task, hints: source.hints }
+      : null
+    if (!target || typeof question !== 'string' || !question.trim() || question.length > 1600 ||
+        !Array.isArray(previous) || previous.length > target.hints.length || previous.some(hint => !target.hints.includes(hint))) {
+      return json(res, 400, { error: 'Enter a question of up to 1,600 characters.' })
     }
-    if (!req.headers['content-type']?.startsWith('application/json')) {
-      return json(res, 415, { error: 'Send a JSON request.' })
+    if (!allowance(clientIp(req))) {
+      return json(res, 429, { error: 'The tutor is busy. Try again in a minute.' })
     }
-    let body = ''
-    let bytes = 0
+    inFlight++
     try {
-      for await (const chunk of req) {
-        bytes += chunk.length
-        if (bytes > 12_000) return json(res, 413, { error: 'Shorten your question and try again.' })
-        body += chunk
-      }
-      const { lesson, question, previous, course } = JSON.parse(body)
-      const lab = (course === 'cpp' ? cppExercises : exercises).get(lesson)
-      if (!lab || typeof question !== 'string' || !question.trim() || question.length > 1600 ||
-          !Array.isArray(previous) || previous.length > 3 || previous.some(hint => !lab.hints.includes(hint))) {
-        return json(res, 400, { error: 'Enter a question of up to 1,600 characters.' })
-      }
-      if (!allowance(clientIp(req))) {
-        return json(res, 429, { error: 'The tutor is busy. Try again in a minute.' })
-      }
-      inFlight++
-      try {
-        return json(res, 200, await tutorReply(lab, question, previous))
-      } finally {
-        inFlight--
-      }
-    } catch {
-      return json(res, 400, { error: 'The tutor could not read this request.' })
+      return json(res, 200, await tutorReply(target, question, previous))
+    } finally {
+      inFlight--
     }
   }
   const file = assets.get(path === '/' ? '/index.html' : path)
@@ -424,11 +429,21 @@ createServer(async (req, res) => {
       return stream.pipe(res)
     }
     const data = await readFile(new URL(file, dist))
-    res.writeHead(200, { 'content-type': types[file.split('.').pop()], 'cache-control': 'no-cache' })
+    const ext = file.split('.').pop()
+    const cacheControl = cachedAssetExts.has(ext) ? 'public, max-age=3600' : 'no-cache'
+    res.writeHead(200, { 'content-type': types[ext], 'cache-control': cacheControl })
     res.end(req.method === 'HEAD' ? undefined : data)
   } catch {
     json(res, 500, { error: 'Course asset unavailable.' })
   }
-}).listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1', function () {
-  console.log('ComProg listening on http://' + this.address().address + ':' + this.address().port)
-})
+  })
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  setTimeout(function tick() {
+    refreshAllLinkedUsers().finally(() => setTimeout(tick, cfRefreshMs).unref())
+  }, 15_000).unref()
+  createAppServer().listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1', function () {
+    console.log('ComProg listening on http://' + this.address().address + ':' + this.address().port)
+  })
+}
