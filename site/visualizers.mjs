@@ -135,6 +135,46 @@ export const PRESETS = {
     { points: [[1, 1], [2, 5], [3, 3], [5, 3], [3, 2], [6, 1], [4, 4]] },
     { points: [[0, 3], [2, 1], [3, 3], [4, 0], [5, 2], [7, 3], [4, 6], [2, 4]] },
     { points: [[1, 1], [3, 1], [5, 1], [5, 5], [3, 5], [1, 5]] }
+  ],
+  fenwick_tree: [
+    { values: [3, 2, 1, 5, 4, 2, 6, 1], update: [3, 4], query: 7 },
+    { values: [1, 4, 2, 3, 5, 1, 2, 8], update: [1, 5], query: 8 },
+    { values: [2, 6, 3, 1, 4, 5], update: [5, -2], query: 6 }
+  ],
+  monotonic_stack_and_queue: [
+    { values: [4, 2, 6, 3, 5, 1, 7] },
+    { values: [8, 6, 6, 4, 2, 1] },
+    { values: [3, 3, 5, 2, 2, 6, 4] }
+  ],
+  lazy_segment_tree: [
+    { values: [2, 1, 4, 3, 5, 2], update: [0, 4, 3], query: [1, 3] },
+    { values: [1, 3, 2, 5, 4, 6, 2, 1], update: [0, 3, 5], query: [2, 6] },
+    { values: [4, 2, 1, 5, 3, 2], update: [3, 5, -2], query: [1, 4] }
+  ],
+  binary_lifting_lca: [
+    { parent: [-1, 0, 1, 1, 2, 3, 4, 5, 6], query: [8, 7] },
+    { parent: [-1, 0, 1, 1, 2, 3, 4, 5, 6], query: [8, 2] },
+    { parent: [-1, 0, 0, 1, 1, 2, 2, 3, 4], query: [7, 6] }
+  ],
+  bitmask_dp: [
+    { cost: [[0, 10, 15, 20], [10, 0, 35, 25], [15, 35, 0, 30], [20, 25, 30, 0]] },
+    { cost: [[0, 4, 8, 2], [4, 0, 3, 7], [8, 3, 0, 5], [2, 7, 5, 0]] },
+    { cost: [[0, 2, 9, 6], [2, 0, 7, 8], [9, 7, 0, 3], [6, 8, 3, 0]] }
+  ],
+  trie_prefix_tree: [
+    { words: ['cat', 'car', 'cart', 'dog'], prefix: 'ca' },
+    { words: ['app', 'ape', 'bat', 'bar'], prefix: 'az' },
+    { words: ['to', 'tea', 'ted', 'ten', 'in'], prefix: 'te' }
+  ],
+  z_algorithm: [
+    { text: 'aba#abacaba' },
+    { text: 'abacaba' },
+    { text: 'aaaaaa' }
+  ],
+  max_flow_and_matching: [
+    { n: 6, source: 0, sink: 5, edges: [[0, 1, 10], [0, 2, 10], [1, 2, 2], [1, 3, 4], [1, 4, 8], [2, 4, 9], [3, 5, 10], [4, 3, 6], [4, 5, 10]] },
+    { n: 8, source: 0, sink: 7, edges: [[0, 1, 1], [0, 2, 1], [0, 3, 1], [1, 4, 1], [1, 5, 1], [2, 4, 1], [3, 5, 1], [3, 6, 1], [4, 7, 1], [5, 7, 1], [6, 7, 1]] },
+    { n: 4, source: 0, sink: 3, edges: [[0, 1, 5], [0, 2, 4], [1, 2, 3], [1, 3, 4], [2, 3, 6]] }
   ]
 }
 
@@ -156,7 +196,15 @@ export const presetLabels = {
   topological_sort: (_, index) => ['6-node diamond DAG', '7-node layered DAG', '5-node graph with cycle'][index] ?? 'DAG',
   sparse_table: preset => '[' + preset.values.join(', ') + '] min [' + preset.query[0] + '..' + preset.query[1] + ']',
   strongly_connected_components: (_, index) => ['6 nodes · 3 SCCs', '7 nodes · 4 SCCs', '5 nodes · 2 SCCs'][index] ?? 'Directed graph',
-  geometry_basics: (_, index) => ['7 points with interior', '8-point diamond hull', 'collinear edges pruned'][index] ?? '2D points'
+  geometry_basics: (_, index) => ['7 points with interior', '8-point diamond hull', 'collinear edges pruned'][index] ?? '2D points',
+  fenwick_tree: preset => 'upd a[' + preset.update[0] + ']' + (preset.update[1] >= 0 ? '+' : '') + preset.update[1] + ' · pref(' + preset.query + ')',
+  monotonic_stack_and_queue: (_, index) => ['mixed peaks', 'decreasing plateau', 'plateaus then peak'][index] ?? 'Array',
+  lazy_segment_tree: preset => '[' + preset.update[0] + '..' + preset.update[1] + ']' + (preset.update[2] >= 0 ? '+' : '') + preset.update[2] + ' · sum[' + preset.query[0] + '..' + preset.query[1] + ']',
+  binary_lifting_lca: (preset, index) => ['distinct branches lca(8,7)', 'ancestor-descendant lca(8,2)', 'balanced tree lca(7,6)'][index] ?? 'lca(' + preset.query[0] + ',' + preset.query[1] + ')',
+  bitmask_dp: (_, index) => ['classic 4-node TSP', 'shortcut beats greedy', 'cross-edge 4-node graph'][index] ?? '4-node graph',
+  trie_prefix_tree: preset => preset.words.join(', ') + ' | "' + preset.prefix + '"',
+  z_algorithm: preset => '"' + preset.text + '"',
+  max_flow_and_matching: (_, index) => ['6-node multi-phase network', 'bipartite matching (3×3)', '4-node diamond network'][index] ?? 'Flow network'
 }
 
 export default { SVG_NS, Frames, splitNumbers, clampPreset, formatVars, SPEEDS, speedOf, svg, cell, label, viewFrame, drawArray, PRESETS, presetLabels }
@@ -2015,6 +2063,2103 @@ export function renderConvexHull(g, frame) {
   return { width, height }
 }
 
+function drawJumpArc(g, x1, y1, x2, y2, bulge, { stroke = '#46c94c', width = 1.8, dash = '', opacity = null, arrow = true, text = '', textCls = 'is-good', trimStart = 0, trimEnd = 0 } = {}) {
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const dist = Math.hypot(dx, dy)
+  if (dist < 1) return
+  const nx = -dy / dist
+  const ny = dx / dist
+  const cx = (x1 + x2) / 2 + nx * bulge
+  const cy = (y1 + y2) / 2 + ny * bulge
+
+  const sdx = cx - x1
+  const sdy = cy - y1
+  const slen = Math.hypot(sdx, sdy) || 1
+  const sx = x1 + (sdx / slen) * trimStart
+  const sy = y1 + (sdy / slen) * trimStart
+
+  const edx = x2 - cx
+  const edy = y2 - cy
+  const elen = Math.hypot(edx, edy) || 1
+  const ex = x2 - (edx / elen) * trimEnd
+  const ey = y2 - (edy / elen) * trimEnd
+
+  const pathAttrs = {
+    d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+    fill: 'none',
+    stroke,
+    'stroke-width': width
+  }
+  if (dash) pathAttrs['stroke-dasharray'] = dash
+  if (opacity !== null) pathAttrs.opacity = String(opacity)
+  g.append(svg('path', pathAttrs))
+
+  if (arrow) {
+    const ux = edx / elen
+    const uy = edy / elen
+    const headLen = 6
+    const headW = 3
+    const bx = ex - ux * headLen
+    const by = ey - uy * headLen
+    const p1x = bx - uy * headW
+    const p1y = by + ux * headW
+    const p2x = bx + uy * headW
+    const p2y = by - ux * headW
+    const polyAttrs = {
+      points: `${ex.toFixed(1)},${ey.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}`,
+      fill: stroke
+    }
+    if (opacity !== null) polyAttrs.opacity = String(opacity)
+    g.append(svg('polygon', polyAttrs))
+  }
+
+  if (text) {
+    const lx = 0.25 * sx + 0.5 * cx + 0.25 * ex
+    const ly = 0.25 * sy + 0.5 * cy + 0.25 * ey - 4
+    label(g, lx, ly, text, textCls)
+  }
+}
+
+// ---- lesson: fenwick_tree (Binary Indexed Tree) ----
+export function parseFenwick(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  const validVal = v => Number.isInteger(v) && v >= -99 && v <= 99
+  const parts = trimmed.split(/[|;]/).map(part => part.trim()).filter(Boolean)
+  if (!parts.length || parts.length > 3) return undefined
+  const values = splitNumbers(parts[0])
+  if (values.length < 2 || values.length > 8 || values.some(v => !validVal(v))) return undefined
+  const n = values.length
+  let updIdx = Math.min(2, n)
+  let delta = 3
+  let query = n
+  if (parts.length >= 2) {
+    const upd = splitNumbers(parts[1])
+    if (upd.length === 2) {
+      ;[updIdx, delta] = upd
+      if (!Number.isInteger(updIdx) || updIdx < 1 || updIdx > n) return undefined
+      if (!Number.isInteger(delta) || delta === 0 || delta < -50 || delta > 50) return undefined
+    } else if (upd.length === 1 && parts.length === 2) {
+      query = upd[0]
+      if (!Number.isInteger(query) || query < 1 || query > n) return undefined
+    } else {
+      return undefined
+    }
+  }
+  if (parts.length === 3) {
+    const qNums = splitNumbers(parts[2])
+    if (qNums.length !== 1 || !Number.isInteger(qNums[0]) || qNums[0] < 1 || qNums[0] > n) return undefined
+    query = qNums[0]
+  }
+  return { values, update: [updIdx, delta], query }
+}
+
+export function buildFenwick(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  const [updIdx, delta] = preset.update
+  const q = preset.query
+  const arr = [0, ...values]
+  const bit = new Array(n + 1).fill(0)
+  for (let i = 1; i <= n; i++) {
+    for (let j = i; j <= n; j += j & -j) bit[j] += arr[i]
+  }
+  const view = { n, update: [updIdx, delta], query: q }
+  const frames = new Frames()
+  const deltaStr = (delta >= 0 ? '+' : '') + delta
+
+  frames.push({
+    view,
+    phase: 'init',
+    arr: arr.slice(),
+    bit: bit.slice(),
+    updateVisited: [],
+    updateJumps: [],
+    queryVisited: [],
+    queryJumps: [],
+    vars: { phase: 'init', n, update: `a[${updIdx}] ${deltaStr}`, query: `prefix(${q})` },
+    explain: '1-indexed Fenwick tree: each bit[i] stores the sum of [i − lsb(i) + 1 .. i]. Next: point update a[' + updIdx + '] ' + deltaStr + '.'
+  })
+
+  arr[updIdx] += delta
+  const updateVisited = []
+  const updateJumps = []
+  for (let i = updIdx; i <= n; i += i & -i) {
+    const lsb = i & -i
+    const next = i + lsb
+    bit[i] += delta
+    updateVisited.push(i)
+    const jump = next <= n ? [i, next, lsb] : null
+    if (jump) updateJumps.push(jump)
+    frames.push({
+      view,
+      phase: 'update',
+      arr: arr.slice(),
+      bit: bit.slice(),
+      active: i,
+      activeLsb: lsb,
+      updateVisited: updateVisited.slice(),
+      updateJumps: updateJumps.slice(),
+      activeJump: jump,
+      queryVisited: [],
+      queryJumps: [],
+      vars: { phase: 'update', i, lsb, next: next <= n ? next : 'done', delta: deltaStr, [`bit[${i}]`]: bit[i] },
+      explain: next <= n
+        ? 'Update bit[' + i + '] += ' + delta + ' → ' + bit[i] + ' (covers [' + (i - lsb + 1) + '..' + i + ']). Add lsb(' + i + ') = ' + lsb + ' to jump to ' + next + '.'
+        : 'Update bit[' + i + '] += ' + delta + ' → ' + bit[i] + ' (covers [' + (i - lsb + 1) + '..' + i + ']). Next index ' + next + ' > ' + n + ', update complete.'
+    })
+  }
+
+  frames.push({
+    view,
+    phase: 'query',
+    arr: arr.slice(),
+    bit: bit.slice(),
+    active: q,
+    updateVisited: updateVisited.slice(),
+    updateJumps: updateJumps.slice(),
+    queryVisited: [],
+    queryJumps: [],
+    runningSum: 0,
+    vars: { phase: 'query', i: q, sum: 0 },
+    explain: 'Point update touched ' + updateVisited.length + ' bit[] cell(s). Now compute prefix(' + q + ') by peeling off lsb(i) downward.'
+  })
+
+  const queryVisited = []
+  const queryJumps = []
+  let runningSum = 0
+  for (let i = q; i > 0; i -= i & -i) {
+    const lsb = i & -i
+    const next = i - lsb
+    runningSum += bit[i]
+    queryVisited.push(i)
+    const jump = next > 0 ? [i, next, lsb] : null
+    if (jump) queryJumps.push(jump)
+    frames.push({
+      view,
+      phase: 'query',
+      arr: arr.slice(),
+      bit: bit.slice(),
+      active: i,
+      activeLsb: lsb,
+      updateVisited: updateVisited.slice(),
+      updateJumps: updateJumps.slice(),
+      queryVisited: queryVisited.slice(),
+      queryJumps: queryJumps.slice(),
+      activeJump: jump,
+      runningSum,
+      vars: { phase: 'query', i, lsb, next, add: bit[i], sum: runningSum },
+      explain: next > 0
+        ? 'Add bit[' + i + '] = ' + bit[i] + ' (range [' + (i - lsb + 1) + '..' + i + ']) → sum = ' + runningSum + '. Subtract lsb(' + i + ') = ' + lsb + ' to jump to ' + next + '.'
+        : 'Add bit[' + i + '] = ' + bit[i] + ' (range [' + (i - lsb + 1) + '..' + i + ']) → sum = ' + runningSum + '. Index reaches 0, query finished.'
+    })
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    arr: arr.slice(),
+    bit: bit.slice(),
+    updateVisited: updateVisited.slice(),
+    updateJumps: updateJumps.slice(),
+    queryVisited: queryVisited.slice(),
+    queryJumps: queryJumps.slice(),
+    runningSum,
+    answer: runningSum,
+    vars: { phase: 'done', query: `prefix(${q})`, blocks: queryVisited.length, answer: runningSum },
+    explain: 'prefix(' + q + ') = ' + runningSum + ' from ' + queryVisited.length + ' disjoint Fenwick block(s) covering [1..' + q + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'prefix(' + q + ') = ' + runningSum,
+    answer: runningSum,
+    bit: bit.slice(),
+    arr: arr.slice()
+  }
+}
+
+export function renderFenwick(g, frame) {
+  const { n, update, query } = frame.view
+  const labelW = 54
+  const stride = Math.max(40, Math.min(50, Math.floor(380 / n)))
+  const cellW = stride - 6
+  const cellH = 26
+  const xOf = idx1 => labelW + (idx1 - 1) * stride
+  const cxOf = idx1 => xOf(idx1) + cellW / 2
+
+  // Row 1: 1-indexed array a[1..n]
+  label(g, labelW - 8, 28, 'a[i]', 'is-right is-muted')
+  for (let i = 1; i <= n; i++) {
+    let cls = ''
+    if (frame.phase === 'update' && i === update[0]) cls = 'is-active'
+    else if ((frame.phase === 'query' || frame.phase === 'done') && i <= query) cls = 'is-window'
+    cell(g, xOf(i), 10, cellW, cellH, frame.arr[i], cls)
+    label(g, cxOf(i), 48, i, 'is-muted')
+  }
+
+  // Jump arcs region above bit[]
+  const bitY = 92
+  const jumps = frame.phase === 'update' ? frame.updateJumps : frame.queryJumps
+  for (const [from, to, lsb] of jumps ?? []) {
+    const isCurrent = frame.activeJump && frame.activeJump[0] === from && frame.activeJump[1] === to
+    const goRight = to > from
+    const span = Math.abs(to - from)
+    const bulge = (goRight ? 1 : -1) * Math.min(34, 14 + span * 6)
+    const stroke = isCurrent ? '#46c94c' : '#52525b'
+    drawJumpArc(g, cxOf(from), bitY - 2, cxOf(to), bitY - 2, bulge, {
+      stroke,
+      width: isCurrent ? 2.2 : 1.3,
+      dash: isCurrent ? '' : '3 2',
+      opacity: isCurrent ? 1 : 0.65,
+      text: isCurrent ? (goRight ? '+' + lsb : '−' + lsb) : '',
+      textCls: 'is-bright'
+    })
+  }
+
+  // Row 2: 1-indexed bit[1..n]
+  label(g, labelW - 8, bitY + 17, 'bit[i]', 'is-right is-muted')
+  for (let i = 1; i <= n; i++) {
+    const lsb = i & -i
+    let cls = 'is-alt'
+    if (frame.phase === 'update' && frame.updateVisited?.includes(i)) cls = 'is-window'
+    if ((frame.phase === 'query' || frame.phase === 'done') && frame.queryVisited?.includes(i)) cls = 'is-good'
+    if (frame.active === i) cls = 'is-active'
+    cell(g, xOf(i), bitY, cellW, cellH, frame.bit[i], cls)
+    label(g, cxOf(i), bitY + cellH + 12, 'lsb=' + lsb, frame.active === i ? 'is-bright' : 'is-muted')
+  }
+
+  // Binary range coverage bars grouped cleanly by ctz(i) = log2(lsb(i))
+  const barsTop = bitY + cellH + 26
+  const barH = 14
+  const barGap = 18
+  const maxRow = Math.floor(Math.log2(n))
+  label(g, labelW - 8, barsTop + 11, 'span', 'is-right is-muted')
+  for (let i = 1; i <= n; i++) {
+    const lsb = i & -i
+    const row = Math.round(Math.log2(lsb))
+    const lo = i - lsb + 1
+    const bx = xOf(lo)
+    const bw = (i - lo + 1) * stride - 6
+    const by = barsTop + row * barGap
+    const isAct = frame.active === i
+    const isQueryBlock = (frame.phase === 'query' || frame.phase === 'done') && frame.queryVisited?.includes(i)
+    const isUpdBlock = frame.phase === 'update' && frame.updateVisited?.includes(i)
+    const fill = isAct ? '#157a1a' : isQueryBlock ? '#1b3320' : isUpdBlock ? '#1d2c1e' : '#202020'
+    const stroke = isAct || isQueryBlock ? '#46c94c' : isUpdBlock ? '#157a1a' : '#2f2f2f'
+    g.append(svg('rect', { x: bx, y: by, width: bw, height: barH, fill, stroke, 'stroke-width': isAct ? 1.8 : 1 }))
+    label(g, bx + bw / 2, by + 10.5, lo === i ? `[${i}]` : `[${lo}..${i}]`, isAct || isQueryBlock ? 'is-good' : 'is-muted')
+  }
+
+  const footerY = barsTop + (maxRow + 1) * barGap + 14
+  const statusText = frame.phase === 'update'
+    ? 'point update: a[' + update[0] + '] ' + (update[1] >= 0 ? '+' : '') + update[1] + ' (i += i & -i)'
+    : frame.runningSum !== undefined
+      ? 'prefix(' + query + ') running sum = ' + frame.runningSum + (frame.active ? '  ·  i = ' + frame.active : '')
+      : 'ready: update a[' + update[0] + '], then query prefix(' + query + ')'
+  label(g, labelW + (n * stride) / 2, footerY, statusText, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+
+  return { width: Math.max(360, labelW + n * stride + 14), height: footerY + 14 }
+}
+
+// ---- lesson: monotonic_stack_and_queue (Next Greater Element) ----
+export function parseMonotonicStack(text) {
+  const values = splitNumbers(text)
+  if (values.length < 2 || values.length > 10) return undefined
+  if (values.some(v => !Number.isInteger(v) || v < 0 || v > 99)) return undefined
+  return { values }
+}
+
+export function buildMonotonicStack(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  const nge = new Array(n).fill(-1)
+  const ngeIdx = new Array(n).fill(-1)
+  const resolved = new Array(n).fill(false)
+  const stack = []
+  const view = { values }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    stack: [],
+    nge: nge.slice(),
+    resolved: resolved.slice(),
+    vars: { phase: 'init', n, stack: [] },
+    explain: 'Scan left-to-right keeping a decreasing stack of unresolved indices. When a[i] > a[top], pop top and record nge[top] = a[i].'
+  })
+
+  for (let i = 0; i < n; i++) {
+    frames.push({
+      view,
+      phase: 'scan',
+      active: i,
+      stack: stack.slice(),
+      nge: nge.slice(),
+      resolved: resolved.slice(),
+      vars: { i, 'a[i]': values[i], stack: stack.map(idx => `${idx}:${values[idx]}`) },
+      explain: stack.length
+        ? 'Inspect a[' + i + '] = ' + values[i] + ' against stack top a[' + stack.at(-1) + '] = ' + values[stack.at(-1)] + '.'
+        : 'Inspect a[' + i + '] = ' + values[i] + ': stack is empty, so push index ' + i + '.'
+    })
+
+    while (stack.length && values[stack.at(-1)] < values[i]) {
+      const top = stack.pop()
+      nge[top] = values[i]
+      ngeIdx[top] = i
+      resolved[top] = true
+      frames.push({
+        view,
+        phase: 'pop',
+        active: i,
+        popped: top,
+        stack: stack.slice(),
+        nge: nge.slice(),
+        resolved: resolved.slice(),
+        vars: { i, 'a[i]': values[i], popped: `${top} (${values[top]})`, [`nge[${top}]`]: values[i], stack: stack.map(idx => `${idx}:${values[idx]}`) },
+        explain: 'a[' + top + '] = ' + values[top] + ' < a[' + i + '] = ' + values[i] + ': pop ' + top + ' and set nge[' + top + '] = ' + values[i] + '.'
+      })
+    }
+
+    const survivor = stack.length ? stack.at(-1) : undefined
+    stack.push(i)
+    frames.push({
+      view,
+      phase: 'push',
+      active: i,
+      survivor,
+      stack: stack.slice(),
+      nge: nge.slice(),
+      resolved: resolved.slice(),
+      vars: { i, pushed: `${i}:${values[i]}`, survivor: survivor === undefined ? 'none' : `${survivor}:${values[survivor]}`, stack: stack.map(idx => `${idx}:${values[idx]}`) },
+      explain: survivor !== undefined
+        ? 'a[' + survivor + '] = ' + values[survivor] + ' ≥ ' + values[i] + ' survives on the stack; push index ' + i + ' to preserve decreasing order.'
+        : 'Stack is now clear below ' + values[i] + '; push index ' + i + ' onto the monotonic stack.'
+    })
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    stack: stack.slice(),
+    nge: nge.slice(),
+    resolved: resolved.slice(),
+    done: true,
+    vars: { phase: 'done', unresolved: stack.slice(), nge: nge.slice() },
+    explain: stack.length
+      ? 'Scan finished: remaining stack indices [' + stack.join(', ') + '] have no greater element to their right (nge = −1).'
+      : 'Scan finished: every element found its next greater element in O(n) total pops.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'nge: [' + nge.join(', ') + ']',
+    nge: nge.slice(),
+    ngeIdx: ngeIdx.slice()
+  }
+}
+
+export function renderMonotonicStack(g, frame) {
+  const values = frame.view.values
+  const n = values.length
+  const labelW = 54
+  const stride = Math.max(36, Math.min(48, Math.floor(380 / n)))
+  const barW = stride - 8
+  const maxVal = Math.max(1, ...values)
+  const barBaseY = 104
+  const maxBarH = 74
+
+  label(g, labelW - 8, 56, 'a[i]', 'is-right is-muted')
+  for (let i = 0; i < n; i++) {
+    const x = labelW + i * stride
+    const h = Math.max(12, Math.round((values[i] / maxVal) * maxBarH))
+    const y = barBaseY - h
+    const inStack = frame.stack?.includes(i)
+    const isActive = frame.active === i
+    const isPopped = frame.popped === i
+    const isResolved = frame.resolved?.[i]
+    let fill = '#202020'
+    let stroke = '#2f2f2f'
+    if (isResolved) { fill = '#1b3320'; stroke = '#157a1a' }
+    if (inStack) { fill = '#1d2c1e'; stroke = '#46c94c' }
+    if (isPopped) { fill = '#331a17'; stroke = '#f26b61' }
+    if (isActive) { fill = '#157a1a'; stroke = '#46c94c' }
+    g.append(svg('rect', { x, y, width: barW, height: h, fill, stroke, 'stroke-width': isActive || isPopped ? 2 : 1.2 }))
+    label(g, x + barW / 2, y - 5, values[i], isPopped ? 'is-bad' : isActive ? 'is-bright' : isResolved ? 'is-good' : 'is-muted')
+    label(g, x + barW / 2, barBaseY + 14, i, 'is-muted')
+  }
+
+  // Monotonic stack tray
+  const stackY = barBaseY + 28
+  label(g, labelW - 8, stackY + 16, 'Stack', 'is-right is-muted')
+  const trayW = Math.max(n * stride - 6, 180)
+  g.append(svg('rect', { x: labelW - 3, y: stackY - 3, width: trayW + 6, height: 30, fill: '#171717', stroke: '#2f2f2f', 'stroke-width': 1 }))
+  if (frame.stack?.length) {
+    frame.stack.forEach((idx, pos) => {
+      const isTop = pos === frame.stack.length - 1
+      const cls = frame.survivor === idx ? 'is-good' : isTop ? 'is-window' : 'is-alt'
+      cell(g, labelW + pos * 44, stackY, 40, 24, idx + ':' + values[idx], cls)
+    })
+  } else {
+    label(g, labelW + 8, stackY + 16, 'empty', 'is-left is-muted')
+  }
+
+  // nge[] result row aligned with a[i]
+  const ngeY = stackY + 42
+  label(g, labelW - 8, ngeY + 16, 'nge[i]', 'is-right is-muted')
+  for (let i = 0; i < n; i++) {
+    const x = labelW + i * stride
+    const isPopped = frame.popped === i
+    const isResolved = frame.resolved?.[i]
+    const val = isResolved ? frame.nge[i] : frame.done ? -1 : '·'
+    const cls = isPopped ? 'is-active' : isResolved ? 'is-good' : frame.done ? 'is-dim' : 'is-alt'
+    cell(g, x, ngeY, barW, 24, val, cls)
+  }
+
+  const width = Math.max(360, labelW + Math.max(n * stride, (frame.stack?.length ?? 0) * 44) + 14)
+  return { width, height: ngeY + 34 }
+}
+
+// ---- lesson: lazy_segment_tree (Range Add + Lazy Push + Range Sum) ----
+export function parseLazySegmentTree(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  const validVal = v => Number.isInteger(v) && v >= -50 && v <= 50
+  const parts = trimmed.split(/[|;]/).map(part => part.trim()).filter(Boolean)
+  if (!parts.length || parts.length > 3) return undefined
+  const values = splitNumbers(parts[0])
+  if (values.length < 2 || values.length > 8 || values.some(v => !validVal(v))) return undefined
+  const n = values.length
+  let update = [0, Math.max(0, n - 2), 3]
+  let query = [Math.min(1, n - 1), n - 1]
+  if (parts.length >= 2) {
+    const upd = splitNumbers(parts[1])
+    if (upd.length !== 3 || upd.some(v => !Number.isInteger(v))) return undefined
+    const [ul, ur, delta] = upd
+    if (ul < 0 || ur >= n || ul > ur || delta === 0 || delta < -50 || delta > 50) return undefined
+    update = [ul, ur, delta]
+  }
+  if (parts.length === 3) {
+    const q = splitNumbers(parts[2])
+    if (q.length !== 2 || q.some(v => !Number.isInteger(v))) return undefined
+    const [ql, qr] = q
+    if (ql < 0 || qr >= n || ql > qr) return undefined
+    query = [ql, qr]
+  }
+  return { values, update, query }
+}
+
+export function buildLazySegmentTree(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  const [ul, ur, delta] = preset.update
+  const [ql, qr] = preset.query
+  const nodes = []
+  let maxDepth = 0
+
+  const layout = (id, l, r, depth) => {
+    maxDepth = Math.max(maxDepth, depth)
+    if (l === r) {
+      const node = { id, l, r, depth, slot: l, leftId: null, rightId: null }
+      nodes.push(node)
+      return node.slot
+    }
+    const mid = (l + r) >> 1
+    const leftSlot = layout(id * 2, l, mid, depth + 1)
+    const rightSlot = layout(id * 2 + 1, mid + 1, r, depth + 1)
+    const node = { id, l, r, depth, slot: (leftSlot + rightSlot) / 2, leftId: id * 2, rightId: id * 2 + 1 }
+    nodes.push(node)
+    return node.slot
+  }
+  layout(1, 0, n - 1, 0)
+  nodes.sort((a, b) => a.depth - b.depth || a.l - b.l)
+
+  const tree = {}
+  const lazy = {}
+  const initRec = (id, l, r) => {
+    lazy[id] = 0
+    if (l === r) { tree[id] = values[l]; return tree[id] }
+    const mid = (l + r) >> 1
+    tree[id] = initRec(id * 2, l, mid) + initRec(id * 2 + 1, mid + 1, r)
+    return tree[id]
+  }
+  initRec(1, 0, n - 1)
+
+  const afterValues = values.map((v, i) => (i >= ul && i <= ur ? v + delta : v))
+  const deltaStr = (delta >= 0 ? '+' : '') + delta
+  const view = { values, afterValues, nodes, maxDepth, update: [ul, ur, delta], query: [ql, qr] }
+  const frames = new Frames()
+
+  const covered = []
+  const pushed = []
+  const queried = []
+  const pruned = []
+
+  const snapshot = extra => ({
+    view,
+    tree: { ...tree },
+    lazy: { ...lazy },
+    covered: covered.slice(),
+    pushed: pushed.slice(),
+    queried: queried.slice(),
+    pruned: pruned.slice(),
+    ...extra
+  })
+
+  frames.push(snapshot({
+    phase: 'init',
+    vars: { phase: 'init', update: `[${ul}..${ur}] ${deltaStr}`, query: `[${ql}..${qr}]` },
+    explain: 'Built segment tree over [0..' + (n - 1) + ']. Next: range-add [' + ul + '..' + ur + '] ' + deltaStr + ' leaving deferred lazy[] tags on covered nodes.'
+  }))
+
+  const applyTag = (id, l, r, val) => {
+    tree[id] += val * (r - l + 1)
+    if (l < r) lazy[id] += val
+  }
+
+  const pushDown = (id, l, r, phase) => {
+    const tag = lazy[id]
+    if (tag === 0 || l === r) return
+    const mid = (l + r) >> 1
+    applyTag(id * 2, l, mid, tag)
+    applyTag(id * 2 + 1, mid + 1, r, tag)
+    lazy[id] = 0
+    pushed.push(id)
+    const tagStr = (tag >= 0 ? '+' : '') + tag
+    frames.push(snapshot({
+      phase,
+      active: id,
+      pushedNow: id,
+      pushChildren: [id * 2, id * 2 + 1],
+      vars: { phase: 'push', node: id, range: `[${l}..${r}]`, pushedTag: tagStr, leftSum: tree[id * 2], rightSum: tree[id * 2 + 1] },
+      explain: 'push() on node ' + id + ' [' + l + '..' + r + ']: propagate lazy ' + tagStr + ' down to children ' + (id * 2) + ' and ' + (id * 2 + 1) + ', then clear lazy[' + id + '].'
+    }))
+  }
+
+  const rangeAdd = (id, l, r) => {
+    if (r < ul || l > ur) {
+      pruned.push(id)
+      frames.push(snapshot({
+        phase: 'update',
+        active: id,
+        vars: { phase: 'update', node: id, range: `[${l}..${r}]`, action: 'pruned' },
+        explain: 'Node ' + id + ' [' + l + '..' + r + '] is disjoint from [' + ul + '..' + ur + ']: prune immediately.'
+      }))
+      return
+    }
+    if (ul <= l && r <= ur) {
+      applyTag(id, l, r, delta)
+      covered.push(id)
+      frames.push(snapshot({
+        phase: 'update',
+        active: id,
+        vars: { phase: 'update', node: id, range: `[${l}..${r}]`, sum: tree[id], lazy: lazy[id], action: 'covered' },
+        explain: l < r
+          ? 'Node ' + id + ' [' + l + '..' + r + '] is fully covered: sum += ' + delta + '×' + (r - l + 1) + ' → ' + tree[id] + ' and defer lazy[' + id + '] = ' + deltaStr + '.'
+          : 'Leaf ' + id + ' [' + l + '] is fully covered: update sum directly to ' + tree[id] + '.'
+      }))
+      return
+    }
+    pushDown(id, l, r, 'update')
+    const mid = (l + r) >> 1
+    rangeAdd(id * 2, l, mid)
+    rangeAdd(id * 2 + 1, mid + 1, r)
+    tree[id] = tree[id * 2] + tree[id * 2 + 1]
+    frames.push(snapshot({
+      phase: 'update',
+      active: id,
+      vars: { phase: 'update', node: id, range: `[${l}..${r}]`, sum: tree[id], action: 'pull' },
+      explain: 'Pull up node ' + id + ' [' + l + '..' + r + ']: sum = ' + tree[id * 2] + ' + ' + tree[id * 2 + 1] + ' = ' + tree[id] + '.'
+    }))
+  }
+
+  rangeAdd(1, 0, n - 1)
+
+  // Clear update pruned list before query so query pruned nodes stand out cleanly
+  pruned.length = 0
+  let runningSum = 0
+  frames.push(snapshot({
+    phase: 'query',
+    runningSum: 0,
+    vars: { phase: 'query', query: `[${ql}..${qr}]`, deferredTags: Object.values(lazy).filter(v => v !== 0).length, sum: 0 },
+    explain: 'Range update done with ' + Object.values(lazy).filter(v => v !== 0).length + ' deferred lazy tag(s). Now query sum([' + ql + '..' + qr + ']), pushing only along the path.'
+  }))
+
+  const rangeSum = (id, l, r) => {
+    if (r < ql || l > qr) {
+      pruned.push(id)
+      frames.push(snapshot({
+        phase: 'query',
+        active: id,
+        runningSum,
+        vars: { phase: 'query', node: id, range: `[${l}..${r}]`, action: 'pruned', sum: runningSum },
+        explain: 'Node ' + id + ' [' + l + '..' + r + '] is disjoint from query [' + ql + '..' + qr + ']: prune and return 0.'
+      }))
+      return 0
+    }
+    if (ql <= l && r <= qr) {
+      queried.push(id)
+      runningSum += tree[id]
+      frames.push(snapshot({
+        phase: 'query',
+        active: id,
+        runningSum,
+        vars: { phase: 'query', node: id, range: `[${l}..${r}]`, action: 'queried', add: tree[id], sum: runningSum },
+        explain: 'Node ' + id + ' [' + l + '..' + r + '] lies inside [' + ql + '..' + qr + ']: fold sum = ' + tree[id] + ' directly (running sum = ' + runningSum + ').'
+      }))
+      return tree[id]
+    }
+    pushDown(id, l, r, 'query')
+    const mid = (l + r) >> 1
+    return rangeSum(id * 2, l, mid) + rangeSum(id * 2 + 1, mid + 1, r)
+  }
+
+  const answer = rangeSum(1, 0, n - 1)
+  frames.push(snapshot({
+    phase: 'done',
+    runningSum: answer,
+    answer,
+    vars: { phase: 'done', query: `[${ql}..${qr}]`, pushedNodes: pushed.length, remainingLazy: Object.values(lazy).filter(v => v !== 0).length, answer },
+    explain: 'sum([' + ql + '..' + qr + ']) = ' + answer + ' with ' + pushed.length + ' lazy push(es); untouched subtrees keep their lazy tags.'
+  }))
+
+  return {
+    frames: frames.list,
+    summary: 'sum[' + ql + '..' + qr + '] = ' + answer,
+    answer,
+    tree: { ...tree },
+    lazy: { ...lazy },
+    pushed: pushed.slice()
+  }
+}
+
+export function renderLazySegmentTree(g, frame) {
+  const { values, afterValues, nodes, maxDepth, update, query } = frame.view
+  const n = values.length
+  const stride = Math.max(50, Math.min(62, Math.floor(420 / n)))
+  const boxW = Math.min(46, stride - 6)
+  const boxH = 26
+  const rowGap = 54
+  const padX = 30
+  const topY = 18
+  const byId = new Map(nodes.map(node => [node.id, node]))
+  const posOf = node => [padX + node.slot * stride, topY + node.depth * rowGap]
+
+  for (const node of nodes) {
+    const [px, py] = posOf(node)
+    for (const childId of [node.leftId, node.rightId]) {
+      if (!childId) continue
+      const child = byId.get(childId)
+      const [cx, cy] = posOf(child)
+      const isPushEdge = frame.pushedNow === node.id && frame.pushChildren?.includes(childId)
+      const edgeActive = isPushEdge || frame.queried?.includes(childId) || frame.active === childId
+      const attrs = {
+        x1: px,
+        y1: py + boxH,
+        x2: cx,
+        y2: cy,
+        class: 'viz-edge' + (edgeActive && !isPushEdge ? ' is-active' : ''),
+        'stroke-width': isPushEdge ? 2.4 : edgeActive ? 2 : 1.3
+      }
+      if (isPushEdge) {
+        attrs.stroke = '#f26b61'
+        attrs['stroke-dasharray'] = '4 2'
+      }
+      g.append(svg('line', attrs))
+    }
+  }
+
+  for (const node of nodes) {
+    const [cx, cy] = posOf(node)
+    const val = frame.tree?.[node.id]
+    const tag = frame.lazy?.[node.id] ?? 0
+    let cls = 'is-alt'
+    if (frame.covered?.includes(node.id)) cls = 'is-window'
+    if (frame.pushed?.includes(node.id)) cls = 'is-bad'
+    if (frame.pruned?.includes(node.id)) cls = 'is-dim'
+    if (frame.queried?.includes(node.id)) cls = 'is-good'
+    if (frame.active === node.id && frame.pushedNow !== node.id) cls = 'is-active'
+    cell(g, cx - boxW / 2, cy, boxW, boxH, val ?? '·', cls)
+
+    // Crisp square lazy badge in top-right corner when lazy[id] !== 0
+    if (tag !== 0) {
+      const tagStr = (tag > 0 ? '+' : '') + tag
+      const bw = Math.max(20, tagStr.length * 6 + 6)
+      const bx = cx + boxW / 2 - bw + 4
+      const by = cy - 9
+      g.append(svg('rect', { x: bx, y: by, width: bw, height: 13, fill: '#331a17', stroke: '#f26b61', 'stroke-width': 1.2 }))
+      g.append(svg('text', { x: bx + bw / 2, y: by + 6.5, fill: '#f26b61', 'font-size': 9, 'font-weight': 700, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, tagStr))
+    }
+
+    const rangeLabel = node.l === node.r ? '[' + node.l + ']' : '[' + node.l + '..' + node.r + ']'
+    const lblCls = frame.pushedNow === node.id ? 'is-bad' : frame.queried?.includes(node.id) ? 'is-good' : 'is-muted'
+    label(g, cx, cy + boxH + 11, rangeLabel, lblCls)
+  }
+
+  const baseY = topY + (maxDepth + 1) * rowGap + 14
+  const shownValues = frame.phase === 'init' ? values : afterValues
+  const [ul, ur] = update
+  const [ql, qr] = query
+  shownValues.forEach((v, i) => {
+    const cx = padX + i * stride
+    const inActiveRange = frame.phase === 'update' ? (i >= ul && i <= ur) : frame.phase !== 'init' && (i >= ql && i <= qr)
+    cell(g, cx - boxW / 2, baseY, boxW, 24, v, inActiveRange ? 'is-window' : '')
+    label(g, cx, baseY + 36, i, 'is-muted')
+  })
+
+  if (frame.phase === 'update') {
+    const x1 = padX + ul * stride - boxW / 2 - 3
+    const x2 = padX + ur * stride + boxW / 2 + 3
+    g.append(svg('rect', { x: x1, y: baseY - 3, width: x2 - x1, height: 30, fill: 'none', stroke: '#f26b61', 'stroke-width': 1.5, 'stroke-dasharray': '4 2' }))
+  } else if (frame.phase === 'query' || frame.phase === 'done') {
+    const x1 = padX + ql * stride - boxW / 2 - 3
+    const x2 = padX + qr * stride + boxW / 2 + 3
+    g.append(svg('rect', { x: x1, y: baseY - 3, width: x2 - x1, height: 30, class: 'viz-outline' }))
+  }
+
+  const width = Math.max(280, padX * 2 + (n - 1) * stride + boxW / 2 + 12)
+  return { width, height: baseY + 46 }
+}
+
+// ---- lesson: binary_lifting_lca ----
+export function parseBinaryLifting(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  const parts = trimmed.split(/[|;]/).map(part => part.trim()).filter(Boolean)
+  if (!parts.length || parts.length > 2) return undefined
+  const rawParent = parts[0].split(/[\s,]+/).filter(Boolean).map(tok => (tok === '-' ? -1 : Number(tok)))
+  if (rawParent.length < 3 || rawParent.length > 10 || rawParent.some(v => !Number.isInteger(v))) return undefined
+  const n = rawParent.length
+  if (rawParent[0] !== -1) return undefined
+  const children = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) {
+    const p = rawParent[i]
+    if (p < 0 || p >= n || p === i) return undefined
+    children[p].push(i)
+  }
+  // Verify every node is reachable from root 0 (valid rooted tree, no cycles)
+  const visited = new Array(n).fill(false)
+  const queue = [0]
+  visited[0] = true
+  let count = 0
+  while (queue.length) {
+    const cur = queue.shift()
+    count++
+    for (const nxt of children[cur]) {
+      if (visited[nxt]) return undefined
+      visited[nxt] = true
+      queue.push(nxt)
+    }
+  }
+  if (count !== n) return undefined
+  let u = n - 1
+  let v = Math.max(1, n - 2)
+  if (parts.length === 2) {
+    const q = splitNumbers(parts[1])
+    if (q.length !== 2 || q.some(x => !Number.isInteger(x) || x < 0 || x >= n)) return undefined
+    ;[u, v] = q
+  }
+  return { parent: rawParent, query: [u, v] }
+}
+
+export function buildBinaryLifting(preset) {
+  const parent = preset.parent.slice()
+  const n = parent.length
+  const [origU, origV] = preset.query
+  const children = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) children[parent[i]].push(i)
+
+  const depth = new Array(n).fill(0)
+  const slot = new Array(n).fill(0)
+  let leaves = 0
+  const place = (node, d) => {
+    depth[node] = d
+    if (!children[node].length) {
+      slot[node] = leaves++
+      return slot[node]
+    }
+    const childSlots = children[node].map(ch => place(ch, d + 1))
+    slot[node] = (childSlots[0] + childSlots.at(-1)) / 2
+    return slot[node]
+  }
+  place(0, 0)
+  const maxDepth = Math.max(...depth)
+  const xGap = leaves > 1 ? Math.min(54, Math.floor(170 / (leaves - 1))) : 0
+  const yGap = maxDepth > 0 ? Math.min(44, Math.floor(185 / maxDepth)) : 40
+  const treeW = Math.max(170, (leaves - 1) * xGap + 64)
+  const pos = Array.from({ length: n }, (_, i) => [32 + slot[i] * xGap, 26 + depth[i] * yGap])
+
+  const log = Math.max(1, Math.floor(Math.log2(Math.max(1, maxDepth))) + 1)
+  const up = Array.from({ length: n }, () => new Array(log).fill(0))
+  for (let i = 0; i < n; i++) up[i][0] = parent[i] === -1 ? 0 : parent[i]
+  for (let k = 1; k < log; k++) {
+    for (let i = 0; i < n; i++) up[i][k] = up[up[i][k - 1]][k - 1]
+  }
+
+  const view = { n, parent, depth, up, log, pos, treeW, maxDepth, query: [origU, origV] }
+  const frames = new Frames()
+  const jumps = []
+
+  let u = origU
+  let v = origV
+
+  frames.push({
+    view,
+    phase: 'table',
+    u,
+    v,
+    jumps: [],
+    vars: { phase: 'table', u, v, [`depth[${u}]`]: depth[u], [`depth[${v}]`]: depth[v], LOG: log },
+    explain: 'Precomputed depth[] and jump table up[node][k] = 2^k-th ancestor. Query lca(' + origU + ', ' + origV + ').'
+  })
+
+  if (depth[u] < depth[v]) {
+    ;[u, v] = [v, u]
+    frames.push({
+      view,
+      phase: 'equalize',
+      u,
+      v,
+      jumps: [],
+      vars: { phase: 'step 1', u, v, diff: depth[u] - depth[v] },
+      explain: 'Swap so u = ' + u + ' (depth ' + depth[u] + ') is at least as deep as v = ' + v + ' (depth ' + depth[v] + ').'
+    })
+  }
+
+  const diff = depth[u] - depth[v]
+  if (diff > 0) {
+    for (let k = log - 1; k >= 0; k--) {
+      if ((diff >> k) & 1) {
+        const prev = u
+        u = up[u][k]
+        const arc = { from: prev, to: u, k, who: 'u' }
+        jumps.push(arc)
+        frames.push({
+          view,
+          phase: 'equalize',
+          u,
+          v,
+          k,
+          tableReads: [[prev, k]],
+          jumps: jumps.slice(),
+          activeJumps: [arc],
+          vars: { phase: 'step 1', diff, k, step: 1 << k, u, v, depthU: depth[u], depthV: depth[v] },
+          explain: 'Step 1 (equalize depth): bit ' + k + ' of diff = ' + diff + ' is 1, so lift u from ' + prev + ' by 2^' + k + ' = ' + (1 << k) + ' to up[' + prev + '][' + k + '] = ' + u + '.'
+        })
+      }
+    }
+  }
+
+  if (u === v) {
+    frames.push({
+      view,
+      phase: 'done',
+      u,
+      v,
+      lca: u,
+      jumps: jumps.slice(),
+      vars: { phase: 'done', u, v, lca: u },
+      explain: 'After equalizing depths, u = v = ' + u + ': one node is an ancestor of the other, so lca(' + origU + ', ' + origV + ') = ' + u + '.'
+    })
+    return { frames: frames.list, summary: 'lca(' + origU + ', ' + origV + ') = ' + u, lca: u, depth: depth.slice(), up: up.map(r => r.slice()) }
+  }
+
+  for (let k = log - 1; k >= 0; k--) {
+    const nu = up[u][k]
+    const nv = up[v][k]
+    if (nu !== nv) {
+      const prevU = u
+      const prevV = v
+      u = nu
+      v = nv
+      const a1 = { from: prevU, to: u, k, who: 'u' }
+      const a2 = { from: prevV, to: v, k, who: 'v' }
+      jumps.push(a1, a2)
+      frames.push({
+        view,
+        phase: 'lift',
+        u,
+        v,
+        k,
+        tableReads: [[prevU, k], [prevV, k]],
+        jumps: jumps.slice(),
+        activeJumps: [a1, a2],
+        vars: { phase: 'step 2', k, step: 1 << k, [`up[${prevU}][${k}]`]: u, [`up[${prevV}][${k}]`]: v, action: 'lift both' },
+        explain: 'Step 2 (k=' + k + '): up[' + prevU + '][' + k + '] = ' + u + ' ≠ up[' + prevV + '][' + k + '] = ' + v + ', so lift both nodes by 2^' + k + '.'
+      })
+    } else {
+      frames.push({
+        view,
+        phase: 'lift',
+        u,
+        v,
+        k,
+        tableReads: [[u, k], [v, k]],
+        jumps: jumps.slice(),
+        activeJumps: [],
+        vars: { phase: 'step 2', k, step: 1 << k, [`up[${u}][${k}]`]: nu, [`up[${v}][${k}]`]: nv, action: 'skip' },
+        explain: 'Step 2 (k=' + k + '): up[' + u + '][' + k + '] = up[' + v + '][' + k + '] = ' + nu + ' (at or above LCA), so skip 2^' + k + '.'
+      })
+    }
+  }
+
+  const lca = up[u][0]
+  const f1 = { from: u, to: lca, k: 0, who: 'u' }
+  const f2 = { from: v, to: lca, k: 0, who: 'v' }
+  jumps.push(f1, f2)
+  frames.push({
+    view,
+    phase: 'done',
+    u,
+    v,
+    k: 0,
+    lca,
+    tableReads: [[u, 0]],
+    jumps: jumps.slice(),
+    activeJumps: [f1, f2],
+    vars: { phase: 'step 3', u, v, [`up[${u}][0]`]: lca, lca },
+    explain: 'Step 3: u = ' + u + ' and v = ' + v + ' sit directly below their LCA, so lca(' + origU + ', ' + origV + ') = up[' + u + '][0] = ' + lca + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'lca(' + origU + ', ' + origV + ') = ' + lca,
+    lca,
+    depth: depth.slice(),
+    up: up.map(r => r.slice())
+  }
+}
+
+export function renderBinaryLifting(g, frame) {
+  const { n, parent, depth, up, log, pos, treeW } = frame.view
+  const radius = 12
+
+  // Tree edges
+  for (let i = 1; i < n; i++) {
+    const p = parent[i]
+    g.append(svg('line', {
+      x1: pos[p][0],
+      y1: pos[p][1],
+      x2: pos[i][0],
+      y2: pos[i][1],
+      class: 'viz-edge',
+      'stroke-width': 1.4
+    }))
+  }
+
+  // Curved 2^k lift arcs
+  const activeSet = new Set((frame.activeJumps ?? []).map(a => `${a.from}->${a.to}:${a.k}:${a.who}`))
+  for (const arc of frame.jumps ?? []) {
+    const key = `${arc.from}->${arc.to}:${arc.k}:${arc.who}`
+    const isAct = activeSet.has(key)
+    const [x1, y1] = pos[arc.from]
+    const [x2, y2] = pos[arc.to]
+    const side = arc.who === 'u' ? -1 : 1
+    const bulge = side * (22 + arc.k * 10)
+    const stroke = isAct ? (arc.who === 'u' ? '#46c94c' : '#f26b61') : '#52525b'
+    drawJumpArc(g, x1, y1, x2, y2, bulge, {
+      stroke,
+      width: isAct ? 2.2 : 1.2,
+      dash: isAct ? '' : '3 2',
+      opacity: isAct ? 1 : 0.45,
+      trimStart: radius + 1,
+      trimEnd: radius + 2,
+      text: isAct ? '2^' + arc.k : '',
+      textCls: arc.who === 'u' ? 'is-bright' : 'is-bad'
+    })
+  }
+
+  // Tree nodes
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const isLca = frame.lca === i
+    const isU = frame.u === i
+    const isV = frame.v === i
+    const cls = isLca ? ' is-active' : isU ? ' is-good' : ''
+    const attrs = { cx: x, cy: y, r: radius, class: 'viz-node' + cls }
+    if (isV && !isLca && !isU) {
+      attrs.fill = '#331a17'
+      attrs.stroke = '#f26b61'
+      attrs['stroke-width'] = 2
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 3.5, i, isLca || isU || isV ? 'is-bright' : '')
+    const tag = isLca ? 'LCA' : isU && isV ? 'u=v' : isU ? 'u' : isV ? 'v' : 'd' + depth[i]
+    label(g, x, y + 23, tag, isLca || isU ? 'is-good' : isV ? 'is-bad' : 'is-muted')
+  }
+
+  // Right side: binary lifting table up[v][k]
+  const tableX = treeW + 18
+  const colW = 30
+  const rowH = 21
+  const headerY = 14
+  label(g, tableX + 12, headerY, 'v', 'is-muted')
+  label(g, tableX + 38, headerY, 'd', 'is-muted')
+  for (let k = 0; k < log; k++) {
+    label(g, tableX + 64 + k * colW + 12, headerY, '2^' + k, frame.k === k ? 'is-bright' : 'is-muted')
+  }
+  const readSet = new Set((frame.tableReads ?? []).map(([node, k]) => node + ':' + k))
+  for (let i = 0; i < n; i++) {
+    const ry = headerY + 8 + i * rowH
+    const isU = frame.u === i
+    const isV = frame.v === i
+    const isLca = frame.lca === i
+    const idCls = isLca ? 'is-active' : isU ? 'is-good' : isV ? 'is-bad' : 'is-alt'
+    cell(g, tableX, ry, 24, rowH - 3, i, idCls)
+    cell(g, tableX + 26, ry, 24, rowH - 3, depth[i], 'is-dim')
+    for (let k = 0; k < log; k++) {
+      const isRead = readSet.has(i + ':' + k)
+      cell(g, tableX + 62 + k * colW, ry, colW - 4, rowH - 3, up[i][k], isRead ? 'is-active' : 'is-alt')
+    }
+  }
+
+  const treeH = Math.max(...pos.map(([, y]) => y)) + 34
+  const tableH = headerY + 12 + n * rowH
+  const totalW = tableX + 62 + log * colW + 10
+  return { width: Math.max(380, totalW), height: Math.max(treeH, tableH) }
+}
+
+// ---- lesson: bitmask_dp (Minimum Cost Hamiltonian Path / TSP) ----
+export function parseBitmaskDp(text) {
+  const nums = splitNumbers(text)
+  if (nums.length === 6) {
+    if (nums.some(v => !Number.isInteger(v) || v < 1 || v > 99)) return undefined
+    const [e01, e02, e03, e12, e13, e23] = nums
+    return {
+      cost: [
+        [0, e01, e02, e03],
+        [e01, 0, e12, e13],
+        [e02, e12, 0, e23],
+        [e03, e13, e23, 0]
+      ]
+    }
+  }
+  if (nums.length === 16) {
+    if (nums.some(v => !Number.isInteger(v) || v < 0 || v > 99)) return undefined
+    const cost = Array.from({ length: 4 }, (_, r) => nums.slice(r * 4, r * 4 + 4))
+    for (let i = 0; i < 4; i++) {
+      if (cost[i][i] !== 0) return undefined
+      for (let j = 0; j < 4; j++) {
+        if (i !== j && cost[i][j] < 1) return undefined
+      }
+    }
+    return { cost }
+  }
+  return undefined
+}
+
+export function buildBitmaskDp(preset) {
+  const n = 4
+  const cost = preset.cost.map(row => row.slice())
+  const oddMasks = [1, 3, 5, 9, 7, 11, 13, 15]
+  const bin = mask => mask.toString(2).padStart(n, '0')
+  const dp = Array.from({ length: 1 << n }, () => new Array(n).fill(Infinity))
+  const prev = Array.from({ length: 1 << n }, () => new Array(n).fill(-1))
+  dp[1][0] = 0
+  const snap = () => Object.fromEntries(oddMasks.map(m => [m, dp[m].map(v => (v === Infinity ? null : v))]))
+  const view = { n, cost, oddMasks }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    dp: snap(),
+    vars: { phase: 'init', start: 0, mask: '0001', 'dp[0001][0]': 0 },
+    explain: 'Start Hamiltonian path at node 0: dp[0001][0] = 0. Expand subsets by popcount via dp[mask][u] + cost(u, v) → dp[mask | 1<<v][v].'
+  })
+
+  for (const mask of oddMasks) {
+    if (mask === (1 << n) - 1) continue
+    for (let u = 0; u < n; u++) {
+      if (dp[mask][u] === Infinity) continue
+      for (let v = 0; v < n; v++) {
+        if (mask & (1 << v)) continue
+        const nextMask = mask | (1 << v)
+        const cand = dp[mask][u] + cost[u][v]
+        const old = dp[nextMask][v]
+        const improved = cand < old
+        if (improved) {
+          dp[nextMask][v] = cand
+          prev[nextMask][v] = u
+        }
+        frames.push({
+          view,
+          phase: 'transition',
+          fromMask: mask,
+          toMask: nextMask,
+          u,
+          v,
+          edge: [u, v],
+          cand,
+          improved,
+          dp: snap(),
+          vars: { mask: bin(mask), u, v, nextMask: bin(nextMask), cost: cand, best: dp[nextMask][v], improved: improved ? 'yes' : 'no' },
+          explain: improved
+            ? 'Relax ' + bin(mask) + ' (u=' + u + ') → ' + bin(nextMask) + ' (v=' + v + '): ' + (cand - cost[u][v]) + ' + ' + cost[u][v] + ' = ' + cand + (old === Infinity ? ' (first path).' : ' < ' + old + ', improved!')
+            : 'Check ' + bin(mask) + ' (u=' + u + ') → ' + bin(nextMask) + ' (v=' + v + '): ' + (cand - cost[u][v]) + ' + ' + cost[u][v] + ' = ' + cand + ' ≥ ' + old + ', keep existing best.'
+        })
+      }
+    }
+  }
+
+  const fullMask = (1 << n) - 1
+  let bestEnd = 1
+  for (let u = 2; u < n; u++) {
+    if (dp[fullMask][u] < dp[fullMask][bestEnd]) bestEnd = u
+  }
+  const bestCost = dp[fullMask][bestEnd]
+  const path = []
+  let curMask = fullMask
+  let curNode = bestEnd
+  while (curNode !== -1) {
+    path.push(curNode)
+    const p = prev[curMask][curNode]
+    curMask ^= 1 << curNode
+    curNode = p
+  }
+  path.reverse()
+
+  frames.push({
+    view,
+    phase: 'done',
+    bestEnd,
+    bestCost,
+    path: path.slice(),
+    dp: snap(),
+    vars: { phase: 'done', fullMask: '1111', end: bestEnd, minCost: bestCost, path: path.join('→') },
+    explain: 'Minimum Hamiltonian path from 0 visits all 4 nodes via ' + path.join(' → ') + ' with total cost ' + bestCost + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'min path ' + bestCost + ' (' + path.join('→') + ')',
+    bestCost,
+    path: path.slice(),
+    dp: snap()
+  }
+}
+
+export function renderBitmaskDp(g, frame) {
+  const { n, cost, oddMasks } = frame.view
+  const bin = mask => mask.toString(2).padStart(n, '0')
+  const pos = [[42, 46], [154, 46], [154, 158], [42, 158]]
+  const radius = 15
+
+  const pathEdges = new Set()
+  if (frame.path) {
+    for (let i = 0; i + 1 < frame.path.length; i++) {
+      pathEdges.add(frame.path[i] + '-' + frame.path[i + 1])
+      pathEdges.add(frame.path[i + 1] + '-' + frame.path[i])
+    }
+  }
+
+  const pairs = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]]
+  for (const [a, b] of pairs) {
+    const isAct = frame.edge && ((frame.edge[0] === a && frame.edge[1] === b) || (frame.edge[0] === b && frame.edge[1] === a))
+    const onBest = pathEdges.has(a + '-' + b)
+    const attrs = {
+      x1: pos[a][0],
+      y1: pos[a][1],
+      x2: pos[b][0],
+      y2: pos[b][1],
+      class: 'viz-edge' + (onBest || (isAct && frame.improved) ? ' is-active' : ''),
+      'stroke-width': onBest ? 2.8 : isAct ? 2.4 : 1.3
+    }
+    if (isAct && !frame.improved) {
+      attrs.stroke = '#f26b61'
+      attrs['stroke-dasharray'] = '4 2'
+    }
+    g.append(svg('line', attrs))
+
+    const isDiag = (a === 0 && b === 2) || (a === 1 && b === 3)
+    const t = isDiag ? (a === 0 ? 0.32 : 0.68) : 0.5
+    const lx = pos[a][0] + (pos[b][0] - pos[a][0]) * t
+    const ly = pos[a][1] + (pos[b][1] - pos[a][1]) * t + (a === 0 && b === 1 ? -7 : a === 2 && b === 3 ? 12 : a === 3 && b === 0 ? 0 : 0)
+    const ox = a === 3 && b === 0 ? -12 : a === 1 && b === 2 ? 12 : 0
+    const wText = cost[a][b] === cost[b][a] ? String(cost[a][b]) : (isAct ? String(cost[frame.edge[0]][frame.edge[1]]) : cost[a][b] + '/' + cost[b][a])
+    label(g, lx + ox, ly, wText, isAct ? (frame.improved ? 'is-bright' : 'is-bad') : onBest ? 'is-good' : 'is-muted')
+  }
+
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const inMask = frame.fromMask !== undefined && Boolean(frame.fromMask & (1 << i))
+    const isU = frame.u === i
+    const isV = frame.v === i
+    const onBest = frame.path?.includes(i)
+    const cls = isV && frame.improved ? ' is-active' : isU || onBest ? ' is-good' : ''
+    const attrs = { cx: x, cy: y, r: radius, class: 'viz-node' + cls }
+    if (isV && !frame.improved) {
+      attrs.fill = '#331a17'
+      attrs.stroke = '#f26b61'
+      attrs['stroke-width'] = 2
+    } else if (inMask && !isU && !isV && !onBest) {
+      attrs.fill = '#1d2c1e'
+      attrs.stroke = '#157a1a'
+      attrs['stroke-width'] = 1.6
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 4, i, isV || isU || onBest ? 'is-bright' : '')
+  }
+  label(g, 98, 194, frame.phase === 'done' ? 'best: ' + frame.path.join(' → ') + ' (' + frame.bestCost + ')' : 'start = 0  ·  4-node graph', frame.phase === 'done' ? 'is-bright' : 'is-muted')
+
+  // Right: Bitmask DP table (0001..1111 x u=0..3)
+  const tableX = 200
+  const maskColW = 46
+  const colW = 38
+  const rowH = 22
+  const topY = 22
+  label(g, tableX + maskColW / 2, 12, 'mask', 'is-muted')
+  for (let u = 0; u < n; u++) {
+    label(g, tableX + maskColW + u * colW + (colW - 4) / 2, 12, 'u=' + u, 'is-muted')
+  }
+
+  oddMasks.forEach((mask, ri) => {
+    const ry = topY + ri * rowH
+    const isSrcMask = frame.fromMask === mask
+    const isDstMask = frame.toMask === mask
+    const maskCls = mask === 15 && frame.phase === 'done' ? 'is-good' : isDstMask ? 'is-active' : isSrcMask ? 'is-window' : 'is-dim'
+    cell(g, tableX, ry, maskColW - 4, rowH - 3, bin(mask), maskCls)
+    for (let u = 0; u < n; u++) {
+      const val = frame.dp?.[mask]?.[u]
+      const valid = Boolean(mask & (1 << u))
+      let cls = valid ? 'is-alt' : 'is-dim'
+      if (isSrcMask && frame.u === u) cls = 'is-window'
+      if (isDstMask && frame.v === u) cls = frame.improved ? 'is-active' : 'is-bad'
+      if (frame.phase === 'done' && mask === 15 && frame.bestEnd === u) cls = 'is-good'
+      cell(g, tableX + maskColW + u * colW, ry, colW - 4, rowH - 3, !valid ? '·' : val === null || val === undefined ? '∞' : val, cls)
+    }
+  })
+
+  return { width: tableX + maskColW + n * colW + 10, height: Math.max(208, topY + oddMasks.length * rowH + 8) }
+}
+
+// ---- lesson: trie_prefix_tree (Trie Insert & Prefix Count) ----
+export function parseTrie(text) {
+  const trimmed = String(text ?? '').trim().toLowerCase()
+  if (!trimmed) return undefined
+  const parts = trimmed.split(/[|;]/).map(part => part.trim()).filter(Boolean)
+  if (!parts.length || parts.length > 2) return undefined
+  const words = parts[0].split(/[\s,]+/).filter(Boolean)
+  if (words.length < 2 || words.length > 6) return undefined
+  if (words.some(w => !/^[a-z]{1,6}$/.test(w))) return undefined
+  let prefix = words[0].slice(0, Math.min(2, words[0].length))
+  if (parts.length === 2) {
+    const pTokens = parts[1].split(/[\s,]+/).filter(Boolean)
+    if (pTokens.length !== 1 || !/^[a-z]{1,6}$/.test(pTokens[0])) return undefined
+    prefix = pTokens[0]
+  }
+  // Ensure total trie size stays legible
+  const seen = new Set([''])
+  for (const w of words) {
+    for (let i = 1; i <= w.length; i++) seen.add(w.slice(0, i))
+  }
+  if (seen.size > 22) return undefined
+  return { words, prefix }
+}
+
+export function buildTrie(preset) {
+  const words = preset.words.slice()
+  const prefix = preset.prefix
+
+  // Pre-build final trie topology for deterministic, non-jumping layout
+  const staticNodes = [{ id: 0, ch: '*', parent: -1, depth: 0, children: {} }]
+  for (const word of words) {
+    let cur = 0
+    for (const ch of word) {
+      if (staticNodes[cur].children[ch] === undefined) {
+        const id = staticNodes.length
+        staticNodes[cur].children[ch] = id
+        staticNodes.push({ id, ch, parent: cur, depth: staticNodes[cur].depth + 1, children: {} })
+      }
+      cur = staticNodes[cur].children[ch]
+    }
+  }
+
+  const slot = new Array(staticNodes.length).fill(0)
+  let leaves = 0
+  const place = id => {
+    const keys = Object.keys(staticNodes[id].children).sort()
+    if (!keys.length) {
+      slot[id] = leaves++
+      return slot[id]
+    }
+    const childSlots = keys.map(k => place(staticNodes[id].children[k]))
+    slot[id] = (childSlots[0] + childSlots.at(-1)) / 2
+    return slot[id]
+  }
+  place(0)
+  const maxDepth = Math.max(...staticNodes.map(n => n.depth))
+  const xGap = leaves > 1 ? Math.max(44, Math.min(62, Math.floor(340 / (leaves - 1)))) : 0
+  const yGap = 48
+  const padX = 36
+  const topY = 56
+  const pos = staticNodes.map(n => [padX + slot[n.id] * xGap, topY + n.depth * yGap])
+  const view = { words, prefix, staticNodes, pos, width: Math.max(360, padX * 2 + Math.max(1, leaves - 1) * xGap + 42), height: topY + maxDepth * yGap + 46 }
+
+  const frames = new Frames()
+  const created = new Set([0])
+  const pass = { 0: 0 }
+  const end = { 0: 0 }
+
+  frames.push({
+    view,
+    phase: 'init',
+    created: [...created],
+    pass: { ...pass },
+    end: { ...end },
+    insertedCount: 0,
+    vars: { phase: 'init', words: words.length, prefix, nodes: 1 },
+    explain: 'Start with an empty root (*). Insert ' + words.length + ' word(s) character-by-character, incrementing pass counts along each path.'
+  })
+
+  words.forEach((word, wordIdx) => {
+    let cur = 0
+    pass[0]++
+    const path = [0]
+    for (let ci = 0; ci < word.length; ci++) {
+      const ch = word[ci]
+      const nxt = staticNodes[cur].children[ch]
+      const isNew = !created.has(nxt)
+      created.add(nxt)
+      pass[nxt] = (pass[nxt] ?? 0) + 1
+      end[nxt] = end[nxt] ?? 0
+      cur = nxt
+      path.push(cur)
+      frames.push({
+        view,
+        phase: 'insert',
+        wordIdx,
+        word,
+        charIdx: ci,
+        activeNode: cur,
+        createdNow: isNew ? cur : null,
+        path: path.slice(),
+        created: [...created],
+        pass: { ...pass },
+        end: { ...end },
+        insertedCount: wordIdx,
+        vars: { phase: 'insert', word, char: ch, action: isNew ? 'create node' : 'reuse node', pass: pass[cur] },
+        explain: isNew
+          ? 'Insert "' + word + '"[' + ci + '] = \'' + ch + '\': create new child node and set pass = ' + pass[cur] + '.'
+          : 'Insert "' + word + '"[' + ci + '] = \'' + ch + '\': follow shared branch and increment pass to ' + pass[cur] + '.'
+      })
+    }
+    end[cur]++
+    frames.push({
+      view,
+      phase: 'insert',
+      wordIdx,
+      word,
+      charIdx: word.length - 1,
+      activeNode: cur,
+      wordEnd: cur,
+      path: path.slice(),
+      created: [...created],
+      pass: { ...pass },
+      end: { ...end },
+      insertedCount: wordIdx + 1,
+      vars: { phase: 'insert', word, markedEnd: cur, pass: pass[cur], end: end[cur] },
+      explain: 'Finish inserting "' + word + '": mark terminal node with end = ' + end[cur] + ' (pass = ' + pass[cur] + ').'
+    })
+  })
+
+  frames.push({
+    view,
+    phase: 'query',
+    activeNode: 0,
+    queryPath: [0],
+    created: [...created],
+    pass: { ...pass },
+    end: { ...end },
+    insertedCount: words.length,
+    vars: { phase: 'query', prefix, nodes: created.size },
+    explain: 'All words inserted (' + created.size + ' nodes). Now trace prefix query "' + prefix + '" from the root.'
+  })
+
+  let cur = 0
+  const queryPath = [0]
+  let failed = false
+  let missingChar = null
+  for (let ci = 0; ci < prefix.length; ci++) {
+    const ch = prefix[ci]
+    const nxt = staticNodes[cur].children[ch]
+    if (nxt !== undefined && created.has(nxt)) {
+      cur = nxt
+      queryPath.push(cur)
+      frames.push({
+        view,
+        phase: 'query',
+        queryIdx: ci,
+        activeNode: cur,
+        queryPath: queryPath.slice(),
+        created: [...created],
+        pass: { ...pass },
+        end: { ...end },
+        insertedCount: words.length,
+        vars: { phase: 'query', prefix, matched: prefix.slice(0, ci + 1), pass: pass[cur] },
+        explain: 'Match prefix[' + ci + '] = \'' + ch + '\': descend to node \'' + ch + '\' (pass = ' + pass[cur] + ' word(s) share "' + prefix.slice(0, ci + 1) + '").'
+      })
+    } else {
+      failed = true
+      missingChar = ch
+      frames.push({
+        view,
+        phase: 'query',
+        queryIdx: ci,
+        activeNode: cur,
+        queryPath: queryPath.slice(),
+        failed: true,
+        missingChar: ch,
+        created: [...created],
+        pass: { ...pass },
+        end: { ...end },
+        insertedCount: words.length,
+        vars: { phase: 'query', prefix, missing: ch, count: 0 },
+        explain: 'No edge for \'' + ch + '\' from "' + (prefix.slice(0, ci) || '*') + '": prefix "' + prefix + '" does not exist in the trie (count = 0).'
+      })
+      break
+    }
+  }
+
+  const answer = failed ? 0 : (pass[cur] ?? 0)
+  frames.push({
+    view,
+    phase: 'done',
+    activeNode: failed ? cur : cur,
+    queryPath: queryPath.slice(),
+    failed,
+    missingChar,
+    answer,
+    created: [...created],
+    pass: { ...pass },
+    end: { ...end },
+    insertedCount: words.length,
+    vars: { phase: 'done', prefix, count: answer, totalWords: words.length },
+    explain: failed
+      ? 'Prefix query "' + prefix + '" stopped at missing character \'' + missingChar + '\': 0 matching words.'
+      : 'Prefix query "' + prefix + '" reached node \'' + staticNodes[cur].ch + '\' with pass = ' + answer + ' matching word(s).'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'prefix "' + prefix + '" → ' + answer + ' word(s)',
+    answer,
+    nodeCount: staticNodes.length
+  }
+}
+
+export function renderTrie(g, frame) {
+  const { words, prefix, staticNodes, pos, width, height } = frame.view
+  const createdSet = new Set(frame.created ?? [0])
+  const pathSet = new Set(frame.queryPath ?? frame.path ?? [])
+  const radius = 14
+
+  // Top strip: words + query chip
+  let cx = 12
+  words.forEach((w, idx) => {
+    const bw = Math.max(36, w.length * 8 + 12)
+    const cls = frame.phase === 'insert' && frame.wordIdx === idx ? 'is-active' : idx < (frame.insertedCount ?? 0) ? 'is-good' : 'is-dim'
+    cell(g, cx, 8, bw, 20, w, cls)
+    cx += bw + 6
+  })
+  const qText = 'query: ' + prefix
+  const qw = Math.max(64, qText.length * 7 + 12)
+  const qCls = frame.failed ? 'is-bad' : frame.phase === 'done' ? 'is-good' : frame.phase === 'query' ? 'is-active' : 'is-alt'
+  cell(g, cx + 4, 8, qw, 20, qText, qCls)
+  const totalW = Math.max(width, cx + qw + 18)
+
+  // Draw edges between created nodes
+  for (const node of staticNodes) {
+    if (node.parent < 0 || !createdSet.has(node.id)) continue
+    const [px, py] = pos[node.parent]
+    const [nx, ny] = pos[node.id]
+    const onPath = pathSet.has(node.parent) && pathSet.has(node.id)
+    g.append(svg('line', {
+      x1: px,
+      y1: py + radius,
+      x2: nx,
+      y2: ny - radius,
+      class: 'viz-edge' + (onPath ? ' is-active' : ''),
+      'stroke-width': onPath ? 2.2 : 1.3
+    }))
+  }
+
+  // Ghost missing branch on failed query
+  if (frame.failed && frame.missingChar) {
+    const [px, py] = pos[frame.activeNode]
+    const gx = Math.min(totalW - 22, px + 34)
+    const gy = py + 44
+    g.append(svg('line', { x1: px, y1: py + radius, x2: gx, y2: gy - 12, stroke: '#f26b61', 'stroke-width': 1.8, 'stroke-dasharray': '4 2' }))
+    cell(g, gx - 14, gy - 12, 28, 22, frame.missingChar + '?', 'is-bad')
+  }
+
+  // Draw created nodes
+  for (const node of staticNodes) {
+    if (!createdSet.has(node.id)) continue
+    const [x, y] = pos[node.id]
+    const isAct = frame.activeNode === node.id
+    const isEnd = (frame.end?.[node.id] ?? 0) > 0
+    const onPath = pathSet.has(node.id)
+    let cls = isAct ? ' is-active' : isEnd ? ' is-good' : ''
+    const attrs = { cx: x, cy: y, r: radius, class: 'viz-node' + cls }
+    if (frame.failed && isAct) {
+      attrs.fill = '#331a17'
+      attrs.stroke = '#f26b61'
+      attrs['stroke-width'] = 2.2
+    } else if (onPath && !isAct && !isEnd) {
+      attrs.fill = '#1d2c1e'
+      attrs.stroke = '#46c94c'
+      attrs['stroke-width'] = 1.6
+    }
+    g.append(svg('circle', attrs))
+    if (isEnd) {
+      g.append(svg('circle', { cx: x, cy: y, r: radius + 3, fill: 'none', stroke: '#46c94c', 'stroke-width': 1, 'stroke-dasharray': '2 2' }))
+    }
+    label(g, x, y + 4, node.ch, isAct || isEnd ? 'is-bright' : '')
+    const pVal = frame.pass?.[node.id] ?? 0
+    const sub = 'p=' + pVal + (isEnd ? '·E' : '')
+    label(g, x, y + radius + 12, sub, isEnd || (frame.phase === 'done' && !frame.failed && isAct) ? 'is-good' : 'is-muted')
+  }
+
+  const totalH = frame.failed ? Math.max(height, pos[frame.activeNode][1] + 68) : height
+  return { width: totalW, height: totalH }
+}
+
+// ---- lesson: z_algorithm (Z-Array & Active Z-Box [L, R]) ----
+export function parseZAlgorithm(text) {
+  const cleaned = String(text ?? '').toLowerCase().replace(/[^a-z#]/g, '')
+  const letters = cleaned.replace(/#/g, '')
+  if (cleaned.length < 3 || cleaned.length > 14 || letters.length < 2) return undefined
+  return { text: cleaned }
+}
+
+export function buildZAlgorithm(preset) {
+  const s = preset.text
+  const n = s.length
+  const z = new Array(n).fill(0)
+  const sep = s.indexOf('#')
+  const patLen = sep > 0 ? sep : -1
+  let L = 0
+  let R = 0
+  const view = { text: s, patLen }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    z: z.slice(),
+    L,
+    R,
+    computed: 0,
+    vars: { phase: 'init', n, L, R },
+    explain: 'Compute Z[i] = longest common prefix of s and s[i..n−1], maintaining the rightmost Z-box [L, R] matching s[0..R−L].'
+  })
+
+  for (let i = 1; i < n; i++) {
+    let mirrored = false
+    let mirrorK
+    if (i <= R) {
+      mirrorK = i - L
+      z[i] = Math.min(R - i + 1, z[mirrorK])
+      mirrored = true
+      frames.push({
+        view,
+        phase: 'mirror',
+        i,
+        k: mirrorK,
+        L,
+        R,
+        z: z.slice(),
+        computed: i,
+        vars: { i, L, R, k: mirrorK, [`Z[${mirrorK}]`]: z[mirrorK], bound: R - i + 1, [`Z[${i}]`]: z[i] },
+        explain: 'i = ' + i + ' lies inside Z-box [' + L + ', ' + R + ']: mirror k = i − L = ' + mirrorK + ', reuse Z[' + i + '] = min(' + (R - i + 1) + ', Z[' + mirrorK + ']=' + z[mirrorK] + ') = ' + z[i] + '.'
+      })
+    }
+
+    let extended = false
+    while (i + z[i] < n && s[z[i]] === s[i + z[i]]) {
+      const a = z[i]
+      const b = i + z[i]
+      z[i]++
+      extended = true
+      frames.push({
+        view,
+        phase: 'extend',
+        i,
+        k: mirrorK,
+        L,
+        R,
+        compare: [a, b],
+        match: true,
+        z: z.slice(),
+        computed: i,
+        vars: { i, L, R, compare: `s[${a}]=s[${b}]='${s[a]}'`, [`Z[${i}]`]: z[i] },
+        explain: 'Match s[' + a + '] = s[' + b + '] = \'' + s[a] + '\': extend Z[' + i + '] to ' + z[i] + '.'
+      })
+    }
+
+    if (i + z[i] < n && (!mirrored || i + z[i] > R)) {
+      const a = z[i]
+      const b = i + z[i]
+      frames.push({
+        view,
+        phase: 'mismatch',
+        i,
+        k: mirrorK,
+        L,
+        R,
+        compare: [a, b],
+        match: false,
+        z: z.slice(),
+        computed: i,
+        vars: { i, L, R, compare: `s[${a}]='${s[a]}' ≠ s[${b}]='${s[b]}'`, [`Z[${i}]`]: z[i] },
+        explain: 'Mismatch s[' + a + '] = \'' + s[a] + '\' ≠ s[' + b + '] = \'' + s[b] + '\': stop with Z[' + i + '] = ' + z[i] + '.'
+      })
+    } else if (!extended && !mirrored) {
+      frames.push({
+        view,
+        phase: 'done_i',
+        i,
+        L,
+        R,
+        z: z.slice(),
+        computed: i,
+        vars: { i, L, R, [`Z[${i}]`]: z[i] },
+        explain: 'Reached end of string at i = ' + i + ' with Z[' + i + '] = ' + z[i] + '.'
+      })
+    }
+
+    if (i + z[i] - 1 > R) {
+      L = i
+      R = i + z[i] - 1
+      frames.push({
+        view,
+        phase: 'box',
+        i,
+        L,
+        R,
+        z: z.slice(),
+        computed: i,
+        vars: { i, L, R, [`Z[${i}]`]: z[i] },
+        explain: 'i + Z[' + i + '] − 1 = ' + R + ' extends past old R: update active Z-box to [' + L + ', ' + R + '].'
+      })
+    }
+  }
+
+  const matches = patLen > 0
+    ? z.map((val, idx) => (idx > sep && val === patLen ? idx : -1)).filter(idx => idx >= 0)
+    : []
+
+  frames.push({
+    view,
+    phase: 'done',
+    L,
+    R,
+    z: z.slice(),
+    computed: n - 1,
+    matches,
+    vars: patLen > 0
+      ? { phase: 'done', Z: z.slice(), pattern: s.slice(0, patLen), matches }
+      : { phase: 'done', Z: z.slice(), maxZ: Math.max(...z) },
+    explain: patLen > 0
+      ? 'Z-array complete: pattern "' + s.slice(0, patLen) + '" (length ' + patLen + ') matches at index(es) ' + (matches.length ? matches.join(', ') : 'none') + '.'
+      : 'Z-array complete in O(n) total comparisons: Z = [' + z.join(', ') + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'Z = [' + z.join(', ') + ']',
+    z: z.slice(),
+    matches
+  }
+}
+
+export function renderZAlgorithm(g, frame) {
+  const { text, patLen } = frame.view
+  const n = text.length
+  const labelW = 36
+  const stride = Math.max(28, Math.min(38, Math.floor(390 / n)))
+  const cellW = stride - 5
+  const cellH = 28
+  const xOf = idx => labelW + idx * stride
+  const cxOf = idx => xOf(idx) + cellW / 2
+
+  const strY = 44
+  // Active Z-box bracket [L, R]
+  if (frame.R > 0 && frame.R >= frame.L) {
+    const bx1 = xOf(frame.L) - 2
+    const bx2 = xOf(frame.R) + cellW + 2
+    const by = 24
+    g.append(svg('path', {
+      d: `M ${bx1} ${by + 12} L ${bx1} ${by} L ${bx2} ${by} L ${bx2} ${by + 12}`,
+      fill: 'none',
+      stroke: '#46c94c',
+      'stroke-width': 1.6
+    }))
+    label(g, (bx1 + bx2) / 2, by - 5, 'Z-box [' + frame.L + '..' + frame.R + ']', 'is-good')
+  }
+
+  // Mirror reuse arc k -> i
+  if (frame.phase === 'mirror' && frame.k !== undefined && frame.i !== undefined) {
+    drawJumpArc(g, cxOf(frame.k), strY - 1, cxOf(frame.i), strY - 1, 18, {
+      stroke: '#46c94c',
+      width: 1.8,
+      text: 'k=' + frame.k,
+      textCls: 'is-bright'
+    })
+  }
+
+  // String characters row
+  label(g, labelW - 8, strY + 18, 's', 'is-right is-muted')
+  for (let idx = 0; idx < n; idx++) {
+    let cls = ''
+    if (frame.R > 0 && idx >= frame.L && idx <= frame.R) cls = 'is-window'
+    if (frame.k === idx && frame.phase === 'mirror') cls = 'is-good'
+    if (frame.compare?.includes(idx)) cls = frame.match ? 'is-good' : 'is-bad'
+    if (frame.i === idx) cls = 'is-active'
+    if (text[idx] === '#') cls = 'is-wall'
+    cell(g, xOf(idx), strY, cellW, cellH, text[idx], cls)
+    label(g, cxOf(idx), strY + cellH + 12, idx, frame.i === idx ? 'is-bright' : 'is-muted')
+  }
+
+  // Z[] values row
+  const zY = strY + cellH + 24
+  label(g, labelW - 8, zY + 18, 'Z', 'is-right is-muted')
+  for (let idx = 0; idx < n; idx++) {
+    const isDone = idx > 0 && idx <= (frame.computed ?? 0)
+    const isMatch = patLen > 0 && idx > patLen && frame.z[idx] === patLen && isDone
+    let cls = idx === 0 ? 'is-dim' : isDone ? 'is-alt' : 'is-dim'
+    if (frame.k === idx && frame.phase === 'mirror') cls = 'is-window'
+    if (isMatch) cls = 'is-good'
+    if (frame.i === idx) cls = 'is-active'
+    const textVal = idx === 0 ? '—' : isDone ? frame.z[idx] : '·'
+    cell(g, xOf(idx), zY, cellW, 26, textVal, cls)
+  }
+
+  const footY = zY + 42
+  const status = frame.compare
+    ? 'compare s[' + frame.compare[0] + '] vs s[' + frame.compare[1] + '] → ' + (frame.match ? 'match' : 'mismatch')
+    : frame.phase === 'done'
+      ? (patLen > 0 ? 'matches of "' + text.slice(0, patLen) + '": ' + (frame.matches?.length ? frame.matches.join(', ') : 'none') : 'Z-array finished')
+      : 'L = ' + frame.L + '  ·  R = ' + frame.R
+  label(g, labelW + (n * stride) / 2, footY, status, frame.match === false ? 'is-bad' : frame.phase === 'done' ? 'is-bright' : 'is-muted')
+
+  return { width: Math.max(320, labelW + n * stride + 14), height: footY + 12 }
+}
+
+// ---- lesson: max_flow_and_matching (Dinic's Maximum Flow) ----
+export function parseMaxFlow(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  let n
+  let body
+  if (trimmed.includes(':')) {
+    const idx = trimmed.indexOf(':')
+    n = Number(trimmed.slice(0, idx).trim())
+    body = trimmed.slice(idx + 1).trim()
+  } else {
+    return undefined
+  }
+  if (!Number.isInteger(n) || n < 3 || n > 8) return undefined
+  const tokens = body.split(/[\s,;]+/).filter(Boolean)
+  if (!tokens.length || tokens.length > 18) return undefined
+  const edges = []
+  const seen = new Set()
+  for (const tok of tokens) {
+    const match = tok.match(/^(\d+)(?:->|-)(\d+)[/:](\d+)$/)
+    if (!match) return undefined
+    const u = Number(match[1])
+    const v = Number(match[2])
+    const cap = Number(match[3])
+    if (u < 0 || u >= n || v < 0 || v >= n || u === v) return undefined
+    if (!Number.isInteger(cap) || cap < 1 || cap > 50) return undefined
+    const key = u + '->' + v
+    if (seen.has(key)) continue
+    seen.add(key)
+    edges.push([u, v, cap])
+  }
+  if (!edges.length) return undefined
+  return { n, source: 0, sink: n - 1, edges }
+}
+
+function layoutFlowNetwork(n, source, sink, edges) {
+  const adj = Array.from({ length: n }, () => [])
+  for (const [u, v] of edges) adj[u].push(v)
+  const dist = new Array(n).fill(-1)
+  dist[source] = 0
+  const queue = [source]
+  while (queue.length) {
+    const u = queue.shift()
+    for (const v of adj[u]) {
+      if (dist[v] === -1) {
+        dist[v] = dist[u] + 1
+        queue.push(v)
+      }
+    }
+  }
+  const maxReach = Math.max(1, ...dist.filter(d => d >= 0 && d !== dist[sink]))
+  for (let i = 0; i < n; i++) {
+    if (dist[i] === -1) dist[i] = maxReach
+  }
+  // Keep sink strictly in the rightmost column
+  const maxNonSink = Math.max(0, ...dist.filter((_, i) => i !== sink))
+  if (dist[sink] <= maxNonSink) dist[sink] = maxNonSink + 1
+  const groups = new Map()
+  for (let i = 0; i < n; i++) {
+    const col = dist[i]
+    if (!groups.has(col)) groups.set(col, [])
+    groups.get(col).push(i)
+  }
+  const cols = [...groups.keys()].sort((a, b) => a - b)
+  const maxRows = Math.max(...cols.map(c => groups.get(c).length))
+  const colGap = cols.length > 1 ? Math.min(108, Math.floor(350 / (cols.length - 1))) : 0
+  const rowGap = 62
+  const graphH = Math.max(140, (maxRows - 1) * rowGap + 76)
+  const pos = new Array(n)
+  cols.forEach((col, ci) => {
+    const items = groups.get(col)
+    const span = (items.length - 1) * rowGap
+    const startY = (graphH - span) / 2
+    items.forEach((node, ri) => {
+      pos[node] = [38 + ci * colGap, startY + ri * rowGap]
+    })
+  })
+  const width = Math.max(390, 76 + Math.max(1, cols.length - 1) * colGap)
+  return { pos, width, graphH }
+}
+
+export function buildMaxFlow(preset) {
+  const n = preset.n
+  const source = preset.source ?? 0
+  const sink = preset.sink ?? (n - 1)
+  const rawEdges = preset.edges.map(([u, v, cap]) => [u, v, cap])
+  const { pos, width, graphH } = layoutFlowNetwork(n, source, sink, rawEdges)
+
+  // Residual graph with paired forward/reverse edges
+  const adj = Array.from({ length: n }, () => [])
+  const origRefs = []
+  rawEdges.forEach(([u, v, cap], idx) => {
+    const fwd = { to: v, rev: adj[v].length, cap, flow: 0, origIdx: idx, isRev: false }
+    const rev = { to: u, rev: adj[u].length, cap: 0, flow: 0, origIdx: idx, isRev: true }
+    adj[u].push(fwd)
+    adj[v].push(rev)
+    origRefs.push(fwd)
+  })
+
+  const flowSnapshot = () => origRefs.map(e => e.flow)
+  const view = { n, source, sink, edges: rawEdges, pos, width, graphH }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    flows: flowSnapshot(),
+    level: new Array(n).fill(-1),
+    totalFlow: 0,
+    vars: { phase: 'init', S: source, T: sink, flow: 0 },
+    explain: 'Dinic’s algorithm repeats BFS level-graph construction from S=' + source + ' to T=' + sink + ' and DFS blocking-flow augmentation.'
+  })
+
+  let totalFlow = 0
+  let phaseNum = 0
+
+  while (true) {
+    const level = new Array(n).fill(-1)
+    level[source] = 0
+    const queue = [source]
+    while (queue.length) {
+      const u = queue.shift()
+      for (const e of adj[u]) {
+        if (e.cap - e.flow > 0 && level[e.to] === -1) {
+          level[e.to] = level[u] + 1
+          queue.push(e.to)
+        }
+      }
+    }
+    if (level[sink] === -1) break
+    phaseNum++
+
+    frames.push({
+      view,
+      phase: 'bfs',
+      phaseNum,
+      flows: flowSnapshot(),
+      level: level.slice(),
+      totalFlow,
+      vars: { phase: 'BFS #' + phaseNum, distT: level[sink], flow: totalFlow },
+      explain: 'Phase ' + phaseNum + ' BFS builds level graph: T=' + sink + ' is at level ' + level[sink] + '. Now push blocking flow along level[v] = level[u] + 1.'
+    })
+
+    const ptr = new Array(n).fill(0)
+    const dfs = (u, pushed, pathNodes, pathSteps) => {
+      if (pushed === 0) return 0
+      if (u === sink) return pushed
+      for (; ptr[u] < adj[u].length; ptr[u]++) {
+        const e = adj[u][ptr[u]]
+        const rem = e.cap - e.flow
+        if (rem <= 0 || level[e.to] !== level[u] + 1) continue
+        pathNodes.push(e.to)
+        pathSteps.push({ origIdx: e.origIdx, isRev: e.isRev, from: u, to: e.to })
+        const tr = dfs(e.to, Math.min(pushed, rem), pathNodes, pathSteps)
+        if (tr > 0) {
+          e.flow += tr
+          adj[e.to][e.rev].flow -= tr
+          return tr
+        }
+        pathNodes.pop()
+        pathSteps.pop()
+      }
+      return 0
+    }
+
+    while (true) {
+      const pathNodes = [source]
+      const pathSteps = []
+      const pushed = dfs(source, Infinity, pathNodes, pathSteps)
+      if (pushed === 0) break
+      totalFlow += pushed
+      const usedRev = pathSteps.some(s => s.isRev)
+      frames.push({
+        view,
+        phase: 'dfs',
+        phaseNum,
+        flows: flowSnapshot(),
+        level: level.slice(),
+        pathNodes: pathNodes.slice(),
+        pathSteps: pathSteps.slice(),
+        pushed,
+        totalFlow,
+        vars: { phase: 'DFS #' + phaseNum, pushed, flow: totalFlow, path: pathNodes.join('→') },
+        explain: 'Augment path ' + pathNodes.join(' → ') + ' with bottleneck +' + pushed + (usedRev ? ' (uses residual back-edge!)' : '') + ': total flow = ' + totalFlow + '.'
+      })
+    }
+  }
+
+  // Final residual BFS to extract S-side of minimum s-t cut
+  const cutReach = new Array(n).fill(false)
+  cutReach[source] = true
+  const q = [source]
+  while (q.length) {
+    const u = q.shift()
+    for (const e of adj[u]) {
+      if (e.cap - e.flow > 0 && !cutReach[e.to]) {
+        cutReach[e.to] = true
+        q.push(e.to)
+      }
+    }
+  }
+  const minCut = []
+  let minCutCap = 0
+  rawEdges.forEach(([u, v, cap], idx) => {
+    if (cutReach[u] && !cutReach[v]) {
+      minCut.push(idx)
+      minCutCap += cap
+    }
+  })
+
+  frames.push({
+    view,
+    phase: 'done',
+    flows: flowSnapshot(),
+    level: new Array(n).fill(-1),
+    cutReach: cutReach.slice(),
+    minCut: minCut.slice(),
+    totalFlow,
+    vars: { phase: 'done', maxFlow: totalFlow, minCutCap, saturatedCutEdges: minCut.length },
+    explain: 'T=' + sink + ' is unreachable in the residual graph. Max flow = ' + totalFlow + ' = min-cut capacity across ' + minCut.length + ' saturated cut edge(s).'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'max flow = ' + totalFlow,
+    maxFlow: totalFlow,
+    edges: rawEdges.map(([u, v, cap], idx) => ({ u, v, cap, flow: origRefs[idx].flow })),
+    minCut: minCut.slice(),
+    minCutCap
+  }
+}
+
+export function renderMaxFlow(g, frame) {
+  const { n, source, sink, edges, pos, width, graphH } = frame.view
+  const edgeSet = new Set(edges.map(([u, v]) => u + '->' + v))
+  const activeStepByOrig = new Map((frame.pathSteps ?? []).map(step => [step.origIdx, step]))
+  const minCutSet = new Set(frame.minCut ?? [])
+  const radius = 15
+
+  edges.forEach(([u, v, cap], idx) => {
+    const flow = frame.flows?.[idx] ?? 0
+    const step = activeStepByOrig.get(idx)
+    const isMinCut = frame.phase === 'done' && minCutSet.has(idx)
+    const saturated = flow === cap
+    const hasOpposite = edgeSet.has(v + '->' + u)
+    const offset = hasOpposite ? 6 : 0
+
+    let stroke = null
+    let active = false
+    if (isMinCut) stroke = '#f26b61'
+    else if (step) {
+      stroke = step.isRev ? '#f26b61' : '#46c94c'
+      active = !step.isRev
+    } else if (saturated) {
+      stroke = '#157a1a'
+    } else if (flow > 0) {
+      stroke = '#a1a1aa'
+    }
+
+    drawDirectedEdge(g, pos[u][0], pos[u][1], pos[v][0], pos[v][1], radius, { active, offset, stroke })
+
+    const dx = pos[v][0] - pos[u][0]
+    const dy = pos[v][1] - pos[u][1]
+    const dist = Math.hypot(dx, dy) || 1
+    const nx = -dy / dist
+    const ny = dx / dist
+    const shift = hasOpposite ? 12 : (Math.abs(dy) < 10 ? -9 : 9)
+    const lx = (pos[u][0] + pos[v][0]) / 2 + nx * shift
+    const ly = (pos[u][1] + pos[v][1]) / 2 + ny * shift
+    const textCls = isMinCut || step?.isRev ? 'is-bad' : step ? 'is-bright' : saturated ? 'is-good' : 'is-muted'
+    label(g, lx, ly, flow + '/' + cap, textCls)
+  })
+
+  for (let v = 0; v < n; v++) {
+    const [x, y] = pos[v]
+    const onPath = frame.pathNodes?.includes(v)
+    const inCutS = frame.phase === 'done' && frame.cutReach?.[v]
+    const lv = frame.level?.[v] ?? -1
+    let cls = onPath ? ' is-active' : inCutS ? ' is-good' : ''
+    const attrs = { cx: x, cy: y, r: radius, class: 'viz-node' + cls }
+    if (frame.phase === 'bfs' && lv >= 0) {
+      attrs.fill = '#1d2c1e'
+      attrs.stroke = '#46c94c'
+      attrs['stroke-width'] = 1.6
+    } else if (frame.phase === 'done' && !inCutS) {
+      attrs.fill = '#202020'
+      attrs.stroke = '#f26b61'
+      attrs['stroke-width'] = 1.5
+    }
+    g.append(svg('circle', attrs))
+    const nodeText = v === source ? 'S' : v === sink ? 'T' : String(v)
+    label(g, x, y + 4, nodeText, onPath || inCutS || v === source || v === sink ? 'is-bright' : '')
+    const sub = frame.phase === 'done'
+      ? (inCutS ? 'S-cut' : 'T-cut')
+      : lv >= 0
+        ? 'L' + lv
+        : (v === source ? 'src' : v === sink ? 'snk' : '')
+    if (sub) label(g, x, y + 26, sub, frame.phase === 'done' ? (inCutS ? 'is-good' : 'is-bad') : 'is-muted')
+  }
+
+  const footY = graphH + 20
+  const footer = frame.phase === 'done'
+    ? 'max flow = ' + frame.totalFlow + '  ·  saturated min-cut edges highlighted in red'
+    : frame.phase === 'dfs'
+      ? 'blocking flow push +' + frame.pushed + '  ·  total flow = ' + frame.totalFlow
+      : 'total flow = ' + (frame.totalFlow ?? 0) + (frame.phaseNum ? '  ·  BFS level phase #' + frame.phaseNum : '')
+  label(g, width / 2, footY, footer, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+
+  return { width, height: footY + 14 }
+}
+
 // ---- registry: module id → visualizer ----
 // `extra` may return extra renderers; every entry shares the same control contract.
 export const VISUALIZERS = {
@@ -2082,6 +4227,86 @@ export const LESSON_VISUALIZERS = {
     parse: parseConvexHull,
     inputLabel: 'Points x,y (e.g. 0,0 4,0 2,1 4,4 0,4)',
     render: renderConvexHull
+  },
+  fenwick_tree: {
+    title: 'Fenwick tree: LSB point update and prefix sum',
+    summary: 'Climb i += i & -i to apply point updates and descend i -= i & -i to sum disjoint binary blocks.',
+    presets: PRESETS.fenwick_tree,
+    labels: presetLabels.fenwick_tree,
+    build: buildFenwick,
+    parse: parseFenwick,
+    inputLabel: 'Array | idx delta | q (e.g. 3 2 1 5 4 2 6 1 | 3 +4 | 7)',
+    render: renderFenwick
+  },
+  monotonic_stack_and_queue: {
+    title: 'Monotonic stack: next greater element',
+    summary: 'Maintain a decreasing stack of indices so every element pops at most once when a taller bar arrives.',
+    presets: PRESETS.monotonic_stack_and_queue,
+    labels: presetLabels.monotonic_stack_and_queue,
+    build: buildMonotonicStack,
+    parse: parseMonotonicStack,
+    inputLabel: 'Array of integers 0–99 (e.g. 4 2 6 3 5 1 7)',
+    render: renderMonotonicStack
+  },
+  lazy_segment_tree: {
+    title: 'Lazy segment tree: deferred range add and push',
+    summary: 'Store range updates as lazy tags on covered nodes and push them down only along subsequent query paths.',
+    presets: PRESETS.lazy_segment_tree,
+    labels: presetLabels.lazy_segment_tree,
+    build: buildLazySegmentTree,
+    parse: parseLazySegmentTree,
+    inputLabel: 'Array | ul ur delta | ql qr (e.g. 2 1 4 3 5 2 | 0 4 3 | 1 3)',
+    render: renderLazySegmentTree
+  },
+  binary_lifting_lca: {
+    title: 'Binary lifting: O(log n) lowest common ancestor',
+    summary: 'Equalize depths by powers of two, then lift both nodes together until they sit directly below their LCA.',
+    presets: PRESETS.binary_lifting_lca,
+    labels: presetLabels.binary_lifting_lca,
+    build: buildBinaryLifting,
+    parse: parseBinaryLifting,
+    inputLabel: 'Parents (-1 root) | u v (e.g. -1 0 1 1 2 3 4 5 6 | 8 7)',
+    render: renderBinaryLifting
+  },
+  bitmask_dp: {
+    title: 'Bitmask DP: minimum Hamiltonian path (TSP)',
+    summary: 'Transition subset-by-subset from dp[mask][u] to dp[mask | 1<<v][v] to find the shortest path over all nodes.',
+    presets: PRESETS.bitmask_dp,
+    labels: presetLabels.bitmask_dp,
+    build: buildBitmaskDp,
+    parse: parseBitmaskDp,
+    inputLabel: '6 edge weights 01 02 03 12 13 23 (e.g. 10 15 20 35 25 30)',
+    render: renderBitmaskDp
+  },
+  trie_prefix_tree: {
+    title: 'Trie: word insertion and prefix counting',
+    summary: 'Share character prefixes in a rooted tree and track pass counters to answer prefix queries in O(|prefix|).',
+    presets: PRESETS.trie_prefix_tree,
+    labels: presetLabels.trie_prefix_tree,
+    build: buildTrie,
+    parse: parseTrie,
+    inputLabel: 'Words | prefix (e.g. cat car cart dog | ca)',
+    render: renderTrie
+  },
+  z_algorithm: {
+    title: 'Z-algorithm: Z-box mirror reuse and extension',
+    summary: 'Reuse Z[i − L] inside the rightmost matching box [L, R] and extend character-by-character in O(n) total time.',
+    presets: PRESETS.z_algorithm,
+    labels: presetLabels.z_algorithm,
+    build: buildZAlgorithm,
+    parse: parseZAlgorithm,
+    inputLabel: 'String with optional # (e.g. aba#abacaba)',
+    render: renderZAlgorithm
+  },
+  max_flow_and_matching: {
+    title: 'Dinic’s maximum flow: level graphs and blocking flow',
+    summary: 'Alternate BFS level graphs with DFS blocking-flow augmentations until T is unreachable and the min-cut appears.',
+    presets: PRESETS.max_flow_and_matching,
+    labels: presetLabels.max_flow_and_matching,
+    build: buildMaxFlow,
+    parse: parseMaxFlow,
+    inputLabel: 'n: u->v/cap edges (e.g. 4: 0->1/5 0->2/4 1->2/3 1->3/4 2->3/6)',
+    render: renderMaxFlow
   }
 }
 

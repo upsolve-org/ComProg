@@ -381,7 +381,15 @@ const EXPECTED_LESSONS = [
   'topological_sort',
   'sparse_table',
   'strongly_connected_components',
-  'geometry_basics'
+  'geometry_basics',
+  'fenwick_tree',
+  'monotonic_stack_and_queue',
+  'lazy_segment_tree',
+  'binary_lifting_lca',
+  'bitmask_dp',
+  'trie_prefix_tree',
+  'z_algorithm',
+  'max_flow_and_matching'
 ]
 
 test('lesson visualizers resolve by stem, .md filename, and folder path without altering chapter visualizers', () => {
@@ -557,6 +565,264 @@ test('geometry_basics visualizer computes exact strictly-convex CCW Andrew monot
   assert.deepEqual(parsePreset(viz, 'oops'), viz.presets[0])
 })
 
+test('fenwick_tree visualizer matches brute-force prefix sum after point update', () => {
+  const viz = createVisualizer('fenwick_tree.md')
+  const brutePrefix = preset => {
+    const arr = preset.values.slice()
+    arr[preset.update[0] - 1] += preset.update[1]
+    return arr.slice(0, preset.query).reduce((a, b) => a + b, 0)
+  }
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    assert.equal(result.answer, brutePrefix(preset))
+    assert.equal(result.frames.at(-1).answer, brutePrefix(preset))
+  }
+  const custom = viz.parse('5 1 4 2 3 6 | 2 +5 | 4')
+  assert.deepEqual(custom, { values: [5, 1, 4, 2, 3, 6], update: [2, 5], query: 4 })
+  assert.equal(viz.build(custom).answer, 17)
+  const neg = viz.parse('4 4 4 4 | 4 -3 | 4')
+  assert.equal(viz.build(neg).answer, 13)
+  assert.equal(viz.parse('1 2 3 | 5 +1 | 2'), undefined)
+  assert.equal(viz.parse('1 2 3 | 1 0 | 2'), undefined)
+  assert.deepEqual(parsePreset(viz, 'not valid'), viz.presets[0])
+})
+
+test('monotonic_stack_and_queue visualizer matches brute-force next greater element scan', () => {
+  const viz = createVisualizer('monotonic_stack_and_queue.md')
+  const bruteNge = values => values.map((v, i) => {
+    for (let j = i + 1; j < values.length; j++) {
+      if (values[j] > v) return values[j]
+    }
+    return -1
+  })
+  const bruteNgeIdx = values => values.map((v, i) => {
+    for (let j = i + 1; j < values.length; j++) {
+      if (values[j] > v) return j
+    }
+    return -1
+  })
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    assert.deepEqual(result.nge, bruteNge(preset.values))
+    assert.deepEqual(result.ngeIdx, bruteNgeIdx(preset.values))
+  }
+  const custom = viz.parse('2 1 5 6 2 3')
+  assert.deepEqual(custom, { values: [2, 1, 5, 6, 2, 3] })
+  assert.deepEqual(viz.build(custom).nge, [5, 5, 6, -1, 3, -1])
+  assert.equal(viz.parse('5'), undefined)
+  assert.equal(viz.parse('-3 4 5'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad input'), viz.presets[0])
+})
+
+test('lazy_segment_tree visualizer matches brute-force range-add and range-sum simulation', () => {
+  const viz = createVisualizer('lazy_segment_tree.md')
+  const bruteSim = preset => {
+    const arr = preset.values.slice()
+    const [ul, ur, delta] = preset.update
+    for (let i = ul; i <= ur; i++) arr[i] += delta
+    const [ql, qr] = preset.query
+    return arr.slice(ql, qr + 1).reduce((a, b) => a + b, 0)
+  }
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    assert.equal(result.answer, bruteSim(preset))
+  }
+  // Preset 0 must trigger at least one deferred lazy push during query
+  assert.ok(viz.build(viz.presets[0]).pushed.length >= 1)
+
+  const base = [3, -1, 4, 2, 5, 1]
+  for (let ul = 0; ul < base.length; ul += 2) {
+    for (let ur = ul; ur < base.length; ur += 2) {
+      for (let ql = 0; ql < base.length; ql += 2) {
+        for (let qr = ql; qr < base.length; qr += 2) {
+          const p = { values: base, update: [ul, ur, 4], query: [ql, qr] }
+          assert.equal(viz.build(p).answer, bruteSim(p), `mismatch for upd [${ul}..${ur}] qry [${ql}..${qr}]`)
+        }
+      }
+    }
+  }
+  const custom = viz.parse('1 2 3 4 5 | 1 3 2 | 0 2')
+  assert.deepEqual(custom, { values: [1, 2, 3, 4, 5], update: [1, 3, 2], query: [0, 2] })
+  assert.equal(viz.build(custom).answer, 10)
+  assert.equal(viz.parse('1 2 3 | 2 1 5 | 0 2'), undefined)
+  assert.deepEqual(parsePreset(viz, 'invalid'), viz.presets[0])
+})
+
+test('binary_lifting_lca visualizer matches brute-force parent-walk LCA including ancestor-descendant cases', () => {
+  const viz = createVisualizer('binary_lifting_lca.md')
+  const bruteLca = (parent, u, v) => {
+    const anc = new Set()
+    let x = u
+    while (x !== -1) { anc.add(x); x = parent[x] }
+    let y = v
+    while (y !== -1) {
+      if (anc.has(y)) return y
+      y = parent[y]
+    }
+    return 0
+  }
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    const expected = bruteLca(preset.parent, preset.query[0], preset.query[1])
+    assert.equal(result.lca, expected)
+  }
+  // Check every pair (u, v) on preset 0 tree (includes ancestor-descendant and u === v)
+  const tree = viz.presets[0].parent
+  for (let u = 0; u < tree.length; u++) {
+    for (let v = 0; v < tree.length; v++) {
+      assert.equal(viz.build({ parent: tree, query: [u, v] }).lca, bruteLca(tree, u, v), `lca(${u}, ${v}) mismatch`)
+    }
+  }
+  const custom = viz.parse('-1 0 0 1 1 2 | 4 5')
+  assert.equal(viz.build(custom).lca, 0)
+  const ancCase = viz.parse('-1 0 0 1 1 2 | 4 1')
+  assert.equal(viz.build(ancCase).lca, 1)
+  // Reject cycle / non-tree / invalid root
+  assert.equal(viz.parse('0 0 1 | 1 2'), undefined)
+  assert.equal(viz.parse('-1 2 1 | 1 2'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad tree'), viz.presets[0])
+})
+
+test('bitmask_dp visualizer matches brute-force permutation search for minimum Hamiltonian path', () => {
+  const viz = createVisualizer('bitmask_dp.md')
+  const bruteMinPath = cost => {
+    const perms = [
+      [0, 1, 2, 3], [0, 1, 3, 2],
+      [0, 2, 1, 3], [0, 2, 3, 1],
+      [0, 3, 1, 2], [0, 3, 2, 1]
+    ]
+    let best = Infinity
+    for (const p of perms) {
+      const c = cost[p[0]][p[1]] + cost[p[1]][p[2]] + cost[p[2]][p[3]]
+      if (c < best) best = c
+    }
+    return best
+  }
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    const expected = bruteMinPath(preset.cost)
+    assert.equal(result.bestCost, expected)
+    assert.equal(result.path.length, 4)
+    assert.equal(result.path[0], 0)
+    assert.deepEqual([...result.path].sort((a, b) => a - b), [0, 1, 2, 3])
+    let pathSum = 0
+    for (let i = 0; i < 3; i++) pathSum += preset.cost[result.path[i]][result.path[i + 1]]
+    assert.equal(pathSum, expected)
+  }
+  const custom6 = viz.parse('3 8 5 2 9 4')
+  assert.equal(viz.build(custom6).bestCost, bruteMinPath(custom6.cost))
+  const custom16 = viz.parse('0 5 2 9 4 0 8 3 7 1 0 6 2 9 3 0')
+  assert.equal(viz.build(custom16).bestCost, bruteMinPath(custom16.cost))
+  assert.equal(viz.parse('1 2 3'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad'), viz.presets[0])
+})
+
+test('trie_prefix_tree visualizer matches exact prefix word count on shared and missing prefixes', () => {
+  const viz = createVisualizer('trie_prefix_tree.md')
+  const bruteCount = preset => preset.words.filter(w => w.startsWith(preset.prefix)).length
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    assert.equal(result.answer, bruteCount(preset))
+  }
+  assert.equal(viz.build(viz.presets[0]).answer, 3)
+  assert.equal(viz.build(viz.presets[1]).answer, 0)
+  const custom = viz.parse('ant and art arc | ar')
+  assert.deepEqual(custom, { words: ['ant', 'and', 'art', 'arc'], prefix: 'ar' })
+  assert.equal(viz.build(custom).answer, 2)
+  const miss = viz.parse('ant and art | z')
+  assert.equal(viz.build(miss).answer, 0)
+  assert.equal(viz.parse('onlyone | o'), undefined)
+  assert.equal(viz.parse('123 456 | 1'), undefined)
+  assert.deepEqual(parsePreset(viz, '!!!'), viz.presets[0])
+})
+
+test('z_algorithm visualizer matches brute-force LCP at every index 1..n-1', () => {
+  const viz = createVisualizer('z_algorithm.md')
+  const bruteZ = s => {
+    const z = new Array(s.length).fill(0)
+    for (let i = 1; i < s.length; i++) {
+      let l = 0
+      while (i + l < s.length && s[l] === s[i + l]) l++
+      z[i] = l
+    }
+    return z
+  }
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    assert.deepEqual(result.z, bruteZ(preset.text))
+  }
+  assert.deepEqual(viz.build({ text: 'aba#abacaba' }).matches, [4, 8])
+  assert.deepEqual(viz.build({ text: 'aaaaaa' }).z, [0, 5, 4, 3, 2, 1])
+  const custom = viz.parse('ab#ababab')
+  assert.deepEqual(viz.build(custom).z, bruteZ('ab#ababab'))
+  assert.deepEqual(viz.build(custom).matches, [3, 5, 7])
+  assert.equal(viz.parse('ab'), undefined)
+  assert.equal(viz.parse('###'), undefined)
+  assert.deepEqual(parsePreset(viz, '123'), viz.presets[0])
+})
+
+test('max_flow_and_matching visualizer satisfies flow invariants and equals independent Edmonds-Karp max flow', () => {
+  const viz = createVisualizer('max_flow_and_matching.md')
+  const edmondsKarp = (n, s, t, edges) => {
+    const cap = Array.from({ length: n }, () => new Array(n).fill(0))
+    for (const [u, v, c] of edges) cap[u][v] += c
+    let flow = 0
+    while (true) {
+      const parent = new Array(n).fill(-1)
+      parent[s] = s
+      const q = [s]
+      while (q.length && parent[t] === -1) {
+        const u = q.shift()
+        for (let v = 0; v < n; v++) {
+          if (parent[v] === -1 && cap[u][v] > 0) {
+            parent[v] = u
+            q.push(v)
+          }
+        }
+      }
+      if (parent[t] === -1) break
+      let push = Infinity
+      for (let v = t; v !== s; v = parent[v]) push = Math.min(push, cap[parent[v]][v])
+      for (let v = t; v !== s; v = parent[v]) {
+        cap[parent[v]][v] -= push
+        cap[v][parent[v]] += push
+      }
+      flow += push
+    }
+    return flow
+  }
+
+  const verifyFlow = preset => {
+    const result = viz.build(preset)
+    const expected = edmondsKarp(preset.n, preset.source, preset.sink, preset.edges)
+    assert.equal(result.maxFlow, expected)
+    assert.equal(result.minCutCap, expected)
+    const net = new Array(preset.n).fill(0)
+    for (const e of result.edges) {
+      assert.ok(e.flow >= 0 && e.flow <= e.cap, `capacity bound violated on ${e.u}->${e.v}`)
+      net[e.u] += e.flow
+      net[e.v] -= e.flow
+    }
+    assert.equal(net[preset.source], expected)
+    assert.equal(-net[preset.sink], expected)
+    for (let v = 0; v < preset.n; v++) {
+      if (v === preset.source || v === preset.sink) continue
+      assert.equal(net[v], 0, `flow conservation violated at vertex ${v}`)
+    }
+    return result
+  }
+
+  for (const preset of viz.presets) verifyFlow(preset)
+  assert.equal(viz.build(viz.presets[0]).maxFlow, 19)
+  assert.equal(viz.build(viz.presets[1]).maxFlow, 3)
+
+  const custom = viz.parse('5: 0->1/7 0->2/6 1->3/5 2->1/2 2->3/4 3->4/8 1->4/3')
+  verifyFlow(custom)
+  assert.equal(viz.parse('2: 0->1/5'), undefined)
+  assert.equal(viz.parse('4: 0->1/0 1->3/5'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad network'), viz.presets[0])
+})
+
 test('every frame of every lesson visualizer renders into an SVG and mounts cleanly', () => {
   globalThis.document = { createElement: makeElement, createElementNS: (_, tag) => makeElement(tag) }
   globalThis.matchMedia = () => ({ matches: false })
@@ -570,6 +836,12 @@ test('every frame of every lesson visualizer renders into an SVG and mounts clea
         assert.ok(stage.children.length > 0, stem + ' rendered no shapes')
       }
     })
+    const container = makeElement('div')
+    const controller = mountVisualizer(container, hit)
+    assert.ok(controller.total > 1, stem + ' mounted with too few frames')
+    controller.go(controller.total - 1)
+    assert.ok(controller.frame()?.explain, stem + ' missing final frame explanation')
+    controller.destroy()
   }
   const container = makeElement('div')
   const controller = mountVisualizer(container, createVisualizer('segment_tree.md'))
