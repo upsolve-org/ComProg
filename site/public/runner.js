@@ -22,7 +22,7 @@ const workerSource = function () {
       '        return super().write(text)',
       '_out, _err = Output(), Output()',
       '_streams = sys.stdin, sys.stdout, sys.stderr',
-      'sys.stdin, sys.stdout, sys.stderr = io.StringIO(_input + "\\n"), _out, _err',
+      'sys.stdin, sys.stdout, sys.stderr = io.TextIOWrapper(io.BytesIO((_input + "\\n").encode("utf-8")), encoding="utf-8"), _out, _err',
       '_error = ""',
       'try:',
       '    exec(compile(_source, "main.py", "exec"), {"__name__": "__main__"})',
