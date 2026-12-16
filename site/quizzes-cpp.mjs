@@ -80,6 +80,28 @@ export const cppQuizzes = [
       ],
       2,
       'Undefined Behavior often produces seemingly valid answers on one machine and crashes or corrupts memory on the judge. Compiling local stress tests with ASan and UBSan catches memory and overflow bugs on the first failing run.'
+    ),
+    q(
+      'A multi-testcase Codeforces problem guarantees `T <= 10^5` and `sum(n) <= 2 * 10^5`. A C++20 solution declares a global `int cnt[200005]` and calls `memset(cnt, 0, sizeof(cnt))` at the start of every test case. Why does this get hacked to TLE?',
+      [
+        'Because `memset` only works on `char` arrays and throws a runtime error on `int` arrays.',
+        'Clearing all `200,005` ints on every test case takes `O(T * N_max)` (~2e10 writes) when `T = 10^5` and each `n = 2`; allocate `vector<int> cnt(n + 1, 0)` per case or clear only `0..n`.',
+        'Because `sizeof(cnt)` returns `200005` bytes instead of `200005 * sizeof(int)`.',
+        'Because `sum(n) <= 2 * 10^5` forces every test case to have `n >= 2000`.'
+      ],
+      1,
+      'A test file with `T = 10^5` cases of `n = 2` satisfies `sum(n) <= 2 * 10^5` while making `memset(cnt, 0, sizeof(cnt))` zero ~80 GB of RAM across the run. Size local vectors to `n + 1` or reset only touched indices so total work stays strictly `O(sum(n))`.'
+    ),
+    q(
+      'Your C++20 solution passes every single-test input you run by hand, yet gets Wrong Answer on test 2 of a multi-testcase problem (`t <= 10^4`). What bug does a 2-testcase stress harness (running two tiny cases in one process) immediately catch?',
+      [
+        'Global variables in C++20 are automatically re-zeroed every time `solve()` returns.',
+        'Stale global state leaking between test cases (such as an un-cleared global `vector`, residual edge in `adj`, or an early `return` inside `solve()` that skips reading the rest of that test case’s input).',
+        'Running two test cases in one process is identical to running two separate processes on single cases.',
+        'Early `return` inside `solve()` automatically discards all unread tokens for that test case from `cin`.'
+      ],
+      1,
+      'Two classic multi-testcase C++ bugs never appear on single-case runs: forgetting to reset global containers, and returning early (e.g., printing `-1` mid-loop) before consuming the rest of that test case’s input, which shifts all subsequent `cin` reads out of alignment.'
     )
   ],
 
@@ -150,6 +172,39 @@ export const cppQuizzes = [
       ],
       1,
       '`std::next_permutation` transforms `p` into the next greater lexicographical permutation and returns `false` once `p` is descending. Sorting `p` ascending first guarantees every distinct permutation is visited.'
+    ),
+    q(
+      'A C++20 program reads an integer with `cin >> t;` and then reads the next line of text with `getline(cin, s);` without calling `cin >> ws` or `cin.ignore()`. What does `s` contain on the first call?',
+      [
+        'The first full non-empty line of text, because `getline` always skips leading blank lines.',
+        'The integer `t` converted back into a string.',
+        'It causes a compile-time error because `>>` and `getline` cannot share `std::cin`.',
+        'An empty string `""`, because `cin >> t` stops immediately before the trailing `\'\\n\'` on that line, and `getline` consumes that leftover newline as an empty line.'
+      ],
+      3,
+      'Formatted extraction (`cin >> t`) leaves the delimiter `\'\\n\'` unread in the input buffer. The very next `getline(cin, s)` reads up to that immediate `\'\\n\'` and returns an empty string; consume the remainder of the line with `getline(cin, dummy)` or `cin >> ws` first.'
+    ),
+    q(
+      'To count subarrays whose sum is divisible by `m` when elements can be negative, you track remainder frequencies in `vector<long long> cnt(m)`. Why does `int rem = pref % m; cnt[rem]++;` trigger Undefined Behavior in C++20?',
+      [
+        'Because `%` in C++20 always returns a value in `[0, m - 1]` just like Python.',
+        'In C++, `%` keeps the sign of the dividend, so a negative `pref` produces `rem` in `[-(m - 1), -1]`, indexing `cnt` out of bounds; normalize with `int rem = ((pref % m) + m) % m;`.',
+        'Because `cnt` must be indexed from `1` to `m` instead of `0` to `m - 1`.',
+        'Because `long long % int` truncates `pref` to 32-bit `int` before taking the remainder.'
+      ],
+      1,
+      'Unlike Python’s floored remainder, C++ truncates division toward zero so `-7 % 5 == -2`. Negative indices into `cnt` corrupt memory and fail to group congruent remainders like `-2` and `3`; `((pref % m) + m) % m` always maps into `[0, m - 1]`.'
+    ),
+    q(
+      'In a C++20 Meet-in-the-Middle solver counting how many subsets of `n = 40` integers sum to `target`, you sort `rightSums` and for each `s` in `leftSums` want to count matches equal to `target - s`. Why is `binary_search` insufficient and what replaces it?',
+      [
+        '`binary_search` only returns a `bool` (missing duplicate subset sums); use `upper_bound(all, need) - lower_bound(all, need)` (or `equal_range`) to count every matching subset in `O(n)` per query.',
+        '`binary_search` runs in `O(n)` linear time on `vector<long long>`.',
+        'Store `rightSums` in a `std::set<long long>` so duplicate subset sums are automatically preserved.',
+        'Call `std::count(rightSums.begin(), rightSums.end(), need)`, which automatically uses binary search on sorted vectors.'
+      ],
+      0,
+      'Multiple distinct subsets of the right half can share the exact same sum `need = target - s`. `binary_search` collapses their multiplicity to `0` or `1`, and `std::set` deduplicates them; subtracting `lower_bound` from `upper_bound` counts all matching subsets in `O(n * 2^(n/2))` total.'
     )
   ],
 
@@ -198,6 +253,28 @@ export const cppQuizzes = [
       ],
       0,
       'For discrete unimodal functions, the discrete derivative `f(x + 1) - f(x)` is monotonic (`> 0` before the peak, `<= 0` at/after the peak). Binary searching that threshold halves `[lo, hi]` cleanly with fewer total `f` calls.'
+    ),
+    q(
+      'When binary searching over a domain that includes NEGATIVE integers (e.g., `lo = -1e9, hi = 1e9`), why does `long long mid = (lo + hi) / 2;` cause an infinite loop at `lo = -1, hi = 0` when searching for the first `true`, whereas `lo + (hi - lo) / 2` terminates cleanly?',
+      [
+        'C++ `/` truncates toward zero, so `(-1 + 0) / 2 == 0 == hi`, which stalls `hi = mid` forever if `check(0)` is `true`; `lo + (hi - lo) / 2` divides non-negative `hi - lo >= 0`, giving `-1` (true floor midpoint).',
+        'Because `(-1 + 0) / 2` triggers signed overflow Undefined Behavior in C++20.',
+        'Because `lo + (hi - lo) / 2` rounds toward positive infinity for negative `lo`.',
+        'Because C++20 integer division always floors toward negative infinity, matching Python `//`.'
+      ],
+      0,
+      'Because `hi >= lo`, `hi - lo` is always non-negative, so `(hi - lo) / 2` always floors downward, making `lo + (hi - lo) / 2` equal `floor((lo + hi) / 2)` even for negative bounds (and also overflow-safe). By contrast, `(-1 + 0) / 2` truncates toward `0` and gets stuck when `hi = mid`.'
+    ),
+    q(
+      'When minimizing an expensive unimodal function `f(double x)` (where each call costs `O(n)`) over `[lo, hi]` in C++20, how does Golden-Section Search cut total `f(x)` evaluations roughly in half compared to standard `1/3`–`2/3` ternary search?',
+      [
+        'Placing probes at golden-ratio fractions `1 - phi` and `phi` (`phi = (sqrt(5) - 1) / 2`) makes one old interior probe land at the exact new interior position after shrinking, reusing its cached value so each step calls `f` only ONCE instead of twice.',
+        'Golden-Section Search eliminates the need for unimodality and finds global minima of multi-modal curves.',
+        'Golden-Section Search shrinks the interval by `1/2` per step instead of `2/3` while still calling `f` twice.',
+        'Golden-Section Search avoids floating-point rounding completely by using only `long long` integer arithmetic.'
+      ],
+      0,
+      'Standard ternary search shrinks `[lo, hi]` by `2/3` (~0.667) per 2 evaluations (~0.816 per eval). Golden-Section Search shrinks by `phi` (~0.618) per 1 reused evaluation, reaching `10^-9` precision in roughly 30% fewer `f` calls — critical when `f` is `O(n)`.'
     )
   ],
 
@@ -246,6 +323,28 @@ export const cppQuizzes = [
       ],
       0,
       'Since `a[l + 1] <= ... <= a[r]`, once `a[l] + a[r] <= S`, every index `k` from `l + 1` to `r` also pairs validly with `l`. Adding `r - l` counts all of them at once and moves `l` forward in O(n) total time.'
+    ),
+    q(
+      'To count ALL index pairs `(i, j)` with `i < j` and `a[i] + a[j] == S` in a sorted `vector<long long> a` that contains duplicate values, what fails if on `a[l] + a[r] == S` you simply write `ans++; l++; r--;`?',
+      [
+        'Nothing fails if you only increment `l++` and leave `r` untouched on every match.',
+        'It causes an infinite loop whenever `a[l] == a[r]`.',
+        'Sorting the vector automatically removes duplicate values before the two-pointer loop runs.',
+        'It misses cross-pairs among equal copies (e.g., `[2, 2, 3, 3]` for `S = 5` has `2 * 2 = 4` pairs, not `2`); count consecutive runs `cL` of `a[l]` and `cR` of `a[r]`, adding `cL * cR` (or `len * (len - 1) / 2` when `a[l] == a[r]`).'
+      ],
+      3,
+      'If `a[l]` repeats `cL` times and `a[r]` repeats `cR` times (`a[l] != a[r]`), every copy on the left pairs with every copy on the right (`cL * cR` pairs). When `a[l] == a[r]`, all `len = r - l + 1` elements are equal and contribute `1LL * len * (len - 1) / 2` pairs.'
+    ),
+    q(
+      'A C++20 sliding window tracks distinct elements in `[l..r]` with `map<int, int> freq` and shrinks via `while ((int)freq.size() > k) { freq[a[l]]--; l++; }`. Why does this loop miscount distinct elements and overshoot `l`?',
+      [
+        'Decrementing `freq[a[l]]` to `0` leaves the key inside `std::map`, so `freq.size()` never decreases; you must call `if (--freq[a[l]] == 0) freq.erase(a[l]);` (or track an explicit `int distinct` counter).',
+        'Because `std::map` automatically deletes any key whose value reaches `0`, invalidating `l`.',
+        'Because `freq[a[l]]--` fails to compile unless `a[l]` was inserted with `freq.emplace`.',
+        'Because `freq.size()` returns the sum of all values in the map rather than the number of keys.'
+      ],
+      0,
+      'In C++, setting a map entry’s value to `0` keeps that key allocated in the tree, so `freq.size()` stays inflated and the `while` loop shrinks past `r` (reading out of bounds). Always erase keys whose count hits `0`, or maintain a separate `distinct` counter alongside a frequency array.'
     )
   ],
 
@@ -294,6 +393,28 @@ export const cppQuizzes = [
       ],
       0,
       'At most `d_i` unit-time jobs can be scheduled by time `d_i`. Adding each job’s profit and evicting the least profitable job whenever capacity `d_i` is exceeded maintains the optimal profit matroid basis in O(n log n).'
+    ),
+    q(
+      'When coordinate-compressing `vector<int> vals` in C++20, a learner writes `sort(vals.begin(), vals.end()); unique(vals.begin(), vals.end());` without calling `vals.erase(...)`. What happens on subsequent `lower_bound(vals.begin(), vals.end(), x)` lookups?',
+      [
+        '`std::unique` automatically resizes `vals` in place, so `vals.erase(...)` is redundant.',
+        '`std::unique` only shifts unique elements to the front and returns the new logical end iterator without shrinking `vals.size()`, leaving unspecified tail elements that break sortedness and corrupt `lower_bound`.',
+        '`std::unique` removes duplicates even without calling `std::sort` beforehand.',
+        'Calling `std::unique` without `vals.erase(...)` fails to compile in C++20.'
+      ],
+      1,
+      'STL algorithms operate on iterator ranges and cannot resize containers. `unique` compacts adjacent duplicates into `[begin, it)` and leaves `[it, end)` in an unspecified state; always finish with `vals.erase(unique(vals.begin(), vals.end()), vals.end())`.'
+    ),
+    q(
+      'To minimize weighted completion time `sum(w_i * C_i)` for jobs with duration `t_i` and weight `w_i` up to `10^9` (Smith’s Rule), why should the C++20 `std::sort` comparator write `1LL * a.t * b.w < 1LL * b.t * a.w` instead of `(double)a.t / a.w < (double)b.t / b.w`?',
+      [
+        'Because `std::sort` cannot compare `double` values inside a lambda comparator in C++20.',
+        'Because `1LL * a.t * b.w` works even when weights `w_i` are negative without reversing the inequality.',
+        '64-bit `double` has only 53 bits of significand and can round distinct ratios `t/w` to equal floats (or misorder near-equal fractions up to `10^9`), whereas `1LL * a.t * b.w < 1LL * b.t * a.w` is exact up to `10^18`.',
+        'Because integer multiplication runs in `O(1)` while `double` division runs in `O(log n)`.'
+      ],
+      2,
+      'Two distinct fractions with denominators up to `10^9` can differ by `~10^-18`, finer than `double`’s `~10^-16` relative precision (breaking strict weak ordering or tie-breaking). Cross-multiplying positive `t, w <= 10^9` in `long long` (or `__int128` for larger bounds) is 100% exact.'
     )
   ],
 

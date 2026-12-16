@@ -19,7 +19,7 @@ test('every chapter has a multi-question quiz with valid choices and explanation
   }
 })
 
-test('every taught lesson across Chapters 00–11 has at least 2 quiz questions in both courses', async () => {
+test('every taught lesson across Chapters 00–11 has at least 3 active-recall quiz questions in both courses', async () => {
   for (const file of ['dist/course.json', 'dist/course-cpp.json']) {
     const course = JSON.parse(await readFile(new URL(file, root), 'utf8'))
     let taughtCount = 0
@@ -32,29 +32,9 @@ test('every taught lesson across Chapters 00–11 has at least 2 quiz questions 
       for (const note of ch.notes.filter(n => n.taught)) {
         taughtCount++
         const count = counts.get(note.name) ?? 0
-        assert.ok(count >= 2, `${file} ${ch.id}/${note.name} has only ${count} quiz question(s); expected >= 2`)
-      }
-    }
-    assert.equal(taughtCount, 61, `${file} expected 61 taught lessons across Chapters 00–11`)
-  }
-})
-
-test('every taught lesson in Chapters 05–11 has at least 3 active-recall quiz questions in both courses', async () => {
-  for (const file of ['dist/course.json', 'dist/course-cpp.json']) {
-    const course = JSON.parse(await readFile(new URL(file, root), 'utf8'))
-    let advancedTaughtCount = 0
-    for (let chapterIndex = 5; chapterIndex <= 11; chapterIndex++) {
-      const ch = course[chapterIndex]
-      const counts = new Map()
-      for (const item of ch.quizzes ?? []) {
-        counts.set(item.note, (counts.get(item.note) ?? 0) + 1)
-      }
-      for (const note of ch.notes.filter(n => n.taught)) {
-        advancedTaughtCount++
-        const count = counts.get(note.name) ?? 0
         assert.ok(count >= 3, `${file} ${ch.id}/${note.name} has only ${count} quiz question(s); expected >= 3`)
       }
     }
-    assert.equal(advancedTaughtCount, 49, `${file} expected 49 taught lessons across Chapters 05–11`)
+    assert.equal(taughtCount, 61, `${file} expected 61 taught lessons across Chapters 00–11`)
   }
 })
