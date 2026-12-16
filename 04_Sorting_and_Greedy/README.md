@@ -1,97 +1,133 @@
----
-tags:
-  - cp/algorithms
-  - cp/greedy
-  - cp/sorting
----
-
-[[Home|🏠 Dashboard]] ❯ **Module 04: Sorting and Greedy Algorithms**
-
----
-
 # Module 04: Sorting and Greedy Algorithms
 
-*References from [[12_Reference_and_Catalog/codeforces_catalog_full.md|Codeforces Catalog]]:*
-- [Sortings category on Codeforces](https://codeforces.com/catalog)
-- [On "is this greedy or DP", forcing and rubber bands by -is-this-fft-](https://codeforces.com/blog/entry/106346)
+Sorting is the single most common preprocessing step in competitive programming: once elements lie in a canonical order, distances become adjacent differences, intervals become sweep-line events, and local choices become provable. A greedy algorithm builds a globally optimal answer step by step by committing to a locally best choice at each stage, never revisiting past subproblems unless aided by a structured regret heap.
 
-Sorting is a prerequisite for almost half of all contest problems. Greedy algorithms make the best local choice at each step with the hope that these choices lead to a globally optimal solution.
+Writing a greedy algorithm takes minutes. Knowing *whether* a greedy rule is actually optimal — and not a trap that fails on test 17 — requires a proof.
 
----
+## Recognizing Greedy vs Dynamic Programming
 
-## 🐍 Python Sorting Mastery
+Both greedy algorithms and dynamic programming (DP) solve optimization problems with **optimal substructure** (an optimal solution to the whole contains optimal solutions to subproblems). The dividing line is the **greedy-choice property**:
 
-### 1. Custom Keys & Lambda
-Python's Timsort (`list.sort()` or `sorted()`) is an adaptive, stable $O(N \log N)$ algorithm.
+- **Use Greedy** when a single local criterion (earliest end time, highest value-to-time ratio, smallest weight pair) can be proven safe without knowing the solutions to remaining subproblems. Typically, any optimal solution that makes a different first choice can be locally modified (exchanged) into one that agrees with the greedy choice without worsening the objective.
+- **Use DP** when choosing a locally attractive item can block a globally better combination whose value depends on exact remaining capacity or parity. Classic red flags for DP over greedy: discrete knapsack capacities, arbitrary coin denominations, or constraints coupling non-adjacent choices.
+
+A reliable contest heuristic: if you propose a greedy rule, spend 60 seconds actively trying to **break** it with a 3-to-5-element counterexample. If you cannot break it, write down a two-line exchange proof. If you find a counterexample, switch to DP or regret greedy immediately.
+
+## Python Sorting Architecture: Timsort, Keys, and Comparators
+
+Python's `list.sort()` and `sorted()` use **Timsort**, a hybrid of merge sort and binary insertion sort:
+
+- **Worst-case time:** $O(N \log N)$.
+- **Nearly sorted time:** $O(N)$ by detecting existing ascending and descending runs.
+- **Stability:** Strictly guaranteed. Elements with equal sort keys always preserve their original relative order.
+
+Prefer **key functions** (`key=lambda x: ...`) over pairwise comparators whenever possible. Python evaluates the key function only $N$ times (the Schwartzian transform) and compares the resulting tuples in C, whereas `functools.cmp_to_key` invokes a Python callback $O(N \log N)$ times — often 5x to 10x slower for $N = 2 \times 10^5$.
+
 ```python
-# Sort by second element ascending, then first element descending
-arr.sort(key=lambda x: (x[1], -x[0]))
+# Sort intervals by ascending start, breaking ties by descending end
+intervals.sort(key=lambda item: (item[0], -item[1]))
 ```
 
-### 2. Custom Comparators via `functools.cmp_to_key`
-When sorting order depends on comparing two elements together (e.g. Largest Number concatenated: whether `str(a) + str(b) > str(b) + str(a)`):
+Reach for `cmp_to_key` only when the ordering between `a` and `b` cannot be expressed as an independent scalar or tuple key — for example, arranging numbers to form the largest concatenated string (`a + b > b + a`), or ordering jobs by Smith's rule (`w1 * t2 > w2 * t1`) without floating-point rounding error. Any comparator must define a **Strict Weak Ordering**: irreflexive (`cmp(a, a) == 0`), antisymmetric (`cmp(a, b) == -cmp(b, a)`), and transitive.
+
+## Coordinate Compression and Sweep-Line Events
+
+Two sorting-driven patterns appear across Silver through Gold olympiad problems:
+
+1. **Coordinate Compression:** When values lie in $[-10^9, 10^9]$ but $N \le 2 \times 10^5$, only at most $N$ distinct values actually occur. Sorting the unique values maps every coordinate to a dense rank in $[0, U - 1]$ while preserving all `<`, `=`, and `>` relationships, unlocking direct indexing into frequency arrays, Fenwick trees, and segment trees.
+2. **Sweep-Line Event Sorting:** Convert each interval $[l, r]$ into two events (`+1` at $l$, `-1` at $r$) and sort by coordinate. Always check the **tie-breaking rule** at equal coordinates:
+   - **Half-open intervals `[l, r)`** (touching at an endpoint does *not* overlap, e.g., meeting rooms where a meeting ending at 3 frees the room for one starting at 3): process end `-1` *before* start `+1`, sorting by `(coord, delta)`.
+   - **Closed intervals `[l, r]`** (touching at an endpoint *does* overlap): process start `+1` *before* end `-1`, sorting by `(coord, -delta)`.
+
+## The Three Pillars of Greedy Proofs
+
+Every standard contest greedy proof uses one of three templates:
+
+1. **Exchange Argument:** Assume an optimal solution $O$ differs from the greedy solution $G$. Locate either the first point of disagreement or an adjacent pair $(a, b)$ inverted relative to the greedy order. Show that swapping them keeps the solution feasible and changes the objective by $\Delta \le 0$ (for minimization) or $\Delta \ge 0$ (for maximization). Repeating finitely many swaps transforms $O$ into $G$ with no loss in quality.
+2. **Greedy Stays Ahead:** Order the choices $g_1, g_2, \dots, g_k$ made by greedy and $o_1, o_2, \dots, o_m$ made by any optimal solution. Prove by induction on $i$ that after $i$ steps, the greedy partial state is at least as favorable as $O$'s state (for example, $f(g_i) \le f(o_i)$ in interval scheduling). Conclude $k \ge m$.
+3. **Regret Greedy (Heap Exchange):** Scan choices in sorted order and optimistically accept each item. Whenever a feasibility constraint is violated (e.g., total duration exceeds deadline, or health drops below $0$), undo the single *worst* previously accepted item stored in a priority queue. The exchange proof shows that at every prefix, the kept multiset has maximum possible size and optimal tie-breaking resource usage among all feasible subsets of that size.
+
+## Worked Dry Run: Earliest Finish First
+
+Consider five events `A = [1, 6)`, `B = [2, 3)`, `C = [3, 5)`, `D = [5, 6)`, `E = [7, 9)`. We want the maximum number of non-overlapping events one person can attend (an event may start when the previous one ends).
+
+First observe why naive heuristics fail on this exact input:
+- **Earliest start first** picks `A = [1, 6)`, blocking `B`, `C`, and `D`, leaving only `E` (total `2`).
+- **Shortest duration first** on `[1, 5)`, `[4, 6)`, `[5, 9)` picks `[4, 6)` of length 2 and blocks both `[1, 5)` and `[5, 9)` (total `1` instead of `2`).
+- **Earliest finish first** sorts by ascending end time: `B(2,3)`, `C(3,5)`, `A(1,6)`, `D(5,6)`, `E(7,9)`.
+
+| Step | Candidate `(name, start, end)` | Current `last_end` | Condition `start >= last_end` | Decision | New `last_end` | `picked` |
+| :---: | :--- | :---: | :---: | :--- | :---: | :--- |
+| 1 | `("B", 2, 3)` | $-\infty$ | `2 >= -inf` (True) | Take `B` | 3 | `["B"]` |
+| 2 | `("C", 3, 5)` | 3 | `3 >= 3` (True) | Take `C` | 5 | `["B", "C"]` |
+| 3 | `("A", 1, 6)` | 5 | `1 >= 5` (False) | Skip `A` | 5 | `["B", "C"]` |
+| 4 | `("D", 5, 6)` | 5 | `5 >= 5` (True) | Take `D` | 6 | `["B", "C", "D"]` |
+| 5 | `("E", 7, 9)` | 6 | `7 >= 6` (True) | Take `E` | 9 | `["B", "C", "D", "E"]` |
+
 ```python
-from functools import cmp_to_key
-
-def custom_compare(a, b):
-    # Return -1 if a < b, 1 if a > b, 0 if equal
-    if str(a) + str(b) > str(b) + str(a):
-        return -1
-    else:
-        return 1
-
-arr.sort(key=cmp_to_key(custom_compare))
-```
-
-### 3. Coordinate Compression
-Maps large coordinate values (e.g., up to $10^9$) down to compact contiguous indices $0 \dots M-1$:
-```python
-unique_sorted = sorted(set(coords))
-compressed_map = {val: idx for idx, val in enumerate(unique_sorted)}
-```
-
----
-
-## 🎯 Proving Greedy: The Exchange Argument
-To prove a greedy order $A$ is optimal:
-1. Suppose an optimal solution differs from greedy order $A$.
-2. Find the first inversion where two adjacent elements violate the greedy rule.
-3. Show that swapping (exchanging) them either improves the objective or leaves it unchanged without violating constraints.
-4. Conclude that by repeated swaps, the greedy solution achieves optimal value.
-
-### Worked Example: Earliest Finish First
-Sorting by start time gives `B` and `C` equal footing (both start at 2–3) and only one can be picked. Sorting by finish time puts `B` first, and after it ends at 3 the rest of the day stays free:
-
-```python
-events = [("A", 1, 6), ("B", 2, 3), ("C", 3, 5), ("D", 5, 6), ("E", 7, 9)]
-
-
 def most_events(events):
-    picked, last_end = [], 0
+    """Returns names of a maximum-size set of non-overlapping [start, end) events."""
+    picked = []
+    last_end = -10**18
     for name, start, end in sorted(events, key=lambda e: e[2]):
-        if start >= last_end:            # compatible with everything picked
+        if start >= last_end:
             picked.append(name)
             last_end = end
     return picked
 
 
-def count_from(first, events):
-    rest = [e for e in events if e[0] != first[0]]
-    return 1 + len(most_events([e for e in rest if e[1] >= first[2]]))
-
-
-print(most_events(events), "· A first:", count_from(events[0], events))
+events = [("A", 1, 6), ("B", 2, 3), ("C", 3, 5), ("D", 5, 6), ("E", 7, 9)]
+print(most_events(events))  # ['B', 'C', 'D', 'E']
 ```
 
-The greedy answer is `['B', 'C', 'D', 'E']`, four events. Forcing `A` first (it finishes at 6) leaves only `E`, so it collects two: whichever optimal solution starts elsewhere, the earliest finisher is never worse.
+**Why it is optimal:** Any optimal first event $o_1$ has $\text{end}(o_1) \ge \text{end}(g_1)$ by choice of $g_1$. Replacing $o_1$ with $g_1$ never overlaps $o_2$ because $\text{end}(g_1) \le \text{end}(o_1) \le \text{start}(o_2)$. Induction repeats this swap on the suffix $[\text{end}(g_1), \infty)$.
 
----
+## Regret Greedy Preview: Undoing the Worst Past Choice
 
-## 📂 Included Source Files & Templates
-- 🔢 [[04_Sorting_and_Greedy/sorting_and_custom_keys.py|sorting_and_custom_keys.py]] — Coordinate compression, `cmp_to_key` largest number
-- ⏱️ [[04_Sorting_and_Greedy/greedy_templates.py|greedy_templates.py]] — Interval scheduling, meeting rooms sweep line
-- 🎬 [[04_Sorting_and_Greedy/practice_problems.py|practice_problems.py]] — Movie Festival (classic greedy)
+Sometimes a purely irreversible greedy fails because a tempting early choice consumes too much time or health, yet a full DP table is unnecessary. **Regret Greedy** scans items in sorted order, accepts every item optimistically, and maintains a priority queue (`heapq`) of accepted choices. Whenever a constraint breaks (such as running health dropping below `0` or total job duration exceeding the current deadline), pop and undo the single *worst* past choice:
 
----
+```python
+import heapq
 
-⏮️ Previous: [[03_Two_Pointers_and_Sliding_Window/README|03 Two Pointers & Sliding Window]] | 🏠 [[Home|Dashboard]] | ⏭️ Next: [[05_Data_Structures/README|05 Data Structures]]
+def max_potions_prefix(potions):
+    hp = 0
+    drunk = 0
+    neg = []
+    for x in potions:
+        hp += x
+        drunk += 1
+        if x < 0:
+            heapq.heappush(neg, x)
+        if hp < 0:
+            hp -= heapq.heappop(neg)  # undo the most negative potion taken so far
+            drunk -= 1
+    return drunk
+```
+
+At every prefix, the kept subset simultaneously maximizes the number of accepted items and maximizes remaining slack among all valid subsets of that size.
+
+## Classic Greedy Counterexamples
+
+Never trust an unproven greedy heuristic. Memorize these two canonical failure cases:
+
+- **0/1 Knapsack by value density (`v / w`):** Capacity $W = 10$, items `(w=6, v=60, ratio=10)`, `(w=5, v=45, ratio=9)`, `(w=5, v=45, ratio=9)`. Density greedy takes item 1 for value `60` and cannot fit another item; optimal takes items 2 and 3 for value `90`. (Greedy works only for *fractional* knapsack.)
+- **Coin Change on non-canonical coins:** Denominations `{1, 3, 4}`, target `6`. Largest-coin-first takes `4 + 1 + 1` (3 coins), whereas optimal takes `3 + 3` (2 coins).
+
+When unsure during a contest, write a 15-line brute-force solver for $N \le 8$ and stress-test your greedy against it on 5,000 random small cases. A wrong greedy almost always breaks on $N \le 6$ within milliseconds.
+
+## Complexity Summary
+
+| Pattern | Time Complexity | Extra Space | Key Proof / Mechanism |
+| :--- | :---: | :---: | :--- |
+| Tuple-key Timsort | $O(N \log N)$ | $O(N)$ | Stable, $O(N)$ key evaluations |
+| `cmp_to_key` custom comparator | $O(N \log N)$ | $O(N)$ | Must satisfy Strict Weak Ordering |
+| Coordinate compression | $O(N \log N)$ | $O(N)$ | `sorted(set(arr))` + rank dictionary |
+| Interval scheduling (earliest finish) | $O(N \log N)$ | $O(N)$ | Greedy Stays Ahead / Exchange |
+| Sweep-line maximum overlap | $O(N \log N)$ | $O(N)$ | Sort `(coord, delta)` with exact tie-break |
+| Weighted completion (Smith's rule) | $O(N \log N)$ | $O(N)$ | Adjacent swap $w_i t_{i+1} > w_{i+1} t_i$ |
+| Huffman / Regret greedy (`heapq`) | $O(N \log N)$ | $O(N)$ | Heap-maintained prefix exchange invariant |
+
+## Included Source Files
+
+- `sorting_and_custom_keys.md` — Strict weak ordering, Timsort stability, `cmp_to_key`, coordinate compression, and sweep-line tie-breaking.
+- `greedy_templates.md` — Formal proofs (exchange argument, greedy stays ahead, Smith's rule, regret greedy), heap traces, and counterexamples.
