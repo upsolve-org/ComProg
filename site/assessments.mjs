@@ -116,6 +116,38 @@ int main() {
     }
 }
 `
+    },
+    {
+      id: '00-interval-merge',
+      afterNote: 'contest_strategy_and_debugging.md',
+      title: 'Drill 4: Total Covered Length of Intervals',
+      difficulty: 'Core',
+      task: 'Read n (1 ≤ n ≤ 100,000), followed by n lines each containing two integers lᵢ and rᵢ (−10¹⁵ ≤ lᵢ ≤ rᵢ ≤ 10¹⁵) representing the interval [lᵢ, rᵢ] of length rᵢ − lᵢ. Intervals may be unsorted, overlapping, nested, touching, or degenerate (lᵢ = rᵢ). Print the total covered length of their union in 64-bit integer arithmetic.',
+      cases: [
+        tc('Overlapping and disjoint intervals', '4\n1 5\n2 6\n8 10\n9 12', '9'),
+        tc('Fully nested intervals', '3\n1 10\n2 5\n3 7', '9'),
+        tc('Touching and zero-length intervals', '4\n1 3\n3 5\n5 5\n8 8', '4'),
+        tc('Negative coordinates crossing zero', '3\n-10 -2\n-5 4\n4 7', '17'),
+        tc('64-bit coordinates up to 10^15', '3\n0 1000000000000000\n500000000000000 1000000000000000\n-1000000000000000 -500000000000000', '1500000000000000'),
+        tc('Single degenerate point interval', '1\n42 42', '0'),
+        tc('Duplicate identical intervals', '3\n2 9\n2 9\n2 9', '7')
+      ],
+      hints: [
+        'Sort all intervals by left endpoint lᵢ ascending (and rᵢ ascending on ties).',
+        'Maintain the current merged span [curL, curR]. When the next interval has l ≤ curR, extend curR = max(curR, r) — never overwrite curR unconditionally, or nested intervals will shrink it!',
+        'When l > curR, add (curR - curL) to the total, start a new span [l, r], and use 64-bit integers (long long in C++) everywhere.'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\nintervals = [tuple(map(int, input().split())) for _ in range(n)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<pair<long long, long long>> iv(n);
+    for (int i = 0; i < n; i++) cin >> iv[i].first >> iv[i].second;
+}
+`
     }
   ],
 
@@ -263,6 +295,45 @@ int main() {
 `
     },
     {
+      id: '01-2d-prefix',
+      afterNote: 'prefix_sums_and_diff_arrays.md',
+      title: 'Drill 5: 2D Submatrix Sum Queries',
+      difficulty: 'Challenge',
+      task: 'Read three integers R, C, and Q (1 ≤ R, C; R · C ≤ 100,000; 1 ≤ Q ≤ 50,000), followed by an R × C matrix of integers aᵢ,ⱼ (−10⁹ ≤ aᵢ,ⱼ ≤ 10⁹), then Q lines each containing four 1-based integers r₁ c₁ r₂ c₂ (1 ≤ r₁ ≤ r₂ ≤ R, 1 ≤ c₁ ≤ c₂ ≤ C). For each query, print the sum of all cells aᵢ,ⱼ with r₁ ≤ i ≤ r₂ and c₁ ≤ j ≤ c₂.',
+      cases: [
+        tc('Standard 3x4 grid queries', '3 4 3\n1 2 3 4\n5 6 7 8\n9 10 11 12\n1 1 2 2\n2 2 3 4\n1 1 3 4', '14\n54\n78'),
+        tc('Corners and single cells', '2 2 4\n10 -3\n4 7\n1 1 1 1\n1 2 1 2\n2 1 2 1\n2 2 2 2', '10\n-3\n4\n7'),
+        tc('Single row grid (R = 1)', '1 5 2\n3 -1 4 -1 5\n1 2 1 4\n1 1 1 5', '2\n10'),
+        tc('Single column grid (C = 1)', '4 1 2\n5\n-2\n8\n-3\n2 1 4 1\n1 1 3 1', '3\n11'),
+        tc('All negative and zero cancellation', '2 3 2\n-5 -2 -3\n5 2 3\n1 1 1 3\n1 1 2 3', '-10\n0'),
+        tc('64-bit sums with 10^9 cells', '2 2 2\n1000000000 1000000000\n1000000000 1000000000\n1 1 2 2\n1 2 2 2', '4000000000\n2000000000'),
+        tc('Single 1x1 cell', '1 1 1\n-42\n1 1 1 1', '-42')
+      ],
+      hints: [
+        'Allocate a 1-based prefix matrix pref of size (R + 1) × (C + 1) initialized to 0 so row 0 and column 0 act as zero borders.',
+        'Build pref[i][j] = grid[i][j] + pref[i - 1][j] + pref[i][j - 1] - pref[i - 1][j - 1] in O(R · C) time.',
+        'Answer each query (r1, c1, r2, c2) in O(1) via inclusion-exclusion: pref[r2][c2] - pref[r1 - 1][c2] - pref[r2][c1 - 1] + pref[r1 - 1][c1 - 1].'
+      ],
+      pythonStarter: pyBase + 'r, c, q = map(int, input().split())\ngrid = [list(map(int, input().split())) for _ in range(r)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int r, c, q;
+    cin >> r >> c >> q;
+    vector<vector<long long>> grid(r + 1, vector<long long>(c + 1, 0));
+    for (int i = 1; i <= r; i++) {
+        for (int j = 1; j <= c; j++) cin >> grid[i][j];
+    }
+
+    while (q--) {
+        int r1, c1, r2, c2;
+        cin >> r1 >> c1 >> r2 >> c2;
+    }
+}
+`
+    },
+    {
       id: '01-backtrack',
       afterNote: 'complete_search_and_backtracking.md',
       title: 'Drill 4: Blocked N-Queens Count',
@@ -363,6 +434,40 @@ int main() {
     cin >> n >> k;
     vector<long long> a(n);
     for (long long &x : a) cin >> x;
+}
+`
+    },
+    {
+      id: '02-kth-pair-sum',
+      afterNote: 'binary_search_templates.md',
+      title: 'Drill 4: K-th Smallest Pair Sum',
+      difficulty: 'Challenge',
+      task: 'Read n and k (1 ≤ n ≤ 40,000, 1 ≤ k ≤ n²), followed by two lines containing n integers A₁..Aₙ and B₁..Bₙ (−10⁹ ≤ Aᵢ, Bᵢ ≤ 10⁹, not necessarily sorted). Consider all n² pair sums Aᵢ + Bⱼ (1 ≤ i, j ≤ n) sorted in non-decreasing order. Print the 1-based k-th smallest pair sum.',
+      cases: [
+        tc('Unsorted arrays middle k', '3 5\n7 1 4\n6 2 5', '9'),
+        tc('Minimum pair sum (k = 1)', '3 1\n5 -3 2\n10 4 -7', '-10'),
+        tc('Maximum pair sum (k = n^2)', '3 9\n5 -3 2\n10 4 -7', '15'),
+        tc('Duplicate sums and negatives', '3 4\n-1 0 1\n-1 0 1', '0'),
+        tc('All identical values', '4 10\n5 5 5 5\n-2 -2 -2 -2', '3'),
+        tc('Extreme 10^9 values (64-bit sums)', '2 4\n1000000000 -1000000000\n1000000000 -1000000000', '2000000000'),
+        tc('Single element arrays', '1 1\n-1000000000\n-1000000000', '-2000000000')
+      ],
+      hints: [
+        'Sort both A and B in ascending order first so the pair-sum matrix A[i] + B[j] is monotone along every row and column.',
+        'For any candidate threshold X, count how many pairs satisfy A[i] + B[j] <= X in O(n) using two pointers: as i increases from 0 to n - 1, decrement j while j >= 0 and A[i] + B[j] > X, then add j + 1.',
+        'Binary search for the smallest X in [A[0] + B[0], A[n - 1] + B[n - 1]] whose pair count is >= k. Use 64-bit integers and floor division for negative midpoints!'
+      ],
+      pythonStarter: pyBase + 'n, k = map(int, input().split())\na = list(map(int, input().split()))\nb = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    long long k;
+    cin >> n >> k;
+    vector<long long> a(n), b(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+    for (int i = 0; i < n; i++) cin >> b[i];
 }
 `
     },
@@ -495,6 +600,38 @@ int main() {
     for (long long &x : a) cin >> x;
 }
 `
+    },
+    {
+      id: '03-exact-k-distinct',
+      afterNote: 'sliding_window_templates.md',
+      title: 'Drill 3: Subarrays with Exactly K Distinct Values',
+      difficulty: 'Challenge',
+      task: 'Read n and k (1 ≤ k ≤ n ≤ 100,000), followed by n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹). Print the total number of contiguous subarrays that contain exactly k distinct values.',
+      cases: [
+        tc('Classic k = 2 example', '5 2\n1 2 1 2 3', '7'),
+        tc('Duplicate runs with k = 1', '5 1\n3 3 2 3 3', '7'),
+        tc('Fewer than k distinct values', '4 3\n5 5 2 5', '0'),
+        tc('All distinct values', '5 3\n10 20 30 40 50', '3'),
+        tc('k equals n', '4 4\n-1000000000 0 1000000000 42', '1'),
+        tc('Negative and 10^9 values', '6 2\n-1000000000 1000000000 -1000000000 1000000000 0 0', '8'),
+        tc('Single element array', '1 1\n7', '1')
+      ],
+      hints: [
+        'Use the classic sliding-window reduction: exactly(k) = atMost(k) - atMost(k - 1).',
+        'To compute atMost(m), expand right pointer r, maintain a frequency map/array and current distinct count, shrink left pointer l while distinct > m, and add (r - l + 1) to the total.',
+        'Coordinate-compress values (or use a hash map) and store the total in a 64-bit integer, since answers can reach n(n + 1) / 2 ≈ 5 × 10⁹.'
+      ],
+      pythonStarter: pyBase + 'n, k = map(int, input().split())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, k;
+    cin >> n >> k;
+    vector<int> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+}
+`
     }
   ],
 
@@ -531,6 +668,37 @@ int main() {
 `
     },
     {
+      id: '04-smith-schedule',
+      afterNote: 'sorting_and_custom_keys.md',
+      title: 'Drill 2: Minimum Weighted Completion Time (Smith’s Rule)',
+      difficulty: 'Core',
+      task: 'Read n (1 ≤ n ≤ 100,000), followed by n lines each containing two positive integers dᵢ and wᵢ (1 ≤ dᵢ, wᵢ ≤ 10,000) — the processing duration and importance weight of job i. All n jobs must be executed sequentially on one machine starting at time 0 without idle gaps. If job i finishes at completion time Cᵢ (the sum of durations of all jobs processed up to and including job i), print the minimum possible total weighted completion time ∑ wᵢ · Cᵢ.',
+      cases: [
+        tc('Classic 3-job reorder', '3\n3 1\n1 2\n2 2', '14'),
+        tc('Equal duration-to-weight ratios', '3\n2 1\n4 2\n6 3', '50'),
+        tc('Beats naive duration and weight sorts', '2\n10 100\n2 5', '1060'),
+        tc('Single job', '1\n7 9', '63'),
+        tc('Reverse optimal order', '4\n10 1\n5 2\n3 4\n1 8', '61'),
+        tc('64-bit weighted completion sum', '10\n10000 10000\n10000 10000\n10000 10000\n10000 10000\n10000 10000\n10000 10000\n10000 10000\n10000 10000\n10000 10000\n10000 10000', '5500000000')
+      ],
+      hints: [
+        'Apply the exchange argument to two adjacent jobs i and j: putting i before j saves cost iff dᵢ / wᵢ < dⱼ / wⱼ.',
+        'Avoid floating-point division precision bugs by sorting with the exact integer cross-multiplication comparator dᵢ · wⱼ < dⱼ · wᵢ.',
+        'Accumulate both running completion time C and total weighted sum ∑ wᵢ · Cᵢ in 64-bit integers (long long in C++).'
+      ],
+      pythonStarter: pyBase + 'from functools import cmp_to_key\nn = int(input())\njobs = [tuple(map(int, input().split())) for _ in range(n)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<pair<long long, long long>> jobs(n);
+    for (int i = 0; i < n; i++) cin >> jobs[i].first >> jobs[i].second;
+}
+`
+    },
+    {
       id: '04-events',
       afterNote: 'greedy_templates.md',
       title: 'Capstone: Attend the Most Events',
@@ -559,6 +727,38 @@ int main() {
     cin >> n;
     vector<pair<long long, long long>> events(n);
     for (auto& [s, e] : events) cin >> s >> e;
+}
+`
+    },
+    {
+      id: '04-regret-greedy',
+      afterNote: 'greedy_templates.md',
+      title: 'Drill 3: Maximum Items with Non-Negative Prefix Sum (Regret Greedy)',
+      difficulty: 'Challenge',
+      task: 'Read n (1 ≤ n ≤ 100,000), followed by n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹). Starting from running sum 0, scan the items from left to right. At each item you may either take it (adding aᵢ to your running sum) or skip it, subject to the rule that your running sum must stay ≥ 0 at every point. Print the maximum number of items you can take.',
+      cases: [
+        tc('Classic regret swap', '6\n4 -4 1 -3 1 -3', '5'),
+        tc('All negative values', '4\n-1 -2 -3 -4', '0'),
+        tc('All non-negative with zeros', '5\n0 0 3 0 2', '5'),
+        tc('Swap heavy negative for two lighter ones', '5\n-5 5 -4 -2 -2', '3'),
+        tc('64-bit prefix sum balance', '4\n1000000000 1000000000 -1000000000 -1000000000', '4'),
+        tc('Single zero item', '1\n0', '1'),
+        tc('Multi-swap regret chain', '7\n10 -9 -8 5 -3 -3 -3', '5')
+      ],
+      hints: [
+        'Process items left to right, greedily taking every item: add aᵢ to your running sum and push aᵢ onto a min-heap of taken items.',
+        'Whenever the running sum drops below 0, regret your worst past choice by popping the smallest (most negative) element from the min-heap and subtracting it from the running sum.',
+        'At the end, the size of the min-heap is the exact maximum number of items you can take. Track the running sum in a 64-bit integer.'
+      ],
+      pythonStarter: pyBase + 'import heapq\nn = int(input())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
 }
 `
     }
@@ -1602,6 +1802,53 @@ int main() {
 `
     },
     {
+      id: '08-subtree-sum-euler',
+      afterNote: 'tree_basics_and_euler_tour.md',
+      title: 'Drill 5: Dynamic Point Update & Subtree Sum Queries',
+      difficulty: 'Challenge',
+      task: 'Read n and q (1 ≤ n, q ≤ 100,000), then n initial vertex values v₁..vₙ (−10⁹ ≤ vᵢ ≤ 10⁹), then n − 1 undirected tree edges (the tree is rooted at vertex 1), followed by q queries: "1 u x" sets vertex u’s value to x (−10⁹ ≤ x ≤ 10⁹); "2 u" prints the sum of values of all vertices in the subtree of u (including u itself).',
+      cases: [
+        tc('Branching tree with point updates', '5 4\n4 2 5 2 1\n1 2\n1 3\n3 4\n3 5\n2 3\n1 5 10\n2 3\n2 1', '8\n17\n23'),
+        tc('Single vertex tree', '1 3\n-5\n2 1\n1 1 12\n2 1', '-5\n12'),
+        tc('Unordered edge orientation & negatives', '4 3\n-1 -2 -3 -4\n4 2\n3 1\n2 1\n2 2\n1 4 10\n2 1', '-6\n4'),
+        tc('Star tree rooted at 1', '5 3\n1 2 3 4 5\n1 2\n1 3\n1 4\n1 5\n2 1\n1 1 -10\n2 1', '15\n4'),
+        tc('Chain tree leaf and root updates', '4 4\n10 20 30 40\n1 2\n2 3\n3 4\n2 2\n1 4 0\n2 2\n2 4', '90\n50\n0'),
+        tc('64-bit subtree sums', '4 2\n1000000000 1000000000 1000000000 1000000000\n1 2\n1 3\n2 4\n2 1\n2 2', '4000000000\n2000000000')
+      ],
+      hints: [
+        'Run an iterative Euler tour DFS from root 1 to record entry time tin[u] and exit time tout[u] (1-based) so every subtree corresponds to the contiguous range [tin[u], tout[u]].',
+        'Store vertex values in a Fenwick Tree (BIT) indexed by tin[u]. On update "1 u x", compute delta = x - val[u], update val[u] = x, and add delta at tin[u].',
+        'Answer subtree query "2 u" in O(log n) as bit.sum(tout[u]) - bit.sum(tin[u] - 1) using 64-bit integers.'
+      ],
+      pythonStarter: pyBase + 'n, q = map(int, input().split())\nval = [0] + list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, q;
+    cin >> n >> q;
+    vector<long long> val(n + 1);
+    for (int i = 1; i <= n; i++) cin >> val[i];
+    vector<vector<int>> adj(n + 1);
+    for (int i = 0; i < n - 1; i++) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+
+    while (q--) {
+        int type, u;
+        cin >> type >> u;
+        if (type == 1) {
+            long long x;
+            cin >> x;
+        }
+    }
+}
+`
+    },
+    {
       id: '08-kth-ancestor',
       afterNote: 'binary_lifting_lca.md',
       title: 'Drill 2: K-th Ancestor Queries (Binary Lifting)',
@@ -1637,6 +1884,47 @@ int main() {
     while (q--) {
         int u, k;
         cin >> u >> k;
+    }
+}
+`
+    },
+    {
+      id: '08-lca-dist',
+      afterNote: 'binary_lifting_lca.md',
+      title: 'Drill 6: Tree Path Distance Queries (Binary Lifting LCA)',
+      difficulty: 'Challenge',
+      task: 'Read n and q (1 ≤ n, q ≤ 100,000), followed by n − 1 undirected tree edges connecting vertices 1..n, then q lines each containing two vertices u and v (1 ≤ u, v ≤ n). For each query, print the distance dist(u, v) — the number of edges on the unique simple path between u and v.',
+      cases: [
+        tc('Branching tree queries', '5 4\n1 2\n1 3\n3 4\n3 5\n1 5\n4 5\n2 4\n3 3', '2\n2\n3\n0'),
+        tc('Single vertex tree', '1 1\n1 1', '0'),
+        tc('Line chain endpoints', '5 3\n1 2\n2 3\n3 4\n4 5\n1 5\n2 4\n5 1', '4\n2\n4'),
+        tc('Star tree distances', '5 3\n1 2\n1 3\n1 4\n1 5\n2 5\n1 4\n3 3', '2\n1\n0'),
+        tc('Unordered vertex labels', '6 4\n4 2\n2 6\n6 1\n1 5\n5 3\n4 3\n6 5\n4 1\n2 3', '5\n2\n3\n4'),
+        tc('Balanced binary tree', '7 4\n1 2\n1 3\n2 4\n2 5\n3 6\n3 7\n4 7\n4 5\n5 6\n2 3', '4\n2\n4\n2')
+      ],
+      hints: [
+        'Root the tree at vertex 1 with an iterative BFS/DFS to compute depth[v] and immediate parent up[0][v] (with up[0][1] = 1 or 0).',
+        'Precompute the binary lifting table up[j][v] = up[j - 1][up[j - 1][v]] for j = 1..17 so any lowest common ancestor lca(u, v) runs in O(log n).',
+        'Lift the deeper node to match depths, then jump both nodes together while up[j][u] != up[j][v]. Finally, dist(u, v) = depth[u] + depth[v] - 2 * depth[lca(u, v)].'
+      ],
+      pythonStarter: pyBase + 'n, q = map(int, input().split())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, q;
+    cin >> n >> q;
+    vector<vector<int>> adj(n + 1);
+    for (int i = 0; i < n - 1; i++) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+
+    while (q--) {
+        int u, v;
+        cin >> u >> v;
     }
 }
 `
@@ -1816,6 +2104,41 @@ int main() {
     while (t--) {
         long long a, b;
         cin >> a >> b;
+    }
+}
+`
+    },
+    {
+      id: '09-ncr-mod',
+      afterNote: 'modular_arithmetic_and_combinatorics.md',
+      title: 'Drill 9: Batch Binomial Coefficients mod 10^9 + 7',
+      difficulty: 'Core',
+      task: 'Read q (1 ≤ q ≤ 100,000), followed by q lines each containing two integers n and r (0 ≤ r ≤ n ≤ 200,000). For each query, print the binomial coefficient C(n, r) modulo 1,000,000,007.',
+      cases: [
+        tc('Small Pascal triangle values', '5\n5 2\n6 3\n4 0\n4 4\n10 5', '10\n20\n1\n1\n252'),
+        tc('Zero and unit edge cases', '4\n0 0\n1 0\n1 1\n100 1', '1\n1\n1\n100'),
+        tc('Symmetry C(n, r) == C(n, n - r)', '2\n20 7\n20 13', '77520\n77520'),
+        tc('Modular reduction above 10^9 + 7', '2\n35 17\n50 25', '537567622\n605552882'),
+        tc('Maximum n = 200,000 queries', '3\n200000 0\n200000 100000\n200000 200000', '1\n879467333\n1'),
+        tc('Mid-scale single query', '1\n1000 500', '159835829')
+      ],
+      hints: [
+        'Precompute fact[i] = i! mod M up to MAXN = 200,000 in O(MAXN) time.',
+        'Compute only ONE modular inverse via Fermat’s Little Theorem: invFact[MAXN] = pow(fact[MAXN], M - 2, M), then fill backwards with invFact[i - 1] = invFact[i] * i % M.',
+        'Answer every query in O(1): fact[n] * invFact[r] % M * invFact[n - r] % M.'
+      ],
+      pythonStarter: pyBase + 'MOD = 10**9 + 7\nq = int(input())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+const long long MOD = 1000000007;
+
+int main() {
+    int q;
+    cin >> q;
+    while (q--) {
+        int n, r;
+        cin >> n >> r;
     }
 }
 `
@@ -2047,6 +2370,36 @@ using namespace std;
 int main() {
     string text, pattern;
     cin >> text >> pattern;
+}
+`
+    },
+    {
+      id: '10-kmp-prefix-counts',
+      afterNote: 'kmp_prefix_function.md',
+      title: 'Drill 6: Sum of Prefix Occurrence Counts & Minimal Period',
+      difficulty: 'Challenge',
+      task: 'Read a non-empty lowercase string S of length n (1 ≤ n ≤ 200,000). Print two space-separated integers: (1) the minimal period length p = n − π[n − 1] (the smallest positive integer p such that S[i] = S[i − p] for all p ≤ i < n), and (2) the total number of occurrences across all non-empty prefixes of S inside S (counting overlapping matches).',
+      cases: [
+        tc('Periodic overlap string', 'ababa', '2 9'),
+        tc('Nested border string', 'abacaba', '4 12'),
+        tc('All identical characters', 'aaaa', '1 10'),
+        tc('All distinct characters', 'abcdef', '6 6'),
+        tc('Single character', 'a', '1 1'),
+        tc('Asymmetric prefix repeats', 'aabaaab', '4 14'),
+        tc('Even periodic string', 'abababab', '2 20')
+      ],
+      hints: [
+        'Compute the KMP prefix function pi[0..n - 1] in O(n). The minimal period length is immediately n - pi[n - 1].',
+        'To count how many times each prefix length 1..n occurs in S, start with cnt[pi[i]] += 1 for all i = 0..n - 1, then propagate counts backwards for len = n - 1 down to 1 via cnt[pi[len - 1]] += cnt[len].',
+        'Finally add 1 to cnt[len] for every len = 1..n (each prefix occurs trivially at index 0) and sum cnt[1..n] in a 64-bit integer.'
+      ],
+      pythonStarter: pyBase + 's = input().strip()\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    cin >> s;
 }
 `
     },

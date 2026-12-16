@@ -84,3 +84,13 @@ test('100% of taught lessons across Chapters 00-11 have a judge-backed coding dr
     assert.equal(taughtCount, 61, `${label} should have 61 taught lessons across Chapters 00-11`)
   }
 })
+
+test('course reaches at least 75 unique judge-backed coding drills', () => {
+  const totalDrills = drills.length
+  assert.ok(totalDrills >= 75, `expected at least 75 coding drills, got ${totalDrills}`)
+  const ids = drills.map(drill => drill.id)
+  assert.equal(new Set(ids).size, totalDrills, 'duplicate drill id found')
+  for (const drill of drills) {
+    assert.ok(drill.labIndex !== undefined || Boolean(drillSuites[drill.id]), drill.id + ' is not judge-backed')
+  }
+})
