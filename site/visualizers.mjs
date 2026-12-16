@@ -79,8 +79,18 @@ export function drawArray(g, specs, frame, { predicate = false, stride = 38, top
     else label(g, index * stride + (stride - gap) / 2, top + height + 20, spec.i, 'is-muted')
   })
   if (live) {
+    const totalW = specs.length * stride
+    const minX = 12
+    const maxX = Math.max(minX, totalW - 12)
+    const placed = []
     for (const [name, index] of [['lo', live.lo], ['mid', live.mid], ['hi', live.hi]]) {
-      if (index !== undefined) label(g, index * stride + (stride - gap) / 2, top + height + 36, name, 'is-bright')
+      if (index === undefined) continue
+      const rawX = index * stride + (stride - gap) / 2
+      const x = Math.min(maxX, Math.max(minX, rawX))
+      let row = 0
+      while (placed.some(p => p.row === row && Math.abs(p.x - x) < 20)) row++
+      placed.push({ x, row })
+      label(g, x, top + height + 36 + row * 12, name, 'is-bright')
     }
   }
 }
@@ -214,6 +224,46 @@ export const PRESETS = {
     { values: [1, 2, 1, 3, 2, 4, 2, 3, 1], queries: [[0, 4], [2, 7], [1, 5], [4, 8]] },
     { values: [5, 1, 5, 2, 5, 3, 2, 1], queries: [[3, 7], [0, 2], [1, 6], [0, 7]] },
     { values: [2, 2, 2, 3, 1, 3, 1, 2, 4], queries: [[0, 2], [2, 6], [4, 8], [1, 4]] }
+  ],
+  dsu_disjoint_set_union: [
+    { n: 8, ops: [['U', 0, 1], ['U', 2, 3], ['U', 0, 2], ['U', 4, 5], ['U', 6, 7], ['U', 4, 6], ['U', 0, 4], ['F', 7]] },
+    { n: 6, ops: [['U', 1, 2], ['U', 0, 1], ['U', 3, 4], ['U', 4, 5], ['U', 2, 5], ['U', 0, 3], ['F', 5]] },
+    { n: 7, ops: [['U', 0, 1], ['U', 2, 3], ['U', 4, 5], ['U', 1, 2], ['U', 5, 6], ['F', 3]] }
+  ],
+  shortest_path_dijkstra: [
+    { n: 6, source: 0, edges: [[0, 1, 7], [0, 2, 2], [2, 1, 3], [1, 3, 2], [2, 4, 8], [3, 4, 1], [3, 5, 6], [4, 5, 2]] },
+    { n: 5, source: 0, edges: [[0, 1, 10], [0, 2, 3], [2, 1, 4], [1, 3, 2], [2, 3, 8], [2, 4, 9], [3, 4, 1]] },
+    { n: 5, source: 0, edges: [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 3], [2, 3, 7]] }
+  ],
+  minimum_spanning_tree: [
+    { n: 6, edges: [[0, 1, 4], [0, 2, 2], [1, 2, 1], [1, 3, 5], [2, 3, 8], [2, 4, 10], [3, 4, 2], [3, 5, 6], [4, 5, 3]] },
+    { n: 5, edges: [[0, 1, 2], [1, 2, 3], [0, 2, 4], [2, 3, 1], [3, 4, 5], [2, 4, 6], [1, 4, 7]] },
+    { n: 6, edges: [[0, 1, 3], [1, 2, 3], [2, 3, 3], [0, 3, 3], [0, 2, 2], [3, 4, 1], [4, 5, 4], [2, 5, 5]] }
+  ],
+  bridges_and_articulation_points: [
+    { n: 7, edges: [[0, 1], [1, 2], [2, 0], [1, 3], [3, 4], [4, 5], [5, 3], [3, 6]] },
+    { n: 5, edges: [[0, 1], [1, 2], [2, 0], [0, 3], [3, 4], [4, 0]] },
+    { n: 6, edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 2], [4, 5]] }
+  ],
+  kmp_prefix_function: [
+    { text: 'ababaab' },
+    { text: 'aabaabaaa' },
+    { text: 'abcabyabc' }
+  ],
+  centroid_decomposition: [
+    { parent: [-1, 0, 0, 1, 1, 2, 2, 3, 6] },
+    { parent: [-1, 0, 1, 2, 3, 4, 5] },
+    { parent: [-1, 0, 0, 0, 1, 1, 2, 4] }
+  ],
+  persistent_segment_tree: [
+    { values: [3, 1, 4, 2], updates: [[1, 5], [3, 7]] },
+    { values: [2, 6, 1, 5], updates: [[0, 8], [2, 4]] },
+    { values: [5, 2, 8, 3], updates: [[2, 1], [0, 9]] }
+  ],
+  treap: [
+    { items: [[10, 62], [20, 88], [30, 45], [40, 74], [50, 31]], splitKey: 25, insertItem: [25, 95] },
+    { items: [[5, 70], [15, 90], [25, 55], [35, 80], [45, 40]], splitKey: 20, insertItem: [20, 65] },
+    { items: [[8, 50], [16, 85], [24, 60], [32, 75]], splitKey: 20, insertItem: [20, 30] }
   ]
 }
 
@@ -251,7 +301,15 @@ export const presetLabels = {
   lis_and_lcs: preset => '[' + preset.values.join(', ') + ']',
   interval_and_range_dp: preset => preset.piles.length + ' piles: [' + preset.piles.join(', ') + ']',
   heavy_light_decomposition: (preset, index) => ['7-node tree · path(5, 6)', '7-node tree · path(4, 6)', 'right-heavy tree · path(3, 6)'][index] ?? 'path(' + preset.query[0] + ', ' + preset.query[1] + ')',
-  mo_algorithm_and_sqrt_decomp: (preset, index) => ['n=9 (B=3) · 4 distinct queries', 'n=8 (B=2) · 4 distinct queries', 'clustered repeats · 4 queries'][index] ?? preset.queries.length + ' distinct queries'
+  mo_algorithm_and_sqrt_decomp: (preset, index) => ['n=9 (B=3) · 4 distinct queries', 'n=8 (B=2) · 4 distinct queries', 'clustered repeats · 4 queries'][index] ?? preset.queries.length + ' distinct queries',
+  dsu_disjoint_set_union: (preset, index) => ['8 nodes · depth-3 compression', '6 nodes · size merge & cycle', '7 nodes · 2 components'][index] ?? 'n=' + preset.n + ' · ' + preset.ops.length + ' ops',
+  shortest_path_dijkstra: (_, index) => ['6 nodes · 3 stale heap pops', '5 nodes · diamond shortcut', '5 nodes · unreachable vertex'][index] ?? 'Weighted graph',
+  minimum_spanning_tree: (_, index) => ['6 nodes · MST weight 13', '5 nodes · bridge & cycles', '6 nodes · equal-weight ties'][index] ?? 'Undirected weighted graph',
+  bridges_and_articulation_points: (_, index) => ['7 nodes · 2 bridges, 2 APs', '5 nodes · root AP (0 bridges)', '6 nodes · tail & cycle'][index] ?? 'Undirected graph',
+  kmp_prefix_function: preset => '"' + preset.text + '"',
+  centroid_decomposition: (_, index) => ['9-node branched tree', '7-node path graph', '8-node star-branched tree'][index] ?? 'Tree',
+  persistent_segment_tree: preset => '[' + preset.values.join(', ') + '] · ' + preset.updates.length + ' version(s)',
+  treap: (preset, index) => ['insert (25, 95) becomes root', 'insert (20, 65) mid-priority', 'insert (20, 30) sinks to leaf'][index] ?? 'split ' + preset.splitKey + ' + insert ' + preset.insertItem[0]
 }
 
 export default { SVG_NS, Frames, splitNumbers, clampPreset, formatVars, SPEEDS, speedOf, svg, cell, label, viewFrame, drawArray, PRESETS, presetLabels }
@@ -386,7 +444,7 @@ export function buildBinary(preset) {
 export function renderBinary(g, frame) {
   const stride = Math.max(22, Math.min(38, Math.floor(430 / BINARY_TEXT.length)))
   drawArray(g, frame.view.values, frame, { predicate: true, stride, belief: frame.view.belief })
-  return { width: BINARY_TEXT.length * stride, height: 112 }
+  return { width: BINARY_TEXT.length * stride, height: 118 }
 }
 
 // ---- 03 sliding window ----
@@ -597,19 +655,21 @@ export function buildKnapsack(preset) {
 
 export function renderKnapsack(g, frame) {
   const { weights, values, capacity } = frame.view
-  const stride = Math.min(48, Math.floor(430 / (capacity + 1)))
+  const padL = 28
+  const stride = Math.min(48, Math.floor(400 / (capacity + 1)))
   for (let w = 0; w <= capacity; w++) {
     let cls = ''
     if (frame.at === w) cls += ' is-active'
     if (frame.from === w) cls += ' is-bright'
-    cell(g, w * stride, 34, stride - 6, 32, frame.reachable?.[w] ?? (frame.reachable ? '·' : ''), cls)
-    label(g, w * stride + (stride - 6) / 2, 24, w, 'is-muted')
+    cell(g, padL + w * stride, 34, stride - 6, 32, frame.reachable?.[w] ?? (frame.reachable ? '·' : ''), cls)
+    label(g, padL + w * stride + (stride - 6) / 2, 24, w, 'is-muted')
   }
-  label(g, -14, 20, 'i', 'is-muted is-left')
-  label(g, -14, 52, 'dp', 'is-muted is-left')
-  weights.forEach((weight, index) => label(g, 20 + index * 90, 86, 'item ' + (index + 1) + ': w' + weight + ' v' + values[index], 'is-muted is-left'))
-  const items = 20 + (weights.length - 1) * 90 + 66
-  return { width: Math.max((capacity + 1) * stride + 6, items), height: 96 }
+  label(g, 4, 24, 'i', 'is-muted is-left')
+  label(g, 4, 54, 'dp', 'is-muted is-left')
+  const itemStride = 98
+  weights.forEach((weight, index) => label(g, 10 + index * itemStride, 86, 'item ' + (index + 1) + ': w' + weight + ' v' + values[index], 'is-muted is-left'))
+  const items = 10 + weights.length * itemStride + 8
+  return { width: Math.max(padL + (capacity + 1) * stride + 10, items), height: 96 }
 }
 
 // ---- 06b grid DP paths ----
@@ -701,8 +761,13 @@ export function renderGraph(g, frame) {
   for (const [a, b] of frame.pendingEdges ?? []) void a
   for (const [a, b, weight] of GRAPH.edges) {
     const active = frame.edge && ((frame.edge[0] === a && frame.edge[1] === b) || (frame.edge[0] === b && frame.edge[1] === a))
-    g.append(svg('line', { x1: GRAPH.nodes[a][0], y1: GRAPH.nodes[a][1], x2: GRAPH.nodes[b][0], y2: GRAPH.nodes[b][1], class: 'viz-edge' + (active ? ' is-active' : ''), 'stroke-width': active ? 3 : 1.5 }))
-    label(g, (GRAPH.nodes[a][0] + GRAPH.nodes[b][0]) / 2, (GRAPH.nodes[a][1] + GRAPH.nodes[b][1]) / 2 - 3, weight, 'is-muted')
+    const [x1, y1] = GRAPH.nodes[a]
+    const [x2, y2] = GRAPH.nodes[b]
+    g.append(svg('line', { x1, y1, x2, y2, class: 'viz-edge' + (active ? ' is-active' : ''), 'stroke-width': active ? 3 : 1.5 }))
+    const isVertical = Math.abs(x2 - x1) < 12
+    const lx = (x1 + x2) / 2 + (isVertical ? 14 : 0)
+    const ly = (y1 + y2) / 2 + (isVertical ? 4 : -4)
+    label(g, lx, ly, weight, 'is-muted')
   }
   GRAPH.nodes.forEach(([x, y], index) => {
     const cls = frame.at === index ? 'is-active' : frame.settled?.includes(index) ? 'is-good' : ''
@@ -1632,8 +1697,8 @@ export function renderSparseTable(g, frame) {
     const x1 = labelW + i1 * stride
     const w = span * stride - 6
     const x2 = labelW + i2 * stride
-    g.append(svg('rect', { x: x1, y: barY, width: w, height: 10, class: 'viz-bar is-good', rx: 2 }))
-    g.append(svg('rect', { x: x2, y: barY + 14, width: w, height: 10, class: 'viz-bar is-good', opacity: '0.78', rx: 2 }))
+    g.append(svg('rect', { x: x1, y: barY, width: w, height: 10, class: 'viz-bar is-good' }))
+    g.append(svg('rect', { x: x2, y: barY + 14, width: w, height: 10, class: 'viz-bar is-good', opacity: '0.78' }))
     label(g, labelW - 8, barY + 9, 'L-blk', 'is-right is-good')
     label(g, labelW - 8, barY + 23, 'R-blk', 'is-right is-good')
     if (frame.answer !== undefined) {
@@ -2110,7 +2175,7 @@ export function renderConvexHull(g, frame) {
   return { width, height }
 }
 
-function drawJumpArc(g, x1, y1, x2, y2, bulge, { stroke = '#46c94c', width = 1.8, dash = '', opacity = null, arrow = true, text = '', textCls = 'is-good', trimStart = 0, trimEnd = 0 } = {}) {
+function drawJumpArc(g, x1, y1, x2, y2, bulge, { stroke = '#46c94c', width = 1.8, dash = '', opacity = null, arrow = true, text = '', textCls = 'is-good', trimStart = 0, trimEnd = 0, labelDx = 0, labelDy = 0 } = {}) {
   const dx = x2 - x1
   const dy = y2 - y1
   const dist = Math.hypot(dx, dy)
@@ -2162,8 +2227,8 @@ function drawJumpArc(g, x1, y1, x2, y2, bulge, { stroke = '#46c94c', width = 1.8
   }
 
   if (text) {
-    const lx = 0.25 * sx + 0.5 * cx + 0.25 * ex
-    const ly = 0.25 * sy + 0.5 * cy + 0.25 * ey - 4
+    const lx = 0.25 * sx + 0.5 * cx + 0.25 * ex + labelDx
+    const ly = 0.25 * sy + 0.5 * cy + 0.25 * ey - 4 + labelDy
     label(g, lx, ly, text, textCls)
   }
 }
@@ -2353,7 +2418,7 @@ export function renderFenwick(g, frame) {
     const isCurrent = frame.activeJump && frame.activeJump[0] === from && frame.activeJump[1] === to
     const goRight = to > from
     const span = Math.abs(to - from)
-    const bulge = (goRight ? 1 : -1) * Math.min(34, 14 + span * 6)
+    const bulge = (goRight ? -1 : 1) * Math.min(34, 14 + span * 6)
     const stroke = isCurrent ? '#46c94c' : '#52525b'
     drawJumpArc(g, cxOf(from), bitY - 2, cxOf(to), bitY - 2, bulge, {
       stroke,
@@ -2935,8 +3000,8 @@ export function buildBinaryLifting(preset) {
   const maxDepth = Math.max(...depth)
   const xGap = leaves > 1 ? Math.min(54, Math.floor(170 / (leaves - 1))) : 0
   const yGap = maxDepth > 0 ? Math.min(44, Math.floor(185 / maxDepth)) : 40
-  const treeW = Math.max(170, (leaves - 1) * xGap + 64)
-  const pos = Array.from({ length: n }, (_, i) => [32 + slot[i] * xGap, 26 + depth[i] * yGap])
+  const treeW = Math.max(195, (leaves - 1) * xGap + 92)
+  const pos = Array.from({ length: n }, (_, i) => [46 + slot[i] * xGap, 26 + depth[i] * yGap])
 
   const log = Math.max(1, Math.floor(Math.log2(Math.max(1, maxDepth))) + 1)
   const up = Array.from({ length: n }, () => new Array(log).fill(0))
@@ -3104,8 +3169,13 @@ export function renderBinaryLifting(g, frame) {
     const [x1, y1] = pos[arc.from]
     const [x2, y2] = pos[arc.to]
     const side = arc.who === 'u' ? -1 : 1
-    const bulge = side * (22 + arc.k * 10)
+    const bulge = side * (24 + arc.k * 10)
     const stroke = isAct ? (arc.who === 'u' ? '#46c94c' : '#f26b61') : '#52525b'
+    const adx = x2 - x1
+    const ady = y2 - y1
+    const adist = Math.hypot(adx, ady) || 1
+    const anx = -ady / adist
+    const labelDx = anx * Math.sign(bulge) * 10
     drawJumpArc(g, x1, y1, x2, y2, bulge, {
       stroke,
       width: isAct ? 2.2 : 1.2,
@@ -3114,7 +3184,9 @@ export function renderBinaryLifting(g, frame) {
       trimStart: radius + 1,
       trimEnd: radius + 2,
       text: isAct ? '2^' + arc.k : '',
-      textCls: arc.who === 'u' ? 'is-bright' : 'is-bad'
+      textCls: arc.who === 'u' ? 'is-bright' : 'is-bad',
+      labelDx,
+      labelDy: -3
     })
   }
 
@@ -3973,7 +4045,7 @@ function layoutFlowNetwork(n, source, sink, edges) {
       pos[node] = [38 + ci * colGap, startY + ri * rowGap]
     })
   })
-  const width = Math.max(390, 76 + Math.max(1, cols.length - 1) * colGap)
+  const width = Math.max(420, 76 + Math.max(1, cols.length - 1) * colGap)
   return { pos, width, graphH }
 }
 
@@ -4162,9 +4234,10 @@ export function renderMaxFlow(g, frame) {
     const dist = Math.hypot(dx, dy) || 1
     const nx = -dy / dist
     const ny = dx / dist
-    const shift = hasOpposite ? 12 : (Math.abs(dy) < 10 ? -9 : 9)
+    const isVert = Math.abs(dx) < 12
+    const shift = isVert ? (hasOpposite ? 24 : 22) : hasOpposite ? 12 : (Math.abs(dy) < 10 ? -9 : 9)
     const lx = (pos[u][0] + pos[v][0]) / 2 + nx * shift
-    const ly = (pos[u][1] + pos[v][1]) / 2 + ny * shift
+    const ly = (pos[u][1] + pos[v][1]) / 2 + ny * shift + (isVert ? 4 : 0)
     const textCls = isMinCut || step?.isRev ? 'is-bad' : step ? 'is-bright' : saturated ? 'is-good' : 'is-muted'
     label(g, lx, ly, flow + '/' + cap, textCls)
   })
@@ -4198,10 +4271,10 @@ export function renderMaxFlow(g, frame) {
 
   const footY = graphH + 20
   const footer = frame.phase === 'done'
-    ? 'max flow = ' + frame.totalFlow + '  ·  saturated min-cut edges highlighted in red'
+    ? 'max flow = ' + frame.totalFlow + ' · red edges = saturated min-cut'
     : frame.phase === 'dfs'
-      ? 'blocking flow push +' + frame.pushed + '  ·  total flow = ' + frame.totalFlow
-      : 'total flow = ' + (frame.totalFlow ?? 0) + (frame.phaseNum ? '  ·  BFS level phase #' + frame.phaseNum : '')
+      ? 'blocking flow +' + frame.pushed + ' · total flow = ' + frame.totalFlow
+      : 'total flow = ' + (frame.totalFlow ?? 0) + (frame.phaseNum ? ' · BFS level phase #' + frame.phaseNum : '')
   label(g, width / 2, footY, footer, frame.phase === 'done' ? 'is-bright' : 'is-muted')
 
   return { width, height: footY + 14 }
@@ -5013,7 +5086,7 @@ export function renderTwoPointers(g, frame) {
   const elimSet = new Set(frame.eliminated ?? [])
 
   // Target chip at top-right
-  const totalW = Math.max(340, padX * 2 + n * stride)
+  const totalW = Math.max(400, padX * 2 + n * stride)
   cell(g, totalW - 102, 8, 86, 22, 'target = ' + target, frame.phase === 'found' ? 'is-good' : frame.phase === 'none' ? 'is-bad' : 'is-alt')
 
   // Pair arc above array when L < R
@@ -5056,14 +5129,14 @@ export function renderTwoPointers(g, frame) {
 
   const footY = ptrY + 20
   const foot = frame.phase === 'found'
-    ? 'matched pair: indices (' + frame.l + ', ' + frame.r + ') → ' + values[frame.l] + ' + ' + values[frame.r] + ' = ' + target
+    ? 'matched (' + frame.l + ', ' + frame.r + '): ' + values[frame.l] + ' + ' + values[frame.r] + ' = ' + target
     : frame.phase === 'none'
-      ? 'L met R: all pairs ruled out, no pair sums to ' + target
+      ? 'L met R: no pair sums to ' + target
       : frame.decision === 'inc_l'
-        ? 'sum too small (' + frame.sum + ' < ' + target + ') → eliminate a[' + frame.l + '] and advance L'
+        ? 'sum ' + frame.sum + ' < ' + target + ' → drop a[' + frame.l + '], L++'
         : frame.decision === 'dec_r'
-          ? 'sum too large (' + frame.sum + ' > ' + target + ') → eliminate a[' + frame.r + '] and decrement R'
-          : 'sorted array · each comparison eliminates one endpoint in O(1)'
+          ? 'sum ' + frame.sum + ' > ' + target + ' → drop a[' + frame.r + '], R--'
+          : 'sorted array · eliminate one endpoint per step'
   label(g, totalW / 2, footY, foot, frame.phase === 'found' ? 'is-bright' : frame.phase === 'none' ? 'is-bad' : 'is-muted')
 
   return { width: totalW, height: footY + 12 }
@@ -5729,9 +5802,9 @@ export function renderHld(g, frame) {
 
   const footY = flatY + cellH + 28
   const foot = frame.phase === 'done'
-    ? 'path sum = ' + frame.totalSum + '  ·  ' + frame.segments.length + ' heavy-chain segment(s)  ·  LCA = ' + frame.lca
-    : 'heavy edges: solid green  ·  light edges: dashed  ·  running sum = ' + (frame.totalSum ?? 0)
-  const totalW = Math.max(treeW, labelW + n * stride + 14)
+    ? 'path sum = ' + frame.totalSum + ' · ' + frame.segments.length + ' chain seg(s) · LCA = ' + frame.lca
+    : 'heavy: solid green · light: dashed · sum = ' + (frame.totalSum ?? 0)
+  const totalW = Math.max(430, treeW, labelW + n * stride + 14)
   label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-bright' : 'is-muted')
 
   return { width: totalW, height: footY + 12 }
@@ -5961,6 +6034,2038 @@ export function renderMo(g, frame) {
   return { width: totalW, height: qY + 46 }
 }
 
+// ---- lesson: dsu_disjoint_set_union (Union by Size + Path Compression) ----
+export function parseDsuLesson(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  const colon = trimmed.indexOf(':')
+  if (colon < 0) return undefined
+  const n = Number(trimmed.slice(0, colon).trim())
+  if (!Number.isInteger(n) || n < 3 || n > 8) return undefined
+  const tokens = trimmed.slice(colon + 1).split(/[,;]+/).map(s => s.trim()).filter(Boolean)
+  if (!tokens.length || tokens.length > 12) return undefined
+  const ops = []
+  for (const tok of tokens) {
+    const parts = tok.split(/\s+/).filter(Boolean)
+    const kind = (parts[0] ?? '').toUpperCase()
+    if (kind === 'U' && parts.length === 3) {
+      const a = Number(parts[1])
+      const b = Number(parts[2])
+      if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || a >= n || b < 0 || b >= n || a === b) return undefined
+      ops.push(['U', a, b])
+    } else if (kind === 'F' && parts.length === 2) {
+      const x = Number(parts[1])
+      if (!Number.isInteger(x) || x < 0 || x >= n) return undefined
+      ops.push(['F', x])
+    } else {
+      return undefined
+    }
+  }
+  return { n, ops }
+}
+
+export function buildDsuLesson(preset) {
+  const n = preset.n
+  const ops = preset.ops.map(op => op.slice())
+  const parent = Array.from({ length: n }, (_, i) => i)
+  const sz = new Array(n).fill(1)
+  let components = n
+  let compressions = 0
+  const view = { n, ops }
+  const frames = new Frames()
+
+  const tracePath = x => {
+    const path = [x]
+    let cur = x
+    while (parent[cur] !== cur) {
+      cur = parent[cur]
+      path.push(cur)
+    }
+    return path
+  }
+
+  frames.push({
+    view,
+    phase: 'init',
+    parent: parent.slice(),
+    sz: sz.slice(),
+    components,
+    vars: { phase: 'init', n, components },
+    explain: 'Initialize ' + n + ' singleton sets: parent[i] = i and sz[i] = 1 for every node.'
+  })
+
+  ops.forEach((op, stepIdx) => {
+    if (op[0] === 'U') {
+      const [, a, b] = op
+      const pathA = tracePath(a)
+      const pathB = tracePath(b)
+      const ra = pathA.at(-1)
+      const rb = pathB.at(-1)
+
+      // Compress any deep find path discovered during union
+      for (const [node, path, root] of [[a, pathA, ra], [b, pathB, rb]]) {
+        if (path.length > 2) {
+          const oldEdges = []
+          const flatEdges = []
+          for (let i = 0; i < path.length - 2; i++) {
+            const u = path[i]
+            oldEdges.push([u, parent[u]])
+            parent[u] = root
+            flatEdges.push([u, root])
+            compressions++
+          }
+          frames.push({
+            view,
+            phase: 'compress',
+            stepIdx,
+            op,
+            parent: parent.slice(),
+            sz: sz.slice(),
+            components,
+            path: path.slice(),
+            oldEdges,
+            flatEdges,
+            activeNode: node,
+            vars: { op: `U(${a},${b})`, find: node, root, compressed: flatEdges.length, components },
+            explain: 'find(' + node + ') walks [' + path.join(' → ') + '] and flattens ' + flatEdges.length + ' pointer(s) directly to root ' + root + '.'
+          })
+        }
+      }
+
+      if (ra === rb) {
+        frames.push({
+          view,
+          phase: 'same',
+          stepIdx,
+          op,
+          parent: parent.slice(),
+          sz: sz.slice(),
+          components,
+          highlightNodes: [a, b, ra],
+          vars: { op: `U(${a},${b})`, rootA: ra, rootB: rb, action: 'skip (same set)', components },
+          explain: 'union(' + a + ', ' + b + '): both already share root ' + ra + ', so skip merge.'
+        })
+      } else {
+        const big = sz[ra] >= sz[rb] ? ra : rb
+        const small = big === ra ? rb : ra
+        const szBigBefore = sz[big]
+        const szSmall = sz[small]
+        parent[small] = big
+        sz[big] += szSmall
+        components--
+        frames.push({
+          view,
+          phase: 'union',
+          stepIdx,
+          op,
+          parent: parent.slice(),
+          sz: sz.slice(),
+          components,
+          unionEdge: [small, big],
+          highlightNodes: [small, big],
+          vars: { op: `U(${a},${b})`, smallRoot: small, bigRoot: big, newSize: sz[big], components },
+          explain: 'union(' + a + ', ' + b + '): attach smaller root ' + small + ' (sz=' + szSmall + ') under larger root ' + big + ' (sz=' + szBigBefore + ') → sz[' + big + '] = ' + sz[big] + '.'
+        })
+      }
+    } else {
+      const [, x] = op
+      const path = tracePath(x)
+      const root = path.at(-1)
+      frames.push({
+        view,
+        phase: 'find',
+        stepIdx,
+        op,
+        parent: parent.slice(),
+        sz: sz.slice(),
+        components,
+        path: path.slice(),
+        activeNode: x,
+        vars: { op: `F(${x})`, path: path.join('→'), root, depth: path.length - 1 },
+        explain: 'find(' + x + '): climb parent pointers [' + path.join(' → ') + '] to reach root ' + root + '.'
+      })
+      if (path.length > 2) {
+        const oldEdges = []
+        const flatEdges = []
+        for (let i = 0; i < path.length - 2; i++) {
+          const u = path[i]
+          oldEdges.push([u, parent[u]])
+          parent[u] = root
+          flatEdges.push([u, root])
+          compressions++
+        }
+        frames.push({
+          view,
+          phase: 'compress',
+          stepIdx,
+          op,
+          parent: parent.slice(),
+          sz: sz.slice(),
+          components,
+          path: path.slice(),
+          oldEdges,
+          flatEdges,
+          activeNode: x,
+          vars: { op: `F(${x})`, root, flattened: flatEdges.length, components },
+          explain: 'Path compression rewires ' + flatEdges.map(([u]) => u).join(', ') + ' straight to root ' + root + ' for O(α(n)) amortized queries.'
+        })
+      }
+    }
+  })
+
+  frames.push({
+    view,
+    phase: 'done',
+    parent: parent.slice(),
+    sz: sz.slice(),
+    components,
+    vars: { phase: 'done', components, compressions },
+    explain: 'Finished ' + ops.length + ' operations: ' + components + ' component(s) remaining with ' + compressions + ' compressed pointer(s).'
+  })
+
+  return {
+    frames: frames.list,
+    summary: components + ' component(s), ' + compressions + ' compressed',
+    parent: parent.slice(),
+    sz: sz.slice(),
+    components,
+    compressions
+  }
+}
+
+export function renderDsuLesson(g, frame) {
+  const { n } = frame.view
+  const parent = frame.parent
+  const sz = frame.sz
+  const children = Array.from({ length: n }, () => [])
+  const roots = []
+  for (let i = 0; i < n; i++) {
+    if (parent[i] === i) roots.push(i)
+    else children[parent[i]].push(i)
+  }
+
+  const slot = new Array(n).fill(0)
+  const depth = new Array(n).fill(0)
+  let cursor = 0
+  const place = (u, d) => {
+    depth[u] = d
+    if (!children[u].length) {
+      slot[u] = cursor++
+      return slot[u]
+    }
+    const cs = children[u].map(c => place(c, d + 1))
+    slot[u] = (cs[0] + cs.at(-1)) / 2
+    return slot[u]
+  }
+  roots.forEach((r, ri) => {
+    if (ri > 0) cursor += 0.45
+    place(r, 0)
+  })
+
+  const maxDepth = Math.max(0, ...depth)
+  const maxSlot = Math.max(1, cursor - 1)
+  const padX = 36
+  const totalW = Math.max(430, Math.round(padX * 2 + maxSlot * 52))
+  const usableW = totalW - padX * 2
+  const xStep = maxSlot > 0 ? usableW / maxSlot : 0
+  const yTop = 36
+  const yGap = 44
+  const pos = Array.from({ length: n }, (_, i) => [
+    maxSlot > 0 ? padX + slot[i] * xStep : totalW / 2,
+    yTop + depth[i] * yGap
+  ])
+  const radius = 14
+
+  // Pre-compression old edges as subtle dashed lines
+  for (const [u, oldP] of frame.oldEdges ?? []) {
+    g.append(svg('line', {
+      x1: pos[u][0].toFixed(1),
+      y1: pos[u][1].toFixed(1),
+      x2: pos[oldP][0].toFixed(1),
+      y2: pos[oldP][1].toFixed(1),
+      stroke: '#f26b61',
+      'stroke-dasharray': '3 3',
+      'stroke-width': 1.3,
+      opacity: '0.6'
+    }))
+  }
+
+  const flatSet = new Set((frame.flatEdges ?? []).map(([u, r]) => u + '->' + r))
+  const pathEdgeSet = new Set()
+  if (frame.phase === 'find' && frame.path) {
+    for (let i = 0; i + 1 < frame.path.length; i++) pathEdgeSet.add(frame.path[i] + '->' + frame.path[i + 1])
+  }
+
+  // Current parent arrows (child -> parent)
+  for (let u = 0; u < n; u++) {
+    const p = parent[u]
+    if (p === u) continue
+    const key = u + '->' + p
+    const isUnion = frame.unionEdge && frame.unionEdge[0] === u && frame.unionEdge[1] === p
+    const isFlat = flatSet.has(key)
+    const isPath = pathEdgeSet.has(key)
+    const stroke = isUnion || isFlat ? '#46c94c' : isPath ? '#a1a1aa' : '#71717a'
+    drawDirectedEdge(g, pos[u][0], pos[u][1], pos[p][0], pos[p][1], radius, {
+      active: isUnion || isFlat,
+      stroke
+    })
+  }
+
+  const hiSet = new Set(frame.highlightNodes ?? [])
+  const pathSet = new Set(frame.path ?? [])
+  for (let u = 0; u < n; u++) {
+    const [x, y] = pos[u]
+    const isRoot = parent[u] === u
+    const isAct = frame.activeNode === u || hiSet.has(u)
+    const onPath = pathSet.has(u)
+    let cls = isAct ? ' is-active' : onPath || (frame.phase === 'done' && isRoot) ? ' is-good' : ''
+    const attrs = { cx: x.toFixed(1), cy: y.toFixed(1), r: radius, class: 'viz-node' + cls }
+    if (frame.phase === 'same' && hiSet.has(u)) {
+      attrs.fill = '#331a17'
+      attrs.stroke = '#f26b61'
+      attrs['stroke-width'] = 2
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 4, u, isAct || onPath ? 'is-bright' : '')
+    if (isRoot) {
+      label(g, x, y - 19, 'sz=' + sz[u], isAct ? 'is-good' : 'is-muted')
+    }
+  }
+
+  // Compact parent[] array strip underneath
+  const stripY = yTop + maxDepth * yGap + 34
+  const labelW = 48
+  const stride = Math.min(44, Math.floor((totalW - labelW - 18) / n))
+  const cellW = stride - 5
+  const startX = Math.max(labelW, Math.round((totalW - n * stride) / 2))
+  label(g, startX - 8, stripY + 16, 'p[]', 'is-right is-muted')
+  for (let i = 0; i < n; i++) {
+    const isChanged = (frame.unionEdge && frame.unionEdge[0] === i) || (frame.flatEdges ?? []).some(([u]) => u === i)
+    cell(g, startX + i * stride, stripY, cellW, 24, parent[i], isChanged ? 'is-active' : parent[i] === i ? 'is-window' : 'is-alt')
+    label(g, startX + i * stride + cellW / 2, stripY + 35, i, 'is-muted')
+  }
+
+  const footY = stripY + 50
+  const foot = frame.phase === 'compress'
+    ? 'path compression flattened ' + frame.flatEdges.length + ' pointer(s) directly to root'
+    : frame.phase === 'union'
+      ? 'union by size: smaller root attached under larger root · comps = ' + frame.components
+      : 'components = ' + frame.components + ' · arrows point child → parent'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' || frame.phase === 'compress' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 12 }
+}
+
+// ---- lesson: shortest_path_dijkstra (Dijkstra + Min-Heap + Stale Skip) ----
+export function parseDijkstraLesson(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  const colon = trimmed.indexOf(':')
+  if (colon < 0) return undefined
+  const n = Number(trimmed.slice(0, colon).trim())
+  if (!Number.isInteger(n) || n < 3 || n > 7) return undefined
+  const tokens = trimmed.slice(colon + 1).trim().split(/[\s,;]+/).filter(Boolean)
+  if (!tokens.length || tokens.length > 16) return undefined
+  const seen = new Set()
+  const edges = []
+  for (const tok of tokens) {
+    const m = tok.match(/^(\d+)->(\d+)\/(\d+)$/)
+    if (!m) return undefined
+    const u = Number(m[1])
+    const v = Number(m[2])
+    const w = Number(m[3])
+    if (u < 0 || u >= n || v < 0 || v >= n || u === v || w < 0 || w > 99) return undefined
+    const key = u + '->' + v
+    if (seen.has(key)) continue
+    seen.add(key)
+    edges.push([u, v, w])
+  }
+  if (!edges.length) return undefined
+  return { n, source: 0, edges }
+}
+
+function layoutDijkstraGraph(n, source, edges) {
+  const adj = Array.from({ length: n }, () => [])
+  for (const [u, v] of edges) adj[u].push(v)
+  const layer = new Array(n).fill(-1)
+  layer[source] = 0
+  const q = [source]
+  while (q.length) {
+    const u = q.shift()
+    for (const v of adj[u]) {
+      if (layer[v] === -1) {
+        layer[v] = layer[u] + 1
+        q.push(v)
+      }
+    }
+  }
+  const maxReach = Math.max(1, ...layer)
+  for (let i = 0; i < n; i++) if (layer[i] === -1) layer[i] = maxReach + 1
+  const groups = new Map()
+  for (let i = 0; i < n; i++) {
+    if (!groups.has(layer[i])) groups.set(layer[i], [])
+    groups.get(layer[i]).push(i)
+  }
+  const cols = [...groups.keys()].sort((a, b) => a - b)
+  const maxRows = Math.max(...cols.map(c => groups.get(c).length))
+  const leftW = 300
+  const colGap = cols.length > 1 ? Math.min(86, Math.floor((leftW - 64) / (cols.length - 1))) : 0
+  const rowGap = 62
+  const graphH = Math.max(160, (maxRows - 1) * rowGap + 78)
+  const pos = new Array(n)
+  cols.forEach((col, ci) => {
+    const items = groups.get(col)
+    const span = (items.length - 1) * rowGap
+    const startY = (graphH - span) / 2
+    items.forEach((node, ri) => {
+      pos[node] = [32 + ci * colGap, startY + ri * rowGap]
+    })
+  })
+  return { pos, leftW, graphH }
+}
+
+export function buildDijkstraLesson(preset) {
+  const n = preset.n
+  const source = preset.source ?? 0
+  const edges = preset.edges.map(([u, v, w]) => [u, v, w])
+  const adj = Array.from({ length: n }, () => [])
+  edges.forEach(([u, v, w], idx) => adj[u].push({ v, w, idx }))
+  const { pos, leftW, graphH } = layoutDijkstraGraph(n, source, edges)
+  const view = { n, source, edges, pos, leftW, graphH }
+  const frames = new Frames()
+
+  const dist = new Array(n).fill(Infinity)
+  const parent = new Array(n).fill(-1)
+  const settled = new Set()
+  const heap = [[0, source]]
+  let staleSkipped = 0
+  dist[source] = 0
+
+  const snapDist = () => dist.map(d => (d === Infinity ? INF : d))
+  const snapHeap = () => heap.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([d, u]) => [d, u])
+
+  frames.push({
+    view,
+    phase: 'init',
+    dist: snapDist(),
+    settled: [],
+    heap: snapHeap(),
+    vars: { source, heapSize: 1, staleSkipped: 0 },
+    explain: 'Start Dijkstra from source ' + source + ': dist[' + source + '] = 0, push (0, ' + source + ') into the min-heap.'
+  })
+
+  while (heap.length) {
+    heap.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    const [d, u] = heap.shift()
+    if (d > dist[u]) {
+      staleSkipped++
+      frames.push({
+        view,
+        phase: 'stale',
+        at: u,
+        popped: [d, u],
+        dist: snapDist(),
+        settled: [...settled],
+        heap: snapHeap(),
+        vars: { popped: `(${d},${u})`, [`dist[${u}]`]: dist[u], action: 'skip stale', staleSkipped },
+        explain: 'Pop (' + d + ', ' + u + '): stale entry since ' + d + ' > dist[' + u + '] = ' + dist[u] + ' — discard immediately.'
+      })
+      continue
+    }
+    settled.add(u)
+    frames.push({
+      view,
+      phase: 'pop',
+      at: u,
+      popped: [d, u],
+      dist: snapDist(),
+      settled: [...settled],
+      heap: snapHeap(),
+      vars: { popped: `(${d},${u})`, settled: settled.size, heapSize: heap.length },
+      explain: 'Pop min (' + d + ', ' + u + '): d == dist[' + u + '], so dist[' + u + '] = ' + d + ' is now final.'
+    })
+
+    for (const { v, w, idx } of adj[u]) {
+      const nd = d + w
+      if (nd < dist[v]) {
+        const old = dist[v] === Infinity ? INF : dist[v]
+        dist[v] = nd
+        parent[v] = u
+        heap.push([nd, v])
+        frames.push({
+          view,
+          phase: 'relax',
+          at: u,
+          target: v,
+          edgeIdx: idx,
+          dist: snapDist(),
+          settled: [...settled],
+          heap: snapHeap(),
+          vars: { edge: `${u}→${v}(w=${w})`, oldDist: old, newDist: nd, pushed: `(${nd},${v})` },
+          explain: 'Relax ' + u + ' → ' + v + ' (w=' + w + '): ' + d + ' + ' + w + ' = ' + nd + ' < ' + old + '. Update dist[' + v + '] and push (' + nd + ', ' + v + ').'
+        })
+      }
+    }
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    dist: snapDist(),
+    settled: [...settled],
+    heap: [],
+    vars: { phase: 'done', settled: settled.size, staleSkipped },
+    explain: 'Priority queue empty: shortest distances from ' + source + ' finalized (' + staleSkipped + ' stale heap entry skipped).'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'settled ' + settled.size + '/' + n + ' (' + staleSkipped + ' stale skipped)',
+    dist: dist.slice(),
+    parent: parent.slice(),
+    staleSkipped
+  }
+}
+
+export function renderDijkstraLesson(g, frame) {
+  const { n, source, edges, pos, leftW, graphH } = frame.view
+  const edgeSet = new Set(edges.map(([u, v]) => u + '->' + v))
+  const radius = 14
+
+  edges.forEach(([u, v, w], idx) => {
+    const isAct = frame.edgeIdx === idx
+    const hasOpp = edgeSet.has(v + '->' + u)
+    const offset = hasOpp ? 5 : 0
+    drawDirectedEdge(g, pos[u][0], pos[u][1], pos[v][0], pos[v][1], radius, {
+      active: isAct,
+      offset,
+      stroke: isAct ? '#46c94c' : '#52525b'
+    })
+    const dx = pos[v][0] - pos[u][0]
+    const dy = pos[v][1] - pos[u][1]
+    const dist = Math.hypot(dx, dy) || 1
+    const nx = -dy / dist
+    const ny = dx / dist
+    const isVert = Math.abs(dx) < 12
+    const shift = isVert ? 16 : hasOpp ? 11 : (Math.abs(dy) < 10 ? -9 : 9)
+    const lx = (pos[u][0] + pos[v][0]) / 2 + nx * shift
+    const ly = (pos[u][1] + pos[v][1]) / 2 + ny * shift + (isVert ? 4 : 0)
+    label(g, lx, ly, w, isAct ? 'is-bright' : 'is-muted')
+  })
+
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const isAt = frame.at === i
+    const isTarget = frame.target === i
+    const isSettled = frame.settled?.includes(i)
+    const isStale = frame.phase === 'stale' && isAt
+    let cls = isAt && !isStale ? ' is-active' : isTarget ? ' is-active' : isSettled ? ' is-good' : ''
+    const attrs = { cx: x, cy: y, r: radius, class: 'viz-node' + cls }
+    if (isStale) {
+      attrs.fill = '#331a17'
+      attrs.stroke = '#f26b61'
+      attrs['stroke-width'] = 2
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 4, i === source ? 'S' : i, isAt || isTarget || isSettled ? 'is-bright' : '')
+    const dStr = 'd=' + (frame.dist?.[i] ?? INF)
+    label(g, x, y + 24, dStr, isTarget ? 'is-bright' : isSettled ? 'is-good' : 'is-muted')
+  }
+
+  // Right panel: Min-Heap tray
+  const trayX = leftW + 14
+  const trayW = 132
+  const totalW = trayX + trayW + 14
+  g.append(svg('line', { x1: leftW + 4, y1: 12, x2: leftW + 4, y2: graphH + 6, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  label(g, trayX + trayW / 2, 18, 'Min-Heap (d, u)', 'is-bright')
+
+  let rowY = 28
+  if (frame.popped) {
+    const [pd, pu] = frame.popped
+    const isStale = frame.phase === 'stale'
+    const popText = isStale ? `(${pd}, ${pu}) STALE` : `pop (${pd}, ${pu})`
+    cell(g, trayX, rowY, trayW, 22, popText, isStale ? 'is-bad' : 'is-good')
+    rowY += 28
+  }
+
+  const heap = frame.heap ?? []
+  const maxShow = frame.popped ? 5 : 6
+  if (!heap.length) {
+    cell(g, trayX, rowY, trayW, 22, 'empty', 'is-dim')
+  } else {
+    heap.slice(0, maxShow).forEach(([hd, hu], hi) => {
+      const isStaleItem = frame.dist?.[hu] !== INF && hd > Number(frame.dist?.[hu])
+      const txt = `(${hd}, ${hu})` + (isStaleItem ? ' · old' : '')
+      cell(g, trayX, rowY + hi * 24, trayW, 20, txt, hi === 0 ? 'is-window' : isStaleItem ? 'is-dim' : 'is-alt')
+    })
+    if (heap.length > maxShow) {
+      label(g, trayX + trayW / 2, rowY + maxShow * 24 + 10, '+' + (heap.length - maxShow) + ' more', 'is-muted')
+    }
+  }
+
+  const footY = Math.max(graphH + 22, rowY + Math.min(heap.length, maxShow) * 24 + 22)
+  const foot = frame.phase === 'stale'
+    ? 'skipped stale (' + frame.popped[0] + ', ' + frame.popped[1] + '): d > dist[' + frame.popped[1] + ']'
+    : frame.phase === 'done'
+      ? 'all reachable vertices settled · stale entries skipped: ' + (frame.vars?.staleSkipped ?? 0)
+      : 'green = settled · lazy heap skips entries with d > dist[u]'
+  label(g, totalW / 2, footY, foot, frame.phase === 'stale' ? 'is-bad' : frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 12 }
+}
+
+// ---- lesson: minimum_spanning_tree (Kruskal's MST) ----
+export function parseKruskal(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  const colon = trimmed.indexOf(':')
+  if (colon < 0) return undefined
+  const n = Number(trimmed.slice(0, colon).trim())
+  if (!Number.isInteger(n) || n < 3 || n > 7) return undefined
+  const tokens = trimmed.slice(colon + 1).trim().split(/[\s,;]+/).filter(Boolean)
+  if (tokens.length < n - 1 || tokens.length > 12) return undefined
+  const seen = new Set()
+  const edges = []
+  for (const tok of tokens) {
+    const m = tok.match(/^(\d+)--?(\d+)\/(\d+)$/)
+    if (!m) return undefined
+    const a = Number(m[1])
+    const b = Number(m[2])
+    const w = Number(m[3])
+    if (a < 0 || a >= n || b < 0 || b >= n || a === b || w < 1 || w > 99) return undefined
+    const u = Math.min(a, b)
+    const v = Math.max(a, b)
+    const key = u + '-' + v
+    if (seen.has(key)) continue
+    seen.add(key)
+    edges.push([u, v, w])
+  }
+  if (edges.length < n - 1) return undefined
+  return { n, edges }
+}
+
+export function buildKruskal(preset) {
+  const n = preset.n
+  const sorted = preset.edges
+    .map(([a, b, w]) => [Math.min(a, b), Math.max(a, b), w])
+    .sort((x, y) => x[2] - y[2] || x[0] - y[0] || x[1] - y[1])
+  const view = { n, edges: sorted }
+  const frames = new Frames()
+
+  const parent = Array.from({ length: n }, (_, i) => i)
+  const find = x => (parent[x] === x ? x : (parent[x] = find(parent[x])))
+  const compRoots = () => Array.from({ length: n }, (_, i) => find(i))
+
+  const accepted = []
+  const rejected = []
+  let totalWeight = 0
+  let components = n
+
+  frames.push({
+    view,
+    phase: 'init',
+    edgeIdx: -1,
+    accepted: [],
+    rejected: [],
+    roots: compRoots(),
+    totalWeight: 0,
+    components,
+    vars: { phase: 'sort', edges: sorted.length, mstWeight: 0, components },
+    explain: 'Sort all ' + sorted.length + ' edges by ascending weight, then greedily add each edge that joins two DSU components.'
+  })
+
+  for (let i = 0; i < sorted.length; i++) {
+    if (accepted.length === n - 1) break
+    const [u, v, w] = sorted[i]
+    const ru = find(u)
+    const rv = find(v)
+    if (ru !== rv) {
+      parent[rv] = ru
+      accepted.push(i)
+      totalWeight += w
+      components--
+      frames.push({
+        view,
+        phase: 'accept',
+        edgeIdx: i,
+        accepted: accepted.slice(),
+        rejected: rejected.slice(),
+        roots: compRoots(),
+        totalWeight,
+        components,
+        vars: { edge: `${u}-${v} (w=${w})`, decision: 'accept', mstEdges: accepted.length, mstWeight: totalWeight },
+        explain: 'Edge ' + u + '–' + v + ' (w=' + w + '): roots ' + ru + ' ≠ ' + rv + ' — accept into MST (weight = ' + totalWeight + ').'
+      })
+    } else {
+      rejected.push(i)
+      frames.push({
+        view,
+        phase: 'reject',
+        edgeIdx: i,
+        accepted: accepted.slice(),
+        rejected: rejected.slice(),
+        roots: compRoots(),
+        totalWeight,
+        components,
+        vars: { edge: `${u}-${v} (w=${w})`, decision: 'reject (cycle)', root: ru, mstWeight: totalWeight },
+        explain: 'Edge ' + u + '–' + v + ' (w=' + w + '): both in component ' + ru + ' — adding it forms a cycle, so reject.'
+      })
+    }
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    edgeIdx: -1,
+    accepted: accepted.slice(),
+    rejected: rejected.slice(),
+    roots: compRoots(),
+    totalWeight,
+    components,
+    vars: { phase: 'done', mstEdges: accepted.length, mstWeight: totalWeight, rejected: rejected.length },
+    explain: 'Kruskal complete: ' + accepted.length + ' MST edge(s) with minimum total weight ' + totalWeight + ' (' + rejected.length + ' cycle edge(s) rejected).'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'MST weight = ' + totalWeight + ' (' + accepted.length + ' edges)',
+    mstEdges: accepted.map(i => sorted[i]),
+    rejectedEdges: rejected.map(i => sorted[i]),
+    totalWeight,
+    components
+  }
+}
+
+export function renderKruskal(g, frame) {
+  const { n, edges } = frame.view
+  const accSet = new Set(frame.accepted ?? [])
+  const rejSet = new Set(frame.rejected ?? [])
+
+  // Top sorted edge tape
+  const padX = 16
+  const cellW = 46
+  const stride = 50
+  const tapeW = padX * 2 + edges.length * stride - 4
+  const totalW = Math.max(450, tapeW)
+  const tapeStart = Math.round((totalW - (edges.length * stride - 4)) / 2)
+  label(g, totalW / 2, 14, 'Sorted Edges (u-v : w)', 'is-muted')
+  edges.forEach(([u, v, w], idx) => {
+    let cls = 'is-alt'
+    if (accSet.has(idx)) cls = 'is-good'
+    else if (rejSet.has(idx)) cls = 'is-bad'
+    if (frame.edgeIdx === idx) cls = frame.phase === 'reject' ? 'is-bad' : 'is-active'
+    cell(g, tapeStart + idx * stride, 22, cellW, 24, `${u}-${v}:${w}`, cls)
+  })
+
+  // Graph positioned on wide ellipse below tape
+  const cx = totalW / 2
+  const cy = 132
+  const rx = Math.min(155, totalW / 2 - 58)
+  const ry = 54
+  const pos = Array.from({ length: n }, (_, i) => {
+    const ang = -Math.PI * 0.75 + (2 * Math.PI * i) / n
+    return [cx + rx * Math.cos(ang), cy + ry * Math.sin(ang)]
+  })
+  const radius = 14
+
+  edges.forEach(([u, v, w], idx) => {
+    const isCur = frame.edgeIdx === idx
+    const isAcc = accSet.has(idx)
+    const isRej = rejSet.has(idx)
+    const [x1, y1] = pos[u]
+    const [x2, y2] = pos[v]
+    const attrs = {
+      x1: x1.toFixed(1),
+      y1: y1.toFixed(1),
+      x2: x2.toFixed(1),
+      y2: y2.toFixed(1),
+      stroke: isCur && frame.phase === 'reject' ? '#f26b61' : isCur || isAcc ? '#46c94c' : isRej ? '#f26b61' : '#3f3f46',
+      'stroke-width': isCur ? 3.2 : isAcc ? 2.6 : 1.3
+    }
+    if (isRej || (isCur && frame.phase === 'reject')) {
+      attrs['stroke-dasharray'] = '4 3'
+      if (!isCur) attrs.opacity = '0.45'
+    }
+    g.append(svg('line', attrs))
+
+    const dx = x2 - x1
+    const dy = y2 - y1
+    const len = Math.hypot(dx, dy) || 1
+    const mx = (x1 + x2) / 2
+    const my = (y1 + y2) / 2
+    // Push edge weight slightly outward from ellipse center
+    const ox = mx - cx
+    const oy = my - cy
+    const olen = Math.hypot(ox, oy) || 1
+    const lx = mx + (ox / olen) * 10
+    const ly = my + (oy / olen) * 10
+    const wCls = isCur ? (frame.phase === 'reject' ? 'is-bad' : 'is-bright') : isAcc ? 'is-good' : 'is-muted'
+    if (len > 1) label(g, lx, ly + 3, w, wCls)
+  })
+
+  // Nodes colored by DSU component root
+  const roots = frame.roots ?? Array.from({ length: n }, (_, i) => i)
+  const rootColorIdx = new Map()
+  let nextCol = 0
+  for (let i = 0; i < n; i++) {
+    if (!rootColorIdx.has(roots[i])) rootColorIdx.set(roots[i], nextCol++)
+  }
+  const curEdge = frame.edgeIdx >= 0 ? edges[frame.edgeIdx] : null
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const isEnd = curEdge && (curEdge[0] === i || curEdge[1] === i)
+    const pal = SCC_COLORS[rootColorIdx.get(roots[i]) % SCC_COLORS.length]
+    const attrs = {
+      cx: x.toFixed(1),
+      cy: y.toFixed(1),
+      r: radius,
+      fill: isEnd ? (frame.phase === 'reject' ? '#331a17' : '#157a1a') : pal.fill,
+      stroke: isEnd ? (frame.phase === 'reject' ? '#f26b61' : '#46c94c') : pal.stroke,
+      'stroke-width': isEnd ? 2.4 : 1.6
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 4, i, 'is-bright')
+  }
+
+  const footY = cy + ry + 34
+  const foot = 'MST weight = ' + frame.totalWeight + ' · accepted ' + frame.accepted.length + '/' + (n - 1) + ' · rejected ' + frame.rejected.length
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 12 }
+}
+
+// ---- lesson: bridges_and_articulation_points (Tarjan DFS tin[] / low[]) ----
+export function parseTarjan(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  const colon = trimmed.indexOf(':')
+  if (colon < 0) return undefined
+  const n = Number(trimmed.slice(0, colon).trim())
+  if (!Number.isInteger(n) || n < 3 || n > 8) return undefined
+  const tokens = trimmed.slice(colon + 1).trim().split(/[\s,;]+/).filter(Boolean)
+  if (!tokens.length || tokens.length > 16) return undefined
+  const seen = new Set()
+  const edges = []
+  for (const tok of tokens) {
+    const m = tok.match(/^(\d+)--?(\d+)$/)
+    if (!m) return undefined
+    const a = Number(m[1])
+    const b = Number(m[2])
+    if (a < 0 || a >= n || b < 0 || b >= n || a === b) return undefined
+    const u = Math.min(a, b)
+    const v = Math.max(a, b)
+    const key = u + '-' + v
+    if (seen.has(key)) continue
+    seen.add(key)
+    edges.push([u, v])
+  }
+  if (!edges.length) return undefined
+  return { n, edges }
+}
+
+export function buildTarjan(preset) {
+  const n = preset.n
+  const edges = preset.edges.map(([a, b]) => [Math.min(a, b), Math.max(a, b)])
+  const adj = Array.from({ length: n }, () => [])
+  for (const [u, v] of edges) {
+    adj[u].push(v)
+    adj[v].push(u)
+  }
+  adj.forEach(list => list.sort((a, b) => a - b))
+
+  const view = { n, edges }
+  const frames = new Frames()
+  const tin = new Array(n).fill(-1)
+  const low = new Array(n).fill(-1)
+  const treeEdges = []
+  const backEdges = []
+  const bridges = []
+  const articulations = new Set()
+  let timer = 0
+
+  const edgeKey = (a, b) => Math.min(a, b) + '-' + Math.max(a, b)
+
+  frames.push({
+    view,
+    phase: 'init',
+    tin: tin.slice(),
+    low: low.slice(),
+    treeEdges: [],
+    backEdges: [],
+    bridges: [],
+    articulations: [],
+    vars: { phase: 'init', n, bridges: 0, articulations: 0 },
+    explain: 'Run Tarjan DFS tracking discovery time tin[u] and lowest reachable ancestor low[u] via at most one back-edge.'
+  })
+
+  const dfs = (u, p) => {
+    tin[u] = low[u] = timer++
+    let children = 0
+    frames.push({
+      view,
+      phase: 'visit',
+      active: u,
+      activeEdge: p >= 0 ? [p, u] : null,
+      tin: tin.slice(),
+      low: low.slice(),
+      treeEdges: treeEdges.slice(),
+      backEdges: backEdges.slice(),
+      bridges: bridges.slice(),
+      articulations: [...articulations].sort((a, b) => a - b),
+      vars: { node: u, [`tin[${u}]`]: tin[u], [`low[${u}]`]: low[u], parent: p },
+      explain: 'Discover node ' + u + ': set tin[' + u + '] = low[' + u + '] = ' + tin[u] + '.'
+    })
+
+    for (const v of adj[u]) {
+      if (v === p) continue
+      if (tin[v] !== -1) {
+        if (tin[v] < tin[u]) {
+          const oldLow = low[u]
+          low[u] = Math.min(low[u], tin[v])
+          backEdges.push([u, v])
+          frames.push({
+            view,
+            phase: 'back',
+            active: u,
+            activeBack: [u, v],
+            tin: tin.slice(),
+            low: low.slice(),
+            treeEdges: treeEdges.slice(),
+            backEdges: backEdges.slice(),
+            bridges: bridges.slice(),
+            articulations: [...articulations].sort((a, b) => a - b),
+            vars: { backEdge: `${u}→${v}`, [`tin[${v}]`]: tin[v], [`low[${u}]`]: `${oldLow}→${low[u]}` },
+            explain: 'Back-edge ' + u + ' → ' + v + ' (tin[' + v + ']=' + tin[v] + '): update low[' + u + '] = min(' + oldLow + ', ' + tin[v] + ') = ' + low[u] + '.'
+          })
+        }
+      } else {
+        children++
+        treeEdges.push([u, v])
+        dfs(v, u)
+        low[u] = Math.min(low[u], low[v])
+        const isBridge = low[v] > tin[u]
+        const isAp = p !== -1 && low[v] >= tin[u]
+        if (isBridge) bridges.push([Math.min(u, v), Math.max(u, v)])
+        if (isAp) articulations.add(u)
+        const reason = isBridge && isAp
+          ? 'low[' + v + ']=' + low[v] + ' > tin[' + u + ']=' + tin[u] + ' → bridge (' + u + '–' + v + ') & AP ' + u + '!'
+          : isBridge
+            ? 'low[' + v + ']=' + low[v] + ' > tin[' + u + ']=' + tin[u] + ' → bridge (' + u + '–' + v + ')!'
+            : isAp
+              ? 'low[' + v + ']=' + low[v] + ' ≥ tin[' + u + ']=' + tin[u] + ' → articulation point ' + u + '!'
+              : 'low[' + v + ']=' + low[v] + ' < tin[' + u + ']=' + tin[u] + ' (escapes above ' + u + ', safe).'
+        frames.push({
+          view,
+          phase: isBridge || isAp ? 'flag' : 'retreat',
+          active: u,
+          child: v,
+          activeEdge: [u, v],
+          tin: tin.slice(),
+          low: low.slice(),
+          treeEdges: treeEdges.slice(),
+          backEdges: backEdges.slice(),
+          bridges: bridges.slice(),
+          articulations: [...articulations].sort((a, b) => a - b),
+          vars: { return: `${v}→${u}`, [`tin[${u}]`]: tin[u], [`low[${v}]`]: low[v], [`low[${u}]`]: low[u] },
+          explain: 'Return from ' + v + ' to ' + u + ': ' + reason
+        })
+      }
+    }
+
+    if (p === -1 && children >= 2) {
+      articulations.add(u)
+      frames.push({
+        view,
+        phase: 'flag',
+        active: u,
+        tin: tin.slice(),
+        low: low.slice(),
+        treeEdges: treeEdges.slice(),
+        backEdges: backEdges.slice(),
+        bridges: bridges.slice(),
+        articulations: [...articulations].sort((a, b) => a - b),
+        vars: { root: u, dfsChildren: children, articulation: u },
+        explain: 'Root ' + u + ' has ' + children + ' ≥ 2 independent DFS children → root ' + u + ' is an articulation point!'
+      })
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    if (tin[i] === -1) dfs(i, -1)
+  }
+
+  const sortedBridges = bridges.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const sortedAps = [...articulations].sort((a, b) => a - b)
+  void edgeKey
+
+  frames.push({
+    view,
+    phase: 'done',
+    tin: tin.slice(),
+    low: low.slice(),
+    treeEdges: treeEdges.slice(),
+    backEdges: backEdges.slice(),
+    bridges: sortedBridges,
+    articulations: sortedAps,
+    vars: { phase: 'done', bridges: sortedBridges.length, articulations: sortedAps },
+    explain: 'Tarjan DFS complete: ' + sortedBridges.length + ' bridge(s) and ' + sortedAps.length + ' articulation point(s) [' + (sortedAps.join(', ') || 'none') + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: sortedBridges.length + ' bridge(s), ' + sortedAps.length + ' AP(s)',
+    tin: tin.slice(),
+    low: low.slice(),
+    bridges: sortedBridges,
+    articulations: sortedAps
+  }
+}
+
+export function renderTarjan(g, frame) {
+  const { n, edges } = frame.view
+  const totalW = 460
+  const cx = totalW / 2
+  const cy = 114
+  const rx = 142
+  const ry = 58
+  const pos = Array.from({ length: n }, (_, i) => {
+    const ang = -Math.PI * 0.75 + (2 * Math.PI * i) / n
+    return [cx + rx * Math.cos(ang), cy + ry * Math.sin(ang)]
+  })
+  const radius = 14
+  const eKey = (a, b) => Math.min(a, b) + '-' + Math.max(a, b)
+  const treeSet = new Set((frame.treeEdges ?? []).map(([a, b]) => eKey(a, b)))
+  const backSet = new Set((frame.backEdges ?? []).map(([a, b]) => eKey(a, b)))
+  const bridgeSet = new Set((frame.bridges ?? []).map(([a, b]) => eKey(a, b)))
+  const apSet = new Set(frame.articulations ?? [])
+  const actEdgeKey = frame.activeEdge ? eKey(frame.activeEdge[0], frame.activeEdge[1]) : ''
+
+  // Base unvisited & DFS tree edges
+  for (const [u, v] of edges) {
+    const k = eKey(u, v)
+    if (backSet.has(k)) continue
+    const isBridge = bridgeSet.has(k)
+    const isTree = treeSet.has(k)
+    const isAct = k === actEdgeKey
+    g.append(svg('line', {
+      x1: pos[u][0].toFixed(1),
+      y1: pos[u][1].toFixed(1),
+      x2: pos[v][0].toFixed(1),
+      y2: pos[v][1].toFixed(1),
+      stroke: isBridge ? '#f26b61' : isAct ? '#46c94c' : isTree ? '#a1a1aa' : '#3f3f46',
+      'stroke-width': isBridge ? 3.2 : isAct ? 2.6 : isTree ? 2 : 1.2
+    }))
+    if (isBridge) {
+      const mx = (pos[u][0] + pos[v][0]) / 2
+      const my = (pos[u][1] + pos[v][1]) / 2
+      label(g, mx, my - 7, 'bridge', 'is-bad')
+    }
+  }
+
+  // Curved dashed back-edges
+  for (const [u, v] of frame.backEdges ?? []) {
+    const isAct = frame.activeBack && frame.activeBack[0] === u && frame.activeBack[1] === v
+    drawJumpArc(g, pos[u][0], pos[u][1], pos[v][0], pos[v][1], 24, {
+      stroke: isAct ? '#46c94c' : '#71717a',
+      width: isAct ? 2.2 : 1.4,
+      dash: '4 3',
+      trimStart: radius + 1,
+      trimEnd: radius + 2,
+      text: isAct ? 'back' : '',
+      textCls: 'is-good'
+    })
+  }
+
+  // Nodes + radial tin/low chips
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const isAct = frame.active === i
+    const isAp = apSet.has(i)
+    const visited = frame.tin[i] !== -1
+    if (isAp) {
+      g.append(svg('rect', {
+        x: (x - radius - 4).toFixed(1),
+        y: (y - radius - 4).toFixed(1),
+        width: (radius + 4) * 2,
+        height: (radius + 4) * 2,
+        fill: 'none',
+        stroke: '#f26b61',
+        'stroke-width': 1.8
+      }))
+    }
+    const cls = isAct ? ' is-active' : visited ? ' is-good' : ''
+    g.append(svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: radius, class: 'viz-node' + cls }))
+    label(g, x, y + 4, i, isAct || visited ? 'is-bright' : '')
+
+    // Radially outward chip for tin/low
+    const dx = x - cx
+    const dy = y - cy
+    const len = Math.hypot(dx, dy) || 1
+    const tx = Math.min(totalW - 32, Math.max(32, x + (dx / len) * 32))
+    const ty = Math.min(208, Math.max(18, y + (dy / len) * 28))
+    const chip = visited ? `${frame.tin[i]}/${frame.low[i]}` + (isAp ? ' AP' : '') : '·/·'
+    label(g, tx, ty + 3, chip, isAp ? 'is-bad' : isAct ? 'is-bright' : visited ? 'is-good' : 'is-muted')
+  }
+
+  const footY = 230
+  const foot = 'chip = tin/low · red edge = bridge (low[v] > tin[u]) · red box = AP'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 12 }
+}
+
+// ---- lesson: kmp_prefix_function (pi[] & Border Fallback Arcs) ----
+export function parseKmpLesson(text) {
+  const cleaned = String(text ?? '').toLowerCase().replace(/[^a-z]/g, '')
+  if (cleaned.length < 3 || cleaned.length > 12) return undefined
+  return { text: cleaned }
+}
+
+export function buildKmpLesson(preset) {
+  const s = preset.text
+  const n = s.length
+  const pi = new Array(n).fill(0)
+  const fallbacks = []
+  const view = { text: s, n }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    pi: pi.slice(),
+    filled: 1,
+    i: 0,
+    j: 0,
+    vars: { phase: 'init', n, 'pi[0]': 0 },
+    explain: 'Start KMP prefix function on "' + s + '": pi[0] = 0 because a 1-char prefix has no proper border.'
+  })
+
+  for (let i = 1; i < n; i++) {
+    let j = pi[i - 1]
+    while (j > 0 && s[i] !== s[j]) {
+      const nextJ = pi[j - 1]
+      fallbacks.push({ i, from: j, to: nextJ })
+      frames.push({
+        view,
+        phase: 'fallback',
+        pi: pi.slice(),
+        filled: i,
+        i,
+        j,
+        nextJ,
+        fallbackArc: [j, nextJ],
+        vars: { i, j, cmp: `'${s[i]}'≠'${s[j]}'`, fallback: `j=${j}→pi[${j - 1}]=${nextJ}` },
+        explain: 'Mismatch at i=' + i + ' ("' + s[i] + '") vs j=' + j + ' ("' + s[j] + '"): fall back along border j = pi[' + (j - 1) + '] = ' + nextJ + '.'
+      })
+      j = nextJ
+    }
+    if (s[i] === s[j]) {
+      j++
+      pi[i] = j
+      frames.push({
+        view,
+        phase: 'match',
+        pi: pi.slice(),
+        filled: i + 1,
+        i,
+        j,
+        borderLen: j,
+        vars: { i, match: `'${s[i]}'=='${s[j - 1]}'`, [`pi[${i}]`]: j, border: s.slice(0, j) },
+        explain: 'Match s[' + i + '] = s[' + (j - 1) + '] = "' + s[i] + '": extend border to pi[' + i + '] = ' + j + ' ("' + s.slice(0, j) + '").'
+      })
+    } else {
+      pi[i] = 0
+      frames.push({
+        view,
+        phase: 'zero',
+        pi: pi.slice(),
+        filled: i + 1,
+        i,
+        j: 0,
+        borderLen: 0,
+        vars: { i, cmp: `'${s[i]}'≠'${s[0]}'`, [`pi[${i}]`]: 0 },
+        explain: 's[' + i + '] = "' + s[i] + '" ≠ s[0] = "' + s[0] + '" with j = 0: no non-empty border, so pi[' + i + '] = 0.'
+      })
+    }
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    pi: pi.slice(),
+    filled: n,
+    i: n - 1,
+    j: pi[n - 1],
+    borderLen: pi[n - 1],
+    vars: { phase: 'done', pi: pi.slice(), fallbacks: fallbacks.length },
+    explain: 'Prefix function complete: pi = [' + pi.join(', ') + '] using ' + fallbacks.length + ' border fallback jump(s) in O(n) total time.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'pi = [' + pi.join(', ') + ']',
+    text: s,
+    pi: pi.slice(),
+    fallbacks: fallbacks.slice()
+  }
+}
+
+export function renderKmpLesson(g, frame) {
+  const { text, n } = frame.view
+  const labelW = 46
+  const stride = Math.max(32, Math.min(44, Math.floor(380 / n)))
+  const cellW = stride - 5
+  const cellH = 28
+  const charY = 66
+  const xOf = idx => labelW + idx * stride
+  const cxOf = idx => xOf(idx) + cellW / 2
+
+  // Fallback jump arc above s[i]: from > to so dx < 0 => ny = -1 => positive bulge curves UPWARD
+  if (frame.fallbackArc) {
+    const [from, to] = frame.fallbackArc
+    const span = Math.abs(from - to)
+    const bulge = Math.min(36, 16 + span * 6)
+    drawJumpArc(g, cxOf(from), charY - 2, cxOf(to), charY - 2, bulge, {
+      stroke: '#f26b61',
+      width: 2.2,
+      text: `j=${from}→${to}`,
+      textCls: 'is-bad'
+    })
+  }
+
+  // Row 1: string s[i]
+  label(g, labelW - 8, charY + 18, 's[i]', 'is-right is-muted')
+  const bLen = frame.borderLen ?? 0
+  for (let idx = 0; idx < n; idx++) {
+    let cls = idx < frame.filled ? '' : 'is-dim'
+    if (bLen > 0 && idx < bLen) cls = 'is-window'
+    if (bLen > 0 && idx >= frame.i - bLen + 1 && idx <= frame.i) cls = 'is-good'
+    if (frame.phase === 'fallback' && (idx === frame.i || idx === frame.j)) cls = 'is-bad'
+    else if (frame.phase === 'zero' && (idx === frame.i || idx === 0)) cls = 'is-bad'
+    else if (frame.phase === 'match' && (idx === frame.i || idx === frame.j - 1)) cls = 'is-active'
+    cell(g, xOf(idx), charY, cellW, cellH, text[idx], cls)
+    label(g, cxOf(idx), charY + cellH + 12, idx, idx === frame.i ? 'is-bright' : 'is-muted')
+  }
+
+  // Row 2: pi[i]
+  const piY = charY + cellH + 24
+  label(g, labelW - 8, piY + 17, 'pi[i]', 'is-right is-muted')
+  for (let idx = 0; idx < n; idx++) {
+    const known = idx < frame.filled
+    let cls = known ? 'is-alt' : 'is-dim'
+    if (frame.phase === 'fallback' && idx === frame.j - 1) cls = 'is-bad'
+    else if (frame.phase === 'match' && idx === frame.i) cls = 'is-active'
+    else if (frame.phase === 'done' && idx === n - 1) cls = 'is-good'
+    cell(g, xOf(idx), piY, cellW, 26, known ? frame.pi[idx] : '·', cls)
+  }
+
+  const totalW = Math.max(430, labelW + n * stride + 16)
+  const footY = piY + 42
+  const foot = frame.phase === 'fallback'
+    ? 'mismatch: jump j = pi[' + (frame.j - 1) + '] = ' + frame.nextJ + ' (reuse longest shorter border)'
+    : bLen > 0
+      ? 'matching prefix [0..' + (bLen - 1) + '] = suffix [' + (frame.i - bLen + 1) + '..' + frame.i + '] = "' + text.slice(0, bLen) + '"'
+      : 'pi[i] = longest proper prefix-suffix border of s[0..i]'
+  label(g, totalW / 2, footY, foot, frame.phase === 'fallback' ? 'is-bad' : frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 12 }
+}
+
+// ---- lesson: centroid_decomposition (Recursive Centroid Tree) ----
+export function parseCentroid(text) {
+  const nums = splitNumbers(text)
+  if (nums.length < 4 || nums.length > 10) return undefined
+  if (nums.some(v => !Number.isInteger(v))) return undefined
+  if (nums[0] !== -1) return undefined
+  const n = nums.length
+  const children = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) {
+    if (nums[i] < 0 || nums[i] >= n || nums[i] === i) return undefined
+    children[nums[i]].push(i)
+  }
+  const seen = new Set([0])
+  const q = [0]
+  while (q.length) {
+    const u = q.shift()
+    for (const c of children[u]) {
+      if (seen.has(c)) return undefined
+      seen.add(c)
+      q.push(c)
+    }
+  }
+  if (seen.size !== n) return undefined
+  return { parent: nums }
+}
+
+export function buildCentroid(preset) {
+  const parent = preset.parent.slice()
+  const n = parent.length
+  const children = Array.from({ length: n }, () => [])
+  const adj = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) {
+    children[parent[i]].push(i)
+    adj[parent[i]].push(i)
+    adj[i].push(parent[i])
+  }
+
+  // Deterministic slot layout for original tree on left pane
+  const depth = new Array(n).fill(0)
+  const slot = new Array(n).fill(0)
+  let leaves = 0
+  const place = (u, d) => {
+    depth[u] = d
+    if (!children[u].length) {
+      slot[u] = leaves++
+      return slot[u]
+    }
+    const cs = children[u].map(c => place(c, d + 1))
+    slot[u] = (cs[0] + cs.at(-1)) / 2
+    return slot[u]
+  }
+  place(0, 0)
+  const maxDepth = Math.max(1, ...depth)
+  const leftW = 240
+  const xGap = leaves > 1 ? Math.min(46, Math.floor((leftW - 56) / (leaves - 1))) : 0
+  const yGap = Math.min(42, Math.floor(156 / maxDepth))
+  const startX = leaves > 1 ? Math.round((leftW - (leaves - 1) * xGap) / 2) : leftW / 2
+  const pos = Array.from({ length: n }, (_, i) => [startX + slot[i] * xGap, 32 + depth[i] * yGap])
+  const treeH = 32 + maxDepth * yGap + 30
+  const view = { n, parent, pos, leftW, treeH }
+
+  const frames = new Frames()
+  const removed = new Array(n).fill(false)
+  const cdParent = new Array(n).fill(-1)
+  const cdDepth = new Array(n).fill(-1)
+  const order = []
+  const checks = []
+
+  frames.push({
+    view,
+    phase: 'init',
+    removed: removed.slice(),
+    cdParent: cdParent.slice(),
+    cdDepth: cdDepth.slice(),
+    activeComp: Array.from({ length: n }, (_, i) => i),
+    sub: new Array(n).fill(null),
+    vars: { phase: 'init', n, maxDepthBound: Math.ceil(Math.log2(n)) },
+    explain: 'Centroid decomposition recursively picks a node whose removal leaves every subcomponent ≤ ⌊size/2⌋, building an O(log n)-depth hierarchy.'
+  })
+
+  const decompose = (entry, pCent, cDepth) => {
+    const sub = new Array(n).fill(0)
+    const compNodes = []
+    const calcSub = (u, p) => {
+      sub[u] = 1
+      compNodes.push(u)
+      for (const v of adj[u]) {
+        if (v === p || removed[v]) continue
+        calcSub(v, u)
+        sub[u] += sub[v]
+      }
+    }
+    calcSub(entry, -1)
+    const compSize = sub[entry]
+
+    const subView = new Array(n).fill(null)
+    for (const u of compNodes) subView[u] = sub[u]
+
+    if (compSize > 1) {
+      frames.push({
+        view,
+        phase: 'sizes',
+        removed: removed.slice(),
+        cdParent: cdParent.slice(),
+        cdDepth: cdDepth.slice(),
+        activeComp: compNodes.slice(),
+        sub: subView,
+        compSize,
+        vars: { phase: 'subtree sizes', compSize, halfLimit: Math.floor(compSize / 2), level: cDepth },
+        explain: 'Subcomponent of size ' + compSize + ' (level L' + cDepth + '): compute subtree sizes to locate centroid with maxSub ≤ ' + Math.floor(compSize / 2) + '.'
+      })
+    }
+
+    // Walk toward heavy child until all parts <= compSize / 2
+    let cent = entry
+    let prev = -1
+    let moved = true
+    while (moved) {
+      moved = false
+      for (const v of adj[cent]) {
+        if (v === prev || removed[v]) continue
+        if (sub[v] > compSize / 2) {
+          prev = cent
+          cent = v
+          moved = true
+          break
+        }
+      }
+    }
+
+    // Compute actual maxSub after removing cent
+    let maxSub = compSize - sub[cent]
+    for (const v of adj[cent]) {
+      if (v === prev || removed[v]) continue
+      if (sub[v] > maxSub) maxSub = sub[v]
+    }
+
+    removed[cent] = true
+    cdParent[cent] = pCent
+    cdDepth[cent] = cDepth
+    order.push(cent)
+    checks.push({ centroid: cent, compSize, maxSub })
+
+    frames.push({
+      view,
+      phase: 'centroid',
+      centroid: cent,
+      removed: removed.slice(),
+      cdParent: cdParent.slice(),
+      cdDepth: cdDepth.slice(),
+      activeComp: compNodes.slice(),
+      sub: subView,
+      compSize,
+      maxSub,
+      vars: { centroid: cent, level: 'L' + cDepth, compSize, maxSub, bound: `≤${Math.floor(compSize / 2)}` },
+      explain: 'Pick centroid ' + cent + ' (maxSub = ' + maxSub + ' ≤ ' + Math.floor(compSize / 2) + '): remove node ' + cent + ' and attach under ' + (pCent < 0 ? 'root' : 'centroid ' + pCent) + '.'
+    })
+
+    for (const v of adj[cent]) {
+      if (!removed[v]) decompose(v, cent, cDepth + 1)
+    }
+  }
+
+  decompose(0, -1, 0)
+  const maxCdDepth = Math.max(...cdDepth)
+
+  frames.push({
+    view,
+    phase: 'done',
+    removed: removed.slice(),
+    cdParent: cdParent.slice(),
+    cdDepth: cdDepth.slice(),
+    activeComp: [],
+    sub: new Array(n).fill(null),
+    maxCdDepth,
+    vars: { phase: 'done', nodes: n, cdHeight: maxCdDepth + 1, bound: '≤' + Math.ceil(Math.log2(n) + 1) },
+    explain: 'Centroid tree complete with ' + (maxCdDepth + 1) + ' level(s) (depth ' + maxCdDepth + ' ≤ ⌈log₂(' + n + ')⌉): every tree path passes through an LCA in the centroid tree.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'centroid depth ' + maxCdDepth + ' (' + (maxCdDepth + 1) + ' levels)',
+    cdParent: cdParent.slice(),
+    cdDepth: cdDepth.slice(),
+    maxDepth: maxCdDepth,
+    order: order.slice(),
+    checks: checks.slice()
+  }
+}
+
+export function renderCentroid(g, frame) {
+  const { n, parent, pos, leftW, treeH } = frame.view
+  const activeSet = new Set(frame.activeComp ?? [])
+  const radius = 12
+  const totalW = 472
+
+  label(g, leftW / 2, 14, 'Original Tree', 'is-muted')
+  // Original tree edges
+  for (let i = 1; i < n; i++) {
+    const p = parent[i]
+    const cutNow = frame.centroid === i || frame.centroid === p
+    const removedEdge = frame.removed[i] || frame.removed[p]
+    const inComp = activeSet.has(i) && activeSet.has(p) && !removedEdge
+    const attrs = {
+      x1: pos[p][0].toFixed(1),
+      y1: pos[p][1].toFixed(1),
+      x2: pos[i][0].toFixed(1),
+      y2: pos[i][1].toFixed(1),
+      stroke: cutNow ? '#f26b61' : inComp ? '#a1a1aa' : '#3f3f46',
+      'stroke-width': cutNow ? 2 : inComp ? 1.8 : 1.1
+    }
+    if (cutNow || removedEdge) attrs['stroke-dasharray'] = '3 3'
+    if (removedEdge && !cutNow) attrs.opacity = '0.45'
+    g.append(svg('line', attrs))
+  }
+
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const isCent = frame.centroid === i
+    const isRem = frame.removed[i]
+    const inComp = activeSet.has(i)
+    const cls = isCent ? ' is-active' : isRem ? ' is-dim' : inComp ? ' is-good' : ''
+    const attrs = { cx: x.toFixed(1), cy: y.toFixed(1), r: radius, class: 'viz-node' + cls }
+    if (isRem && !isCent) {
+      attrs.fill = '#1b1b1e'
+      attrs.stroke = '#52525b'
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 3.5, i, isCent ? 'is-bright' : isRem ? 'is-muted' : 'is-bright')
+    const subTag = isCent ? 'C·L' + frame.cdDepth[i] : isRem ? 'L' + frame.cdDepth[i] : frame.sub?.[i] != null ? 's=' + frame.sub[i] : ''
+    if (subTag) label(g, x, y + 22, subTag, isCent ? 'is-good' : 'is-muted')
+  }
+
+  // Right pane: Centroid Hierarchy Tree
+  const rightX = leftW + 14
+  const rightW = totalW - rightX - 12
+  g.append(svg('line', { x1: leftW + 4, y1: 10, x2: leftW + 4, y2: Math.max(treeH, 192), stroke: '#2f2f2f', 'stroke-width': 1 }))
+  label(g, rightX + rightW / 2, 14, 'Centroid Tree (O(log N))', 'is-bright')
+
+  const placedNodes = []
+  for (let i = 0; i < n; i++) if (frame.cdDepth[i] >= 0) placedNodes.push(i)
+  const byLevel = new Map()
+  for (const u of placedNodes) {
+    const d = frame.cdDepth[u]
+    if (!byLevel.has(d)) byLevel.set(d, [])
+    byLevel.get(d).push(u)
+  }
+  const levels = [...byLevel.keys()].sort((a, b) => a - b)
+  const cdPos = new Map()
+  const cdRowGap = 40
+  levels.forEach(d => {
+    const list = byLevel.get(d)
+    const y = 36 + d * cdRowGap
+    label(g, rightX + 8, y + 3, 'L' + d, 'is-muted')
+    const spanW = rightW - 28
+    list.forEach((u, idx) => {
+      const x = rightX + 24 + ((idx + 0.5) / list.length) * spanW
+      cdPos.set(u, [x, y])
+    })
+  })
+
+  for (const u of placedNodes) {
+    const p = frame.cdParent[u]
+    if (p >= 0 && cdPos.has(p) && cdPos.has(u)) {
+      const [x1, y1] = cdPos.get(p)
+      const [x2, y2] = cdPos.get(u)
+      const isNew = frame.centroid === u
+      g.append(svg('line', {
+        x1: x1.toFixed(1),
+        y1: y1.toFixed(1),
+        x2: x2.toFixed(1),
+        y2: y2.toFixed(1),
+        stroke: isNew ? '#46c94c' : '#52525b',
+        'stroke-width': isNew ? 2.2 : 1.4
+      }))
+    }
+  }
+
+  for (const u of placedNodes) {
+    const [x, y] = cdPos.get(u)
+    const isNew = frame.centroid === u
+    g.append(svg('circle', {
+      cx: x.toFixed(1),
+      cy: y.toFixed(1),
+      r: 11,
+      class: 'viz-node' + (isNew ? ' is-active' : ' is-good')
+    }))
+    label(g, x, y + 3.5, u, 'is-bright')
+  }
+
+  const contentH = Math.max(treeH, 36 + Math.max(1, levels.length) * cdRowGap + 12)
+  const footY = contentH + 12
+  const foot = frame.phase === 'centroid'
+    ? 'centroid ' + frame.centroid + ': maxSub = ' + frame.maxSub + ' ≤ ' + Math.floor(frame.compSize / 2) + ' (compSize = ' + frame.compSize + ')'
+    : frame.phase === 'done'
+      ? 'centroid tree depth = ' + frame.maxCdDepth + ' · every removal halves component size'
+      : 'dashed red edges = split at centroid · right = centroid hierarchy'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' || frame.phase === 'centroid' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 12 }
+}
+
+// ---- lesson: persistent_segment_tree (Path Copying DAG) ----
+export function parsePersistentSeg(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const values = splitNumbers(parts[0])
+  if (values.length !== 4 || values.some(v => !Number.isInteger(v) || v < -50 || v > 50)) return undefined
+  const uTokens = parts[1].split(/[,;]+/).map(s => s.trim()).filter(Boolean)
+  if (uTokens.length < 1 || uTokens.length > 2) return undefined
+  const updates = []
+  for (const tok of uTokens) {
+    const nums = splitNumbers(tok)
+    if (nums.length !== 2 || nums.some(v => !Number.isInteger(v))) return undefined
+    const [idx, val] = nums
+    if (idx < 0 || idx > 3 || val < -50 || val > 50) return undefined
+    updates.push([idx, val])
+  }
+  return { values, updates }
+}
+
+export function buildPersistentSeg(preset) {
+  const values = preset.values.slice(0, 4)
+  const updates = preset.updates.map(([i, v]) => [i, v])
+  const nodes = []
+  const newNode = (l, r, sum, left, right, version, depth) => {
+    const id = nodes.length
+    nodes.push({ id, l, r, sum, left, right, version, depth })
+    return id
+  }
+
+  const buildV0 = (l, r, depth) => {
+    if (l === r) return newNode(l, r, values[l], -1, -1, 0, depth)
+    const m = (l + r) >> 1
+    const left = buildV0(l, m, depth + 1)
+    const right = buildV0(m + 1, r, depth + 1)
+    return newNode(l, r, nodes[left].sum + nodes[right].sum, left, right, 0, depth)
+  }
+
+  const queryRange = (nodeId, ql, qr) => {
+    const nd = nodes[nodeId]
+    if (ql > nd.r || qr < nd.l) return 0
+    if (ql <= nd.l && nd.r <= qr) return nd.sum
+    return queryRange(nd.left, ql, qr) + queryRange(nd.right, ql, qr)
+  }
+
+  const snapNodes = () => nodes.map(nd => ({ ...nd }))
+  const roots = [buildV0(0, 3, 0)]
+  const view = { values, updates }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    nodes: snapNodes(),
+    roots: roots.slice(),
+    newIds: [],
+    sharedEdges: [],
+    vars: { version: 'v0', totalNodes: nodes.length, root0Sum: nodes[roots[0]].sum },
+    explain: 'Build version 0 segment tree on [' + values.join(', ') + '] (7 nodes): root[0] sum = ' + nodes[roots[0]].sum + '.'
+  })
+
+  updates.forEach(([idx, val], uIndex) => {
+    const ver = uIndex + 1
+    const prevRoot = roots[uIndex]
+    const tracePathIds = []
+    let cur = prevRoot
+    while (cur !== -1) {
+      tracePathIds.push(cur)
+      const nd = nodes[cur]
+      if (nd.l === nd.r) break
+      const m = (nd.l + nd.r) >> 1
+      cur = idx <= m ? nd.left : nd.right
+    }
+
+    frames.push({
+      view,
+      phase: 'descend',
+      version: ver,
+      update: [idx, val],
+      nodes: snapNodes(),
+      roots: roots.slice(),
+      traceIds: tracePathIds,
+      newIds: [],
+      sharedEdges: [],
+      vars: { version: 'v' + ver, update: `a[${idx}] = ${val}`, pathNodes: tracePathIds.length },
+      explain: 'Version ' + ver + ' update a[' + idx + '] = ' + val + ': only the ' + tracePathIds.length + ' nodes on root→leaf ' + idx + ' need copying; sibling subtrees stay shared.'
+    })
+
+    const created = []
+    const sharedEdges = []
+    const copyPath = (prevId, depth) => {
+      const prev = nodes[prevId]
+      if (prev.l === prev.r) {
+        const id = newNode(prev.l, prev.r, val, -1, -1, ver, depth)
+        created.push(id)
+        return id
+      }
+      const m = (prev.l + prev.r) >> 1
+      let left = prev.left
+      let right = prev.right
+      if (idx <= m) {
+        left = copyPath(prev.left, depth + 1)
+        const id = newNode(prev.l, prev.r, nodes[left].sum + nodes[right].sum, left, right, ver, depth)
+        created.push(id)
+        sharedEdges.push([id, right])
+        return id
+      } else {
+        right = copyPath(prev.right, depth + 1)
+        const id = newNode(prev.l, prev.r, nodes[left].sum + nodes[right].sum, left, right, ver, depth)
+        created.push(id)
+        sharedEdges.push([id, left])
+        return id
+      }
+    }
+
+    const nextRoot = copyPath(prevRoot, 0)
+    roots.push(nextRoot)
+
+    frames.push({
+      view,
+      phase: 'copy',
+      version: ver,
+      update: [idx, val],
+      nodes: snapNodes(),
+      roots: roots.slice(),
+      newIds: created.slice(),
+      sharedEdges: sharedEdges.slice(),
+      vars: { version: 'v' + ver, allocated: created.length, sharedLinks: sharedEdges.length, totalNodes: nodes.length, [`root[${ver}]`]: nodes[nextRoot].sum },
+      explain: 'Path copy allocated ' + created.length + ' new nodes for root[' + ver + '] (sum = ' + nodes[nextRoot].sum + ') while reusing ' + sharedEdges.length + ' unchanged subtree(s) from root[' + (ver - 1) + '].'
+    })
+  })
+
+  const versions = roots.map(rId => ({
+    root: rId,
+    values: [0, 1, 2, 3].map(i => queryRange(rId, i, i)),
+    prefixSums: [0, 1, 2, 3].map(i => queryRange(rId, 0, i)),
+    total: nodes[rId].sum
+  }))
+
+  frames.push({
+    view,
+    phase: 'done',
+    nodes: snapNodes(),
+    roots: roots.slice(),
+    newIds: [],
+    sharedEdges: [],
+    vars: { versions: roots.length, totalNodes: nodes.length, naiveNodes: 7 * roots.length, sums: versions.map(v => v.total) },
+    explain: 'All ' + roots.length + ' versions coexist in ' + nodes.length + ' total nodes (vs ' + (7 * roots.length) + ' without sharing): every past root still answers exact historical queries.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: roots.length + ' versions in ' + nodes.length + ' nodes',
+    roots: roots.slice(),
+    nodes: snapNodes(),
+    versions,
+    queryRange
+  }
+}
+
+export function renderPersistentSeg(g, frame) {
+  const nodes = frame.nodes
+  const roots = frame.roots
+  const totalW = 480
+  const cellW = 46
+  const cellH = 22
+  const depthY = [54, 114, 174]
+  const newSet = new Set(frame.newIds ?? [])
+  const traceSet = new Set(frame.traceIds ?? [])
+  const sharedEdgeSet = new Set((frame.sharedEdges ?? []).map(([u, v]) => u + '->' + v))
+
+  // Group nodes by depth and sort by (l, version) for guaranteed zero overlap
+  const pos = new Map()
+  for (let d = 0; d <= 2; d++) {
+    const row = nodes.filter(nd => nd.depth === d).sort((a, b) => a.l - b.l || a.version - b.version)
+    const count = row.length
+    const padX = 28
+    const span = totalW - padX * 2
+    row.forEach((nd, idx) => {
+      const cx = padX + ((idx + 0.5) / Math.max(1, count)) * span
+      pos.set(nd.id, [cx, depthY[d]])
+    })
+  }
+
+  // Edges in shared DAG
+  for (const nd of nodes) {
+    const [x1, y1] = pos.get(nd.id)
+    for (const childId of [nd.left, nd.right]) {
+      if (childId < 0) continue
+      const [x2, y2] = pos.get(childId)
+      const isShared = nodes[childId].version < nd.version
+      const isNewLink = newSet.has(nd.id) && newSet.has(childId)
+      const isActiveShared = sharedEdgeSet.has(nd.id + '->' + childId)
+      const attrs = {
+        x1: x1.toFixed(1),
+        y1: (y1 + cellH).toFixed(1),
+        x2: x2.toFixed(1),
+        y2: y2.toFixed(1),
+        stroke: isNewLink ? '#46c94c' : isActiveShared ? '#a1a1aa' : isShared ? '#71717a' : '#3f3f46',
+        'stroke-width': isNewLink ? 2.2 : isActiveShared ? 1.8 : 1.3
+      }
+      if (isShared) attrs['stroke-dasharray'] = '4 2'
+      g.append(svg('line', attrs))
+    }
+  }
+
+  // Version root pointers above depth 0
+  roots.forEach((rId, ver) => {
+    const [rx, ry] = pos.get(rId)
+    const isLatest = ver === roots.length - 1
+    cell(g, rx - 26, 8, 52, 20, 'root[' + ver + ']', isLatest && frame.phase !== 'init' ? 'is-good' : 'is-alt')
+    drawDirectedEdge(g, rx, 28, rx, ry + 3, 2, {
+      active: isLatest && frame.phase === 'copy',
+      stroke: isLatest ? '#46c94c' : '#71717a'
+    })
+  })
+
+  // Draw DAG nodes
+  for (const nd of nodes) {
+    const [cx, y] = pos.get(nd.id)
+    let cls = 'is-alt'
+    if (traceSet.has(nd.id)) cls = 'is-window'
+    if (newSet.has(nd.id)) cls = 'is-active'
+    else if (frame.phase === 'done' && nd.version === roots.length - 1) cls = 'is-good'
+    cell(g, cx - cellW / 2, y, cellW, cellH, nd.sum, cls)
+    const rng = nd.l === nd.r ? `[${nd.l}]` : `[${nd.l}..${nd.r}]`
+    label(g, cx, y + cellH + 11, rng + '·v' + nd.version, newSet.has(nd.id) ? 'is-good' : 'is-muted')
+  }
+
+  const footY = 222
+  const foot = 'green = copied O(log n) path · dashed = shared · nodes = ' + nodes.length
+  label(g, totalW / 2, footY, foot, frame.phase === 'copy' || frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 12 }
+}
+
+// ---- lesson: treap (Keyed Treap split & merge) ----
+export function parseTreap(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const parsePair = tok => {
+    const m = tok.match(/^(\d+)[:,](\d+)$/)
+    if (!m) return null
+    const k = Number(m[1])
+    const p = Number(m[2])
+    if (k < 0 || k > 99 || p < 1 || p > 99) return null
+    return [k, p]
+  }
+  const itemTokens = parts[0].split(/[\s;]+/).filter(Boolean)
+  if (itemTokens.length < 3 || itemTokens.length > 6) return undefined
+  const items = []
+  const keys = new Set()
+  const prios = new Set()
+  for (const tok of itemTokens) {
+    const pair = parsePair(tok)
+    if (!pair || keys.has(pair[0]) || prios.has(pair[1])) return undefined
+    keys.add(pair[0])
+    prios.add(pair[1])
+    items.push(pair)
+  }
+  const ins = parsePair(parts[1].trim())
+  if (!ins || keys.has(ins[0]) || prios.has(ins[1])) return undefined
+  return { items, splitKey: ins[0], insertItem: ins }
+}
+
+function cloneTreap(t) {
+  if (!t) return null
+  return { key: t.key, prio: t.prio, left: cloneTreap(t.left), right: cloneTreap(t.right) }
+}
+
+function treapSplit(t, k) {
+  if (!t) return [null, null]
+  if (t.key <= k) {
+    const [rl, rr] = treapSplit(t.right, k)
+    return [{ key: t.key, prio: t.prio, left: cloneTreap(t.left), right: rl }, rr]
+  }
+  const [ll, lr] = treapSplit(t.left, k)
+  return [ll, { key: t.key, prio: t.prio, left: lr, right: cloneTreap(t.right) }]
+}
+
+function treapMerge(l, r) {
+  if (!l) return cloneTreap(r)
+  if (!r) return cloneTreap(l)
+  if (l.prio > r.prio) {
+    return { key: l.key, prio: l.prio, left: cloneTreap(l.left), right: treapMerge(l.right, r) }
+  }
+  return { key: r.key, prio: r.prio, left: treapMerge(l, r.left), right: cloneTreap(r.right) }
+}
+
+export function buildTreap(preset) {
+  let root = null
+  for (const [key, prio] of preset.items) {
+    const [l, r] = treapSplit(root, key)
+    root = treapMerge(treapMerge(l, { key, prio, left: null, right: null }), r)
+  }
+  const initialTree = cloneTreap(root)
+  const splitKey = preset.splitKey
+  const [insKey, insPrio] = preset.insertItem
+  const newNode = { key: insKey, prio: insPrio, left: null, right: null }
+  const view = { splitKey, insertItem: [insKey, insPrio] }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    trees: [{ label: 'Treap (BST on key, max-heap on prio)', root: cloneTreap(initialTree), role: 'main' }],
+    vars: { phase: 'init', splitKey, insert: `(${insKey}, p=${insPrio})` },
+    explain: 'Valid Treap: keys follow BST order (left < node < right) and priorities follow max-heap order (parent.p > child.p). Ready to split at k = ' + splitKey + '.'
+  })
+
+  // Trace split decisions down the tree
+  let cur = initialTree
+  const leftKeys = []
+  const rightKeys = []
+  while (cur) {
+    const goLeft = cur.key <= splitKey
+    if (goLeft) leftKeys.push(cur.key)
+    else rightKeys.push(cur.key)
+    frames.push({
+      view,
+      phase: 'split_step',
+      trees: [{ label: 'split(root, ' + splitKey + ')', root: cloneTreap(initialTree), role: 'main' }],
+      activeKey: cur.key,
+      leftKeys: leftKeys.slice(),
+      rightKeys: rightKeys.slice(),
+      vars: { splitKey, atKey: cur.key, prio: cur.prio, route: goLeft ? '≤k → L (descend right)' : '>k → R (descend left)' },
+      explain: 'Compare key ' + cur.key + ' vs k=' + splitKey + ': ' + (goLeft ? cur.key + ' ≤ ' + splitKey + ', send node & left subtree to L, recurse right.' : cur.key + ' > ' + splitKey + ', send node & right subtree to R, recurse left.')
+    })
+    cur = goLeft ? cur.right : cur.left
+  }
+
+  const [splitLeft, splitRight] = treapSplit(initialTree, splitKey)
+  frames.push({
+    view,
+    phase: 'split_done',
+    trees: [
+      { label: 'L (key ≤ ' + splitKey + ')', root: cloneTreap(splitLeft), role: 'left' },
+      { label: 'R (key > ' + splitKey + ')', root: cloneTreap(splitRight), role: 'right' }
+    ],
+    vars: { phase: 'split done', LRoot: splitLeft ? splitLeft.key : '∅', RRoot: splitRight ? splitRight.key : '∅' },
+    explain: 'split(root, ' + splitKey + ') produces two valid Treaps: L has all keys ≤ ' + splitKey + ', R has all keys > ' + splitKey + '.'
+  })
+
+  frames.push({
+    view,
+    phase: 'insert_node',
+    trees: [
+      { label: 'L', root: cloneTreap(splitLeft), role: 'left' },
+      { label: 'new', root: cloneTreap(newNode), role: 'new' },
+      { label: 'R', root: cloneTreap(splitRight), role: 'right' }
+    ],
+    activeKey: insKey,
+    vars: { phase: 'insert', newKey: insKey, newPrio: insPrio },
+    explain: 'Create singleton node (' + insKey + ', p=' + insPrio + ') between L and R, then restore one Treap via merge(merge(L, new), R).'
+  })
+
+  const mergedL = treapMerge(splitLeft, newNode)
+  frames.push({
+    view,
+    phase: 'merge_left',
+    trees: [
+      { label: 'merge(L, new)', root: cloneTreap(mergedL), role: 'left' },
+      { label: 'R', root: cloneTreap(splitRight), role: 'right' }
+    ],
+    activeKey: insKey,
+    vars: { phase: 'merge 1', leftRoot: `(${mergedL.key},p=${mergedL.prio})`, RRoot: splitRight ? `(${splitRight.key},p=${splitRight.prio})` : '∅' },
+    explain: 'First merge(L, new): higher priority rises to root → (' + mergedL.key + ', p=' + mergedL.prio + ') while preserving BST key order.'
+  })
+
+  const finalTree = treapMerge(mergedL, splitRight)
+  frames.push({
+    view,
+    phase: 'done',
+    trees: [{ label: 'Merged Treap (BST + Max-Heap)', root: cloneTreap(finalTree), role: 'main' }],
+    activeKey: insKey,
+    vars: { phase: 'done', root: `(${finalTree.key},p=${finalTree.prio})`, inserted: insKey },
+    explain: 'Final merge(L′, R) complete: root is (' + finalTree.key + ', p=' + finalTree.prio + ') with both BST key order and max-heap priority order preserved.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'root (' + finalTree.key + ', p=' + finalTree.prio + ')',
+    initialTree,
+    splitLeft,
+    splitRight,
+    finalTree
+  }
+}
+
+function drawTreapSubtree(g, root, boxX, boxW, topY, { activeKey = null, leftSet = null, rightSet = null, role = 'main' } = {}) {
+  const nodeW = 46
+  const nodeH = 28
+  if (!root) {
+    cell(g, boxX + boxW / 2 - 22, topY + 12, 44, 24, '∅', 'is-dim')
+    return topY + 52
+  }
+  const nodes = []
+  let maxDepth = 0
+  const inorder = (nd, d) => {
+    if (!nd) return
+    if (d > maxDepth) maxDepth = d
+    inorder(nd.left, d + 1)
+    nodes.push({ nd, d, order: nodes.length })
+    inorder(nd.right, d + 1)
+  }
+  inorder(root, 0)
+
+  const count = nodes.length
+  const usable = Math.max(1, boxW - nodeW - 8)
+  const rowGap = 44
+  const pos = new Map()
+  for (const item of nodes) {
+    const cx = count === 1
+      ? boxX + boxW / 2
+      : boxX + nodeW / 2 + 4 + (item.order / (count - 1)) * usable
+    const y = topY + item.d * rowGap
+    pos.set(item.nd.key, [cx, y])
+  }
+
+  // Edges
+  const drawEdges = nd => {
+    if (!nd) return
+    const [x1, y1] = pos.get(nd.key)
+    for (const ch of [nd.left, nd.right]) {
+      if (!ch) continue
+      const [x2, y2] = pos.get(ch.key)
+      g.append(svg('line', {
+        x1: x1.toFixed(1),
+        y1: (y1 + nodeH).toFixed(1),
+        x2: x2.toFixed(1),
+        y2: y2.toFixed(1),
+        stroke: ch.key === activeKey || nd.key === activeKey ? '#46c94c' : '#52525b',
+        'stroke-width': ch.key === activeKey || nd.key === activeKey ? 2 : 1.4
+      }))
+      drawEdges(ch)
+    }
+  }
+  drawEdges(root)
+
+  // Nodes (crisp square-corner boxes showing key + prio)
+  for (const { nd } of nodes) {
+    const [cx, y] = pos.get(nd.key)
+    const isAct = nd.key === activeKey
+    const isL = role === 'left' || leftSet?.has(nd.key)
+    const isR = role === 'right' || rightSet?.has(nd.key)
+    const fill = isAct ? '#157a1a' : isL ? '#1b3320' : isR ? '#2b1b19' : '#202020'
+    const stroke = isAct ? '#46c94c' : isL ? '#46c94c' : isR ? '#f26b61' : '#52525b'
+    g.append(svg('rect', {
+      x: (cx - nodeW / 2).toFixed(1),
+      y: y.toFixed(1),
+      width: nodeW,
+      height: nodeH,
+      fill,
+      stroke,
+      'stroke-width': isAct ? 2 : 1.3
+    }))
+    label(g, cx, y + 11, nd.key, 'is-bright')
+    label(g, cx, y + 23, 'p:' + nd.prio, isAct || isL ? 'is-good' : isR ? 'is-bad' : 'is-muted')
+  }
+  return topY + maxDepth * rowGap + nodeH + 14
+}
+
+export function renderTreap(g, frame) {
+  const totalW = 472
+  const trees = frame.trees ?? []
+  const leftSet = new Set(frame.leftKeys ?? [])
+  const rightSet = new Set(frame.rightKeys ?? [])
+  const topY = 28
+  let maxH = 120
+
+  if (trees.length === 1) {
+    label(g, totalW / 2, 15, trees[0].label, 'is-muted')
+    maxH = drawTreapSubtree(g, trees[0].root, 14, totalW - 28, topY, { activeKey: frame.activeKey, leftSet, rightSet, role: trees[0].role })
+  } else if (trees.length === 2) {
+    const half = totalW / 2
+    label(g, half / 2, 15, trees[0].label, 'is-good')
+    label(g, half + half / 2, 15, trees[1].label, 'is-bad')
+    const h1 = drawTreapSubtree(g, trees[0].root, 10, half - 18, topY, { activeKey: frame.activeKey, role: trees[0].role })
+    const h2 = drawTreapSubtree(g, trees[1].root, half + 8, half - 18, topY, { activeKey: frame.activeKey, role: trees[1].role })
+    maxH = Math.max(h1, h2)
+    g.append(svg('line', { x1: half, y1: 12, x2: half, y2: maxH, stroke: '#52525b', 'stroke-dasharray': '4 3', 'stroke-width': 1.2 }))
+  } else {
+    const wSide = 186
+    const wMid = totalW - wSide * 2
+    label(g, wSide / 2, 15, trees[0].label, 'is-good')
+    label(g, wSide + wMid / 2, 15, trees[1].label, 'is-bright')
+    label(g, wSide + wMid + wSide / 2, 15, trees[2].label, 'is-bad')
+    const h1 = drawTreapSubtree(g, trees[0].root, 8, wSide - 14, topY, { activeKey: frame.activeKey, role: 'left' })
+    const h2 = drawTreapSubtree(g, trees[1].root, wSide + 4, wMid - 8, topY + 12, { activeKey: frame.activeKey, role: 'new' })
+    const h3 = drawTreapSubtree(g, trees[2].root, wSide + wMid + 6, wSide - 14, topY, { activeKey: frame.activeKey, role: 'right' })
+    maxH = Math.max(h1, h2, h3)
+    g.append(svg('line', { x1: wSide, y1: 12, x2: wSide, y2: maxH, stroke: '#52525b', 'stroke-dasharray': '4 3', 'stroke-width': 1 }))
+    g.append(svg('line', { x1: wSide + wMid, y1: 12, x2: wSide + wMid, y2: maxH, stroke: '#52525b', 'stroke-dasharray': '4 3', 'stroke-width': 1 }))
+  }
+
+  const footY = maxH + 14
+  const foot = 'box = (key, p:prio) · BST on key · max-heap on prio'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 12 }
+}
+
 // ---- registry: module id → visualizer ----
 // `extra` may return extra renderers; every entry shares the same control contract.
 export const VISUALIZERS = {
@@ -6188,6 +8293,86 @@ export const LESSON_VISUALIZERS = {
     parse: parseMo,
     inputLabel: 'Array | l1 r1, l2 r2, ... (e.g. 1 2 1 3 2 4 2 3 1 | 0 4, 2 7, 1 5)',
     render: renderMo
+  },
+  dsu_disjoint_set_union: {
+    title: 'Disjoint Set Union: union by size and path compression',
+    summary: 'Attach the smaller root under the larger root on union, then flatten traversed parent pointers straight to the root on find.',
+    presets: PRESETS.dsu_disjoint_set_union,
+    labels: presetLabels.dsu_disjoint_set_union,
+    build: buildDsuLesson,
+    parse: parseDsuLesson,
+    inputLabel: 'n: U a b, F x ops (e.g. 6: U 0 1, U 2 3, U 0 2, F 3)',
+    render: renderDsuLesson
+  },
+  shortest_path_dijkstra: {
+    title: 'Dijkstra’s shortest path with lazy min-heap',
+    summary: 'Pop the closest unsettled vertex from the priority queue, relax outgoing edges, and skip stale entries where d > dist[u].',
+    presets: PRESETS.shortest_path_dijkstra,
+    labels: presetLabels.shortest_path_dijkstra,
+    build: buildDijkstraLesson,
+    parse: parseDijkstraLesson,
+    inputLabel: 'n: u->v/w edges (e.g. 5: 0->1/7 0->2/2 2->1/3 1->3/2 3->4/1)',
+    render: renderDijkstraLesson
+  },
+  minimum_spanning_tree: {
+    title: 'Kruskal’s minimum spanning tree with DSU',
+    summary: 'Scan edges in ascending weight order, accepting bridges between DSU components and rejecting edges that close a cycle.',
+    presets: PRESETS.minimum_spanning_tree,
+    labels: presetLabels.minimum_spanning_tree,
+    build: buildKruskal,
+    parse: parseKruskal,
+    inputLabel: 'n: u-v/w edges (e.g. 5: 0-1/2 1-2/3 0-2/4 2-3/1 3-4/5)',
+    render: renderKruskal
+  },
+  bridges_and_articulation_points: {
+    title: 'Tarjan’s bridges and articulation points (tin/low)',
+    summary: 'Track DFS entry time tin[u] and back-edge reach low[u] to flag bridges (low[v] > tin[u]) and articulation points (low[v] ≥ tin[u]).',
+    presets: PRESETS.bridges_and_articulation_points,
+    labels: presetLabels.bridges_and_articulation_points,
+    build: buildTarjan,
+    parse: parseTarjan,
+    inputLabel: 'n: u-v undirected edges (e.g. 6: 0-1 1-2 2-0 1-3 3-4 4-5)',
+    render: renderTarjan
+  },
+  kmp_prefix_function: {
+    title: 'KMP prefix function pi[] and border fallback',
+    summary: 'Extend matching prefix-suffix borders in O(n), jumping backward along j = pi[j − 1] whenever characters mismatch.',
+    presets: PRESETS.kmp_prefix_function,
+    labels: presetLabels.kmp_prefix_function,
+    build: buildKmpLesson,
+    parse: parseKmpLesson,
+    inputLabel: 'Lowercase string 3–12 chars (e.g. ababaab)',
+    render: renderKmpLesson
+  },
+  centroid_decomposition: {
+    title: 'Centroid decomposition: O(log N) tree hierarchy',
+    summary: 'Repeatedly remove a centroid whose subcomponents each have size ≤ ⌊N/2⌋ to build a balanced O(log N)-depth centroid tree.',
+    presets: PRESETS.centroid_decomposition,
+    labels: presetLabels.centroid_decomposition,
+    build: buildCentroid,
+    parse: parseCentroid,
+    inputLabel: 'Parent array starting with -1 (e.g. -1 0 0 1 1 2 2)',
+    render: renderCentroid
+  },
+  persistent_segment_tree: {
+    title: 'Persistent segment tree: O(log N) path copying',
+    summary: 'Allocate only the O(log N) nodes along each updated root-to-leaf path while sharing all unchanged subtrees across versions.',
+    presets: PRESETS.persistent_segment_tree,
+    labels: presetLabels.persistent_segment_tree,
+    build: buildPersistentSeg,
+    parse: parsePersistentSeg,
+    inputLabel: '4 values | idx val, ... (e.g. 3 1 4 2 | 1 5, 3 7)',
+    render: renderPersistentSeg
+  },
+  treap: {
+    title: 'Treap: randomized BST + max-heap split and merge',
+    summary: 'Maintain BST order on keys and max-heap order on priorities, inserting new keys cleanly with split(root, k) and merge(L, R).',
+    presets: PRESETS.treap,
+    labels: presetLabels.treap,
+    build: buildTreap,
+    parse: parseTreap,
+    inputLabel: 'k:p pairs | insK:insP (e.g. 10:60 20:85 30:40 40:70 | 25:90)',
+    render: renderTreap
   }
 }
 
@@ -6299,10 +8484,13 @@ export function mountVisualizer(container, hit, options = {}) {
     option.textContent = hit.labels(preset, index)
     presetSelect.append(option)
   })
-  const custom = document.createElement('option')
-  custom.value = '-1'
-  custom.textContent = 'from the lesson input'
-  presetSelect.append(custom)
+  const hasTypedInput = Boolean(hit.parse && hit.inputLabel)
+  if (hasTypedInput) {
+    const custom = document.createElement('option')
+    custom.value = '-1'
+    custom.textContent = 'from the lesson input'
+    presetSelect.append(custom)
+  }
 
   const inputs = document.createElement('div')
   inputs.className = 'viz-inputs'
@@ -6427,7 +8615,7 @@ export function mountVisualizer(container, hit, options = {}) {
     state.index = bounds.index
     draw()
     if (bounds.atEnd) return stopTimer()
-    state.timer = setTimeout(tick, reducedMotion() ? speedOf(speed.value) / 2 : speedOf(speed.value))
+    state.timer = setTimeout(tick, reducedMotion() ? speedOf(speed.value) * 2 : speedOf(speed.value))
   }
 
   function togglePlay() {
@@ -6447,6 +8635,11 @@ export function mountVisualizer(container, hit, options = {}) {
   // A stored preset wins over whatever text is still in the box.
   presetSelect.onchange = () => {
     if (typed) { notice.textContent = ''; notice.hidden = true }
+    if (presetSelect.value === '-1') {
+      if (typed && typed.value.trim()) restart(0, typed.value)
+      else restart(0, '')
+      return
+    }
     state.presets = Math.max(0, Number(presetSelect.value))
     restart(state.presets, '')
   }
@@ -6490,7 +8683,8 @@ export function lessonStem(id) {
 export function createVisualizer(moduleId, extraId) {
   const key = String(moduleId ?? '')
   const stem = lessonStem(key)
-  const hit = VISUALIZERS[key] ?? LESSON_VISUALIZERS[stem] ?? VISUALIZERS[key.match(/^\d{2}/)?.[0]]
+  const chapterKey = /^(?:\d{2}|\d{2}_[A-Z][^/\\]*)$/.test(key) && !/\.md$/i.test(key) ? key.slice(0, 2) : undefined
+  const hit = VISUALIZERS[key] ?? LESSON_VISUALIZERS[stem] ?? (chapterKey ? VISUALIZERS[chapterKey] : undefined)
   if (!hit) return undefined
   if (!extraId) return hit
   return { ...hit, ...hit.extra?.[extraId], title: hit.extra?.[extraId]?.title ?? hit.title }
