@@ -405,7 +405,15 @@ const EXPECTED_LESSONS = [
   'kmp_prefix_function',
   'centroid_decomposition',
   'persistent_segment_tree',
-  'treap'
+  'treap',
+  'digit_dp',
+  'matrix_exponentiation',
+  'dp_optimizations',
+  'euler_paths',
+  'offline_dynamic_connectivity',
+  'divisor_block_sums',
+  'sprague_grundy',
+  'set_and_tree_hashing'
 ]
 
 test('lesson visualizers resolve by stem, .md filename, and folder path without altering chapter visualizers', () => {
@@ -1421,7 +1429,236 @@ test('treap visualizer maintains BST key order and max-heap priority invariants 
   assert.deepEqual(parsePreset(viz, 'bad treap'), viz.presets[0])
 })
 
-test('Wave 7 audit regressions: Fenwick upward arcs, zero rx across all 41 visualizers, createVisualizer guard, reduced motion, and dropdown option', () => {
+test('digit_dp visualizer matches brute-force 0..N digit-sum count across presets and typed inputs', () => {
+  const viz = createVisualizer('digit_dp.md')
+  const bruteDigitSum = (n, target) => {
+    let count = 0
+    for (let x = 0; x <= n; x++) {
+      let rem = x
+      let sum = 0
+      while (rem > 0) { sum += rem % 10; rem = Math.floor(rem / 10) }
+      if (sum === target) count++
+    }
+    return count
+  }
+  for (const preset of viz.presets) {
+    const res = viz.build(preset)
+    assert.equal(res.answer, bruteDigitSum(preset.n, preset.target))
+  }
+  for (const text of ['N=25, S=5', '99 9', '305 7', '50 0']) {
+    const parsed = viz.parse(text)
+    assert.ok(parsed, 'failed to parse: ' + text)
+    assert.equal(viz.build(parsed).answer, bruteDigitSum(parsed.n, parsed.target))
+  }
+  assert.equal(viz.parse('0 5'), undefined)
+  assert.equal(viz.parse('1000 5'), undefined)
+  assert.equal(viz.parse('25 15'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad digit dp'), viz.presets[0])
+})
+
+test('matrix_exponentiation visualizer computes exact Fibonacci F_k matching iterative oracle', () => {
+  const viz = createVisualizer('matrix_exponentiation.md')
+  const iterFib = k => {
+    let a = 0
+    let b = 1
+    for (let i = 0; i < k; i++) { const next = a + b; a = b; b = next }
+    return a
+  }
+  for (const preset of viz.presets) {
+    const res = viz.build(preset)
+    assert.equal(res.fk, iterFib(preset.k))
+    assert.equal(res.matrix[0][1], iterFib(preset.k))
+    assert.equal(res.matrix[0][0], iterFib(preset.k + 1))
+    assert.equal(res.matrix[1][1], iterFib(preset.k - 1))
+  }
+  for (const k of [1, 2, 7, 15, 30, 40]) {
+    const parsed = viz.parse('k=' + k)
+    assert.deepEqual(parsed, { k })
+    assert.equal(viz.build(parsed).fk, iterFib(k))
+  }
+  assert.equal(viz.parse('0'), undefined)
+  assert.equal(viz.parse('41'), undefined)
+  assert.equal(viz.parse('10 20'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad k'), viz.presets[0])
+})
+
+test('dp_optimizations CHT visualizer matches brute-force min line evaluation and pops dominated lines', () => {
+  const viz = createVisualizer('dp_optimizations.md')
+  const bruteMin = (lines, x) => Math.min(...lines.map(([m, c]) => m * x + c))
+  for (const preset of viz.presets) {
+    const res = viz.build(preset)
+    assert.equal(res.bestVal, bruteMin(preset.lines, preset.queryX))
+    assert.ok(res.popped.length >= 1, 'expected at least one dominated line to be popped')
+  }
+  // Preset 2 exercises cascading double pop
+  assert.equal(viz.build(viz.presets[2]).popped.length, 2)
+
+  const custom = viz.parse('3,1 1,4 0,2 -2,8 | 3')
+  assert.ok(custom)
+  const customRes = viz.build(custom)
+  assert.equal(customRes.bestVal, bruteMin(custom.lines, custom.queryX))
+  assert.ok(customRes.popped.includes(1))
+  // Reject non-decreasing slopes
+  assert.equal(viz.parse('1,0 2,1 0,3 | 2'), undefined)
+  assert.equal(viz.parse('3,0 1,2 | 2'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad cht'), viz.presets[0])
+})
+
+test('euler_paths Hierholzer visualizer traverses every edge exactly once along adjacent endpoints', () => {
+  const viz = createVisualizer('euler_paths.md')
+  const verifyEuler = preset => {
+    const res = viz.build(preset)
+    const walk = res.walk
+    assert.equal(walk.length, preset.edges.length + 1)
+    const edgeKey = (u, v) => Math.min(u, v) + '-' + Math.max(u, v)
+    const expectedCounts = new Map()
+    for (const [u, v] of preset.edges) {
+      const k = edgeKey(u, v)
+      expectedCounts.set(k, (expectedCounts.get(k) ?? 0) + 1)
+    }
+    const walkedCounts = new Map()
+    for (let i = 0; i < walk.length - 1; i++) {
+      const k = edgeKey(walk[i], walk[i + 1])
+      assert.ok(expectedCounts.has(k), `walk traversed nonexistent edge ${walk[i]}-${walk[i + 1]}`)
+      walkedCounts.set(k, (walkedCounts.get(k) ?? 0) + 1)
+    }
+    assert.deepEqual([...walkedCounts.entries()].sort(), [...expectedCounts.entries()].sort())
+    if (res.isCircuit) assert.equal(walk[0], walk[walk.length - 1])
+  }
+  for (const preset of viz.presets) verifyEuler(preset)
+  assert.equal(viz.build(viz.presets[0]).isCircuit, true)
+  assert.equal(viz.build(viz.presets[1]).isCircuit, false)
+
+  const custom = viz.parse('4: 0-1 1-2 2-3 3-0 0-2')
+  assert.ok(custom)
+  verifyEuler(custom)
+  // Reject graph with 4 odd-degree vertices (no Euler trail/circuit)
+  assert.equal(viz.parse('4: 0-1 0-2 0-3 1-2 1-3 2-3'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad euler'), viz.presets[0])
+})
+
+test('offline_dynamic_connectivity visualizer matches independent fresh DSU per timestamp', () => {
+  const viz = createVisualizer('offline_dynamic_connectivity.md')
+  const freshDsuComps = (n, edges, t) => {
+    const p = Array.from({ length: n }, (_, i) => i)
+    const find = x => (p[x] === x ? x : (p[x] = find(p[x])))
+    let comps = n
+    for (const [u, v, l, r] of edges) {
+      if (t >= l && t <= r) {
+        const ru = find(u)
+        const rv = find(v)
+        if (ru !== rv) { p[rv] = ru; comps-- }
+      }
+    }
+    return comps
+  }
+  const verifyOffline = preset => {
+    const res = viz.build(preset)
+    const expected = Array.from({ length: preset.q }, (_, t) => freshDsuComps(preset.n, preset.edges, t))
+    assert.deepEqual(res.answers, expected)
+    // Verify DSU cleanly rolled back to n components at end
+    assert.equal(res.frames.at(-1).comps, preset.n)
+  }
+  for (const preset of viz.presets) verifyOffline(preset)
+  const custom = viz.parse('5: 0-1@0..2 1-2@1..3 3-4@0..3 2-3@2..2')
+  assert.ok(custom)
+  verifyOffline(custom)
+  assert.equal(viz.parse('4: 0-1@3..1'), undefined)
+  assert.equal(viz.parse('4: 0-1@0..5'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad odc'), viz.presets[0])
+})
+
+test('divisor_block_sums visualizer matches brute-force sum(floor(n/i)) in <= 2*sqrt(n) blocks', () => {
+  const viz = createVisualizer('divisor_block_sums.md')
+  const bruteDivSum = n => {
+    let sum = 0
+    for (let i = 1; i <= n; i++) sum += Math.floor(n / i)
+    return sum
+  }
+  for (const preset of viz.presets) {
+    const res = viz.build(preset)
+    assert.equal(res.total, bruteDivSum(preset.n))
+    assert.ok(res.blocks.length <= 2 * Math.sqrt(preset.n), `block count ${res.blocks.length} exceeded 2*sqrt(${preset.n})`)
+  }
+  for (const n of [4, 9, 16, 37, 60]) {
+    const parsed = viz.parse(String(n))
+    const res = viz.build(parsed)
+    assert.equal(res.total, bruteDivSum(n))
+    assert.ok(res.blocks.length <= 2 * Math.sqrt(n))
+  }
+  assert.equal(viz.parse('3'), undefined)
+  assert.equal(viz.parse('61'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad n'), viz.presets[0])
+})
+
+test('sprague_grundy visualizer matches independent recursive mex oracle and exact multi-pile XOR verdict', () => {
+  const viz = createVisualizer('sprague_grundy.md')
+  const recursiveGrundy = (n, moves) => {
+    const memo = new Map([[0, 0]])
+    const solve = x => {
+      if (memo.has(x)) return memo.get(x)
+      const seen = new Set()
+      for (const m of moves) if (x - m >= 0) seen.add(solve(x - m))
+      let mex = 0
+      while (seen.has(mex)) mex++
+      memo.set(x, mex)
+      return mex
+    }
+    return Array.from({ length: n + 1 }, (_, i) => solve(i))
+  }
+  const verifySg = preset => {
+    const res = viz.build(preset)
+    const expectedG = recursiveGrundy(Math.max(preset.n ?? 0, ...preset.piles), preset.moves)
+    assert.deepEqual(res.g, expectedG)
+    const expectedXor = preset.piles.reduce((acc, p) => acc ^ expectedG[p], 0)
+    assert.equal(res.xorSum, expectedXor)
+    assert.equal(res.firstWins, expectedXor !== 0)
+  }
+  for (const preset of viz.presets) verifySg(preset)
+  assert.equal(viz.build(viz.presets[0]).firstWins, true)
+  assert.equal(viz.build(viz.presets[1]).firstWins, false)
+
+  const custom = viz.parse('1 2 4 | 3 5 6')
+  assert.ok(custom)
+  verifySg(custom)
+  assert.equal(viz.parse('0 1 | 3 4'), undefined)
+  assert.equal(viz.parse('1 2 | 5'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad sg'), viz.presets[0])
+})
+
+test('set_and_tree_hashing visualizer produces equal root hashes for isomorphic trees and distinct hashes for non-isomorphic trees', () => {
+  const viz = createVisualizer('set_and_tree_hashing.md')
+  const r0 = viz.build(viz.presets[0])
+  assert.equal(r0.isomorphic, true)
+  assert.equal(r0.rootHash1, r0.rootHash2)
+
+  const r1 = viz.build(viz.presets[1])
+  assert.equal(r1.isomorphic, false)
+  assert.notEqual(r1.rootHash1, r1.rootHash2)
+
+  const r2 = viz.build(viz.presets[2])
+  assert.equal(r2.isomorphic, true)
+  assert.equal(r2.rootHash1, r2.rootHash2)
+
+  // Custom isomorphic (star with 4 leaves vs relabeled same star)
+  const isoCustom = viz.parse('-1 0 0 1 2 2 | -1 0 0 1 1 2')
+  assert.ok(isoCustom)
+  assert.equal(viz.build(isoCustom).isomorphic, true)
+  assert.equal(viz.build(isoCustom).rootHash1, viz.build(isoCustom).rootHash2)
+
+  // Custom non-isomorphic (chain vs star on 5 nodes)
+  const nonIsoCustom = viz.parse('-1 0 1 2 3 | -1 0 0 0 0')
+  assert.ok(nonIsoCustom)
+  assert.equal(viz.build(nonIsoCustom).isomorphic, false)
+  assert.notEqual(viz.build(nonIsoCustom).rootHash1, viz.build(nonIsoCustom).rootHash2)
+
+  // Reject cyclic / malformed trees
+  assert.equal(viz.parse('-1 2 1 | -1 0 0'), undefined)
+  assert.equal(viz.parse('0 0 1 | -1 0 0'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad trees'), viz.presets[0])
+})
+
+test('Wave 7 audit regressions: Fenwick upward arcs, zero rx across all 49 visualizers, createVisualizer guard, reduced motion, and dropdown option', () => {
   globalThis.document = { createElement: makeElement, createElementNS: (_, tag) => makeElement(tag) }
   globalThis.matchMedia = () => ({ matches: false })
 
@@ -1551,10 +1788,10 @@ test('Wave 7 audit regressions: Fenwick upward arcs, zero rx across all 41 visua
   delete globalThis.document
 })
 
-test('total visualizer count reaches 41 with zero emoji across all titles, summaries, and frames', () => {
+test('total visualizer count reaches 49 with zero emoji across all titles, summaries, and frames', () => {
   assert.equal(Object.keys(VISUALIZERS).length, 12)
-  assert.equal(lessonVisualizerIds.length, 29)
-  assert.equal(Object.keys(VISUALIZERS).length + lessonVisualizerIds.length, 41)
+  assert.equal(lessonVisualizerIds.length, 37)
+  assert.equal(Object.keys(VISUALIZERS).length + lessonVisualizerIds.length, 49)
   const emojiRe = /\p{Extended_Pictographic}/u
   for (const [id, hit] of [...Object.entries(VISUALIZERS), ...lessonVisualizerIds.map(stem => [stem, LESSON_VISUALIZERS[stem]])]) {
     assert.ok(!emojiRe.test(hit.title), 'emoji found in title for ' + id)
