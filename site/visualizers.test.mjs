@@ -2614,3 +2614,239 @@ test('every frame of every lesson visualizer renders into an SVG and mounts clea
   controller.destroy()
   delete globalThis.document
 })
+
+test('Wave 13 regression: Batch 6-7 visualizer fixes, extreme inputs, and strict SVG bounds', () => {
+  globalThis.document = { createElement: makeElement, createElementNS: (_, tag) => makeElement(tag) }
+  globalThis.matchMedia = () => ({ matches: false })
+  const emojiRe = /\p{Extended_Pictographic}/u
+  const validClasses = new Set([
+    'viz-cell', 'viz-rect', 'viz-text', 'viz-label', 'viz-node', 'viz-edge', 'viz-bar', 'viz-outline', 'viz-svg',
+    'is-alt', 'is-window', 'is-good', 'is-active', 'is-bad', 'is-dim', 'is-wall', 'is-one', 'is-zero',
+    'is-muted', 'is-bright', 'is-left', 'is-right'
+  ])
+  const collectNodes = (node, out = []) => {
+    out.push(node)
+    for (const ch of node.children ?? []) collectNodes(ch, out)
+    return out
+  }
+  const renderFrameNodes = (viz, frame) => {
+    const stage = makeElement('svg')
+    const size = viz.render(stage, frame, { width: 400, hit: viz })
+    return { size, nodes: collectNodes(stage) }
+  }
+
+  // 1. game_theory_nim: frame 1 SVG displays live partial frame.xorSum (0 for [3,4,5], 8 for [5,7,9]), not final XOR (2 / 11)
+  const nim = createVisualizer('game_theory_nim.md')
+  {
+    const res0 = nim.build(nim.presets[0])
+    assert.equal(res0.frames[1].xorSum, 0)
+    const { nodes } = renderFrameNodes(nim, res0.frames[1])
+    const texts = nodes.filter(el => el.tagName === 'text').map(el => el.textContent)
+    assert.ok(texts.includes('XOR = 0'), 'Nim frame 1 should display partial XOR = 0, got: ' + texts.join(' | '))
+    assert.ok(!texts.includes('XOR = 2'), 'Nim frame 1 must not display final XOR = 2 prematurely')
+
+    const res1 = nim.build(nim.presets[1])
+    assert.equal(res1.frames[1].xorSum, 8)
+    const { nodes: nodes1 } = renderFrameNodes(nim, res1.frames[1])
+    const texts1 = nodes1.filter(el => el.tagName === 'text').map(el => el.textContent)
+    assert.ok(texts1.includes('XOR = 8'), 'Nim preset 1 frame 1 should display partial XOR = 8')
+    assert.ok(!texts1.includes('XOR = 11'), 'Nim preset 1 frame 1 must not display final XOR = 11 prematurely')
+  }
+
+  // 2. primes_and_sieve: frame 0 SVG handles init cleanly (no 'p = done' or 'all p > √N prime')
+  const sieve = createVisualizer('primes_and_sieve.md')
+  {
+    const res = sieve.build(sieve.presets[0])
+    const { nodes: initNodes } = renderFrameNodes(sieve, res.frames[0])
+    const initTexts = initNodes.filter(el => el.tagName === 'text').map(el => el.textContent)
+    assert.ok(initTexts.includes('p = ready'), 'Sieve init frame should show p = ready')
+    assert.ok(initTexts.includes('next: p = 2'), 'Sieve init frame should show next: p = 2')
+    assert.ok(!initTexts.includes('p = done'), 'Sieve init frame must not show p = done')
+    assert.ok(!initTexts.includes('all p > √N prime'), 'Sieve init frame must not show all p > √N prime')
+
+    const { nodes: doneNodes } = renderFrameNodes(sieve, res.frames.at(-1))
+    const doneTexts = doneNodes.filter(el => el.tagName === 'text').map(el => el.textContent)
+    assert.ok(doneTexts.includes('p = done'))
+    assert.ok(doneTexts.includes('all p > √N prime'))
+  }
+
+  // 3. ordered_set_python: preset[2] never emits '0..-1'; long sets summarize in done footer
+  const oset = createVisualizer('ordered_set_python.md')
+  {
+    const res = oset.build(oset.presets[2])
+    for (const frame of res.frames) {
+      assert.ok(!frame.explain.includes('0..-1'), 'ordered_set_python emitted invalid range 0..-1: ' + frame.explain)
+      const { nodes } = renderFrameNodes(oset, frame)
+      for (const el of nodes) {
+        assert.ok(!(el.textContent ?? '').includes('0..-1'), 'ordered_set_python SVG emitted 0..-1')
+      }
+    }
+    const longParsed = oset.parse('I -99, I -88, I -77, I -66, I -55, I -44, I -33, I -22, I -11, I 99')
+    assert.ok(longParsed)
+    const longDone = oset.build(longParsed).frames.at(-1)
+    const { nodes } = renderFrameNodes(oset, longDone)
+    const footer = nodes.filter(el => el.tagName === 'text').at(-1).textContent
+    assert.ok(footer.includes('…') && footer.includes('(10)'), 'long ordered set footer should summarize with ellipsis and count: ' + footer)
+    assert.ok(footer.length <= 72, 'long ordered set footer too wide: ' + footer.length)
+  }
+
+  // 4. shortest_path_bellman_floyd: deduplicates parallel (u, v) edges keeping min weight & accurate early convergence
+  const bf = createVisualizer('shortest_path_bellman_floyd.md')
+  {
+    const dedup = bf.parse('4: 0->1:7 0->1:2 0->1:5 1->2:3 2->3:1')
+    assert.ok(dedup)
+    assert.deepEqual(dedup.edges, [[0, 1, 2], [1, 2, 3], [2, 3, 1]])
+    const earlyRes = bf.build(bf.presets[1])
+    const doneFrame = earlyRes.frames.at(-1)
+    assert.equal(doneFrame.pass, 2, 'preset[1] converges early on pass 2')
+    assert.ok(doneFrame.explain.includes('Converged early on pass 2 — no negative cycle reachable.'),
+      'early convergence explain inaccurate: ' + doneFrame.explain)
+  }
+
+  // 5. tree_dp: preset[1] (leaves === 2) uses centered labels below nodes, never rightward side-labels
+  const tdp = createVisualizer('tree_dp.md')
+  {
+    const done1 = tdp.build(tdp.presets[1]).frames.at(-1)
+    const { nodes } = renderFrameNodes(tdp, done1)
+    const sideTexts = nodes.filter(el => el.tagName === 'text' && el.getAttribute('text-anchor') === 'start')
+    assert.equal(sideTexts.length, 0, 'tree_dp with leaves >= 2 must not use rightward side-labels')
+  }
+
+  // 6. graph_traversal_bfs_dfs: widened 516px stage, 42px cells, concise header & <= 72 char footer
+  const bfs = createVisualizer('graph_traversal_bfs_dfs.md')
+  {
+    const res = bfs.build(bfs.presets[0])
+    const { size, nodes } = renderFrameNodes(bfs, res.frames[1])
+    assert.equal(size.width, 516)
+    const texts = nodes.filter(el => el.tagName === 'text').map(el => el.textContent)
+    assert.ok(texts.includes('FIFO Queue Q[]'))
+    const footer = texts.at(-1)
+    assert.ok(footer.length <= 72, 'BFS footer exceeds 72 chars: ' + footer)
+    const queueRects = nodes.filter(el => el.tagName === 'rect' && Number(el.getAttribute('width')) === 42)
+    assert.ok(queueRects.length >= 1, 'BFS queue/order cells should be 42px wide')
+  }
+
+  // 7. sorting_and_custom_keys: 'unique' label never overlaps cell 0 on 7 distinct extreme values
+  const coord = createVisualizer('sorting_and_custom_keys.md')
+  {
+    const parsed = coord.parse('-99999 -88888 -77777 -66666 -55555 -44444 -33333')
+    assert.ok(parsed)
+    const done = coord.build(parsed).frames.at(-1)
+    const { nodes } = renderFrameNodes(coord, done)
+    const uniqueLbl = nodes.find(el => el.tagName === 'text' && el.textContent === 'unique')
+    const row2Rects = nodes.filter(el => el.tagName === 'rect' && Number(el.getAttribute('y')) === 86)
+    assert.ok(uniqueLbl && row2Rects.length === 7)
+    const minCellX = Math.min(...row2Rects.map(r => Number(r.getAttribute('x'))))
+    assert.ok(Number(uniqueLbl.getAttribute('x')) <= minCellX - 10, 'unique label overlaps cell 0')
+  }
+
+  // 8. greedy_templates: right-edge [11,12] places to the left (text-anchor="end") and 7 intervals fit footer
+  const greedy = createVisualizer('greedy_templates.md')
+  {
+    const parsed = greedy.parse('0-12 11-12')
+    assert.ok(parsed)
+    const done = greedy.build(parsed).frames.at(-1)
+    const { nodes } = renderFrameNodes(greedy, done)
+    const badge = nodes.find(el => el.tagName === 'text' && el.textContent === '[11,12]')
+    assert.ok(badge, 'missing [11,12] badge')
+    assert.equal(badge.getAttribute('text-anchor'), 'end', '[11,12] must anchor end to avoid right-edge clipping')
+
+    const seven = greedy.parse('0-1 1-2 2-3 3-4 4-5 5-6 6-7')
+    const done7 = greedy.build(seven).frames.at(-1)
+    const { nodes: n7 } = renderFrameNodes(greedy, done7)
+    const foot7 = n7.filter(el => el.tagName === 'text').at(-1).textContent
+    assert.ok(foot7.length <= 56, '7-interval greedy footer too long: ' + foot7)
+  }
+
+  // 9. tree_basics_and_euler_tour: rightmost nodes on 2-leaf tree flip labels to text-anchor="end"
+  const euler = createVisualizer('tree_basics_and_euler_tour.md')
+  {
+    const parsed = euler.parse('-1 0 0 1 2 3 4 5 | 2')
+    assert.ok(parsed)
+    const done = euler.build(parsed).frames.at(-1)
+    const { size, nodes } = renderFrameNodes(euler, done)
+    const sideLabels = nodes.filter(el => el.tagName === 'text' && /^\[/.test(el.textContent))
+    const rightFlipped = sideLabels.filter(el => el.getAttribute('text-anchor') === 'end')
+    assert.ok(rightFlipped.length >= 1, 'rightmost Euler tour nodes should flip side labels to text-anchor="end"')
+    for (const lbl of sideLabels) {
+      const tx = Number(lbl.getAttribute('x'))
+      const anchor = lbl.getAttribute('text-anchor')
+      if (anchor === 'start') assert.ok(tx + lbl.textContent.length * 6 <= size.width, 'start label clips right edge: ' + lbl.textContent)
+      if (anchor === 'end') assert.ok(tx - lbl.textContent.length * 6 >= 0, 'end label clips left edge: ' + lbl.textContent)
+    }
+  }
+
+  // 10. modular_arithmetic_and_combinatorics: wraps 10 factors cleanly for "1000 1023 9999"
+  const binpow = createVisualizer('modular_arithmetic_and_combinatorics.md')
+  {
+    const parsed = binpow.parse('1000 1023 9999')
+    assert.ok(parsed)
+    const done = binpow.build(parsed).frames.at(-1)
+    const { size, nodes } = renderFrameNodes(binpow, done)
+    const facTexts = nodes.filter(el => el.tagName === 'text' && el.textContent.includes('2^0:'))
+    assert.equal(facTexts.length, 1)
+    assert.ok(facTexts[0].textContent.length <= 54, 'wrapped factor line too long: ' + facTexts[0].textContent)
+    assert.ok(size.height >= 250, 'SVG height should grow for wrapped factor lines')
+  }
+
+  // 11. All 10 fixed visualizers + minor polish visualizers: strict bounds, zero rx=, zero emoji, zero dead classes
+  // across every preset AND the audit's exact extreme inputs.
+  const auditTargets = [
+    ['tree_dp', ['-1 0 0 1 2 3 4 5 | 30 30 30 30 30 30 30 30']],
+    ['game_theory_nim', ['15 14 13 12 11']],
+    ['primes_and_sieve', ['36']],
+    ['graph_traversal_bfs_dfs', ['8: 0-1 0-2 0-3 0-4 0-5 0-6 0-7']],
+    ['modular_arithmetic_and_combinatorics', ['1000 1023 9999']],
+    ['sorting_and_custom_keys', ['-99999 -88888 -77777 -66666 -55555 -44444 -33333']],
+    ['greedy_templates', ['0-12 11-12', '0-1 1-2 2-3 3-4 4-5 5-6 6-7']],
+    ['ordered_set_python', ['I -99, I -88, I -77, I -66, I -55, I -44, I -33, I -22, I -11, I 99']],
+    ['tree_basics_and_euler_tour', ['-1 0 0 1 2 3 4 5 | 2']],
+    ['01_knapsack_and_subsets', ['W=10 | 2:10 3:15 4:20 5:25 6:30']],
+    ['shortest_path_bellman_floyd', ['4: 0->1:7 0->1:2 1->2:3 2->3:1']],
+    ['polynomial_rolling_hash', ['abracadabra | 0 10 | 0 10']]
+  ]
+
+  for (const [stem, extras] of auditTargets) {
+    const viz = createVisualizer(stem)
+    const inputs = [...viz.presets, ...extras.map(text => {
+      const parsed = viz.parse(text)
+      assert.ok(parsed, 'failed to parse extreme input for ' + stem + ': ' + text)
+      return parsed
+    })]
+    for (const preset of inputs) {
+      for (const frame of viz.build(preset).frames) {
+        assert.ok(!emojiRe.test(frame.explain), 'emoji in explain for ' + stem)
+        const { size, nodes } = renderFrameNodes(viz, frame)
+        for (const el of nodes) {
+          assert.equal(el.getAttribute?.('rx'), undefined, 'forbidden rx= in ' + stem)
+          if (el.textContent) assert.ok(!emojiRe.test(el.textContent), 'emoji in SVG text for ' + stem)
+          const clsStr = el.getAttribute?.('class') ?? ''
+          for (const t of clsStr.trim().split(/\s+/).filter(Boolean)) {
+            assert.ok(validClasses.has(t), 'dead CSS class "' + t + '" in ' + stem)
+          }
+          if (el.tagName === 'rect') {
+            const x = Number(el.getAttribute('x'))
+            const y = Number(el.getAttribute('y'))
+            const w = Number(el.getAttribute('width'))
+            const h = Number(el.getAttribute('height'))
+            assert.ok(x >= 0 && y >= 0 && x + w <= size.width && y + h <= size.height,
+              `out-of-bounds rect (${x},${y},${w},${h}) in ${stem} ${size.width}x${size.height}`)
+          } else if (el.tagName === 'circle') {
+            const cx = Number(el.getAttribute('cx'))
+            const cy = Number(el.getAttribute('cy'))
+            const r = Number(el.getAttribute('r'))
+            assert.ok(cx - r >= 0 && cy - r >= 0 && cx + r <= size.width && cy + r <= size.height,
+              `out-of-bounds circle (${cx},${cy},r=${r}) in ${stem} ${size.width}x${size.height}`)
+          } else if (el.tagName === 'text') {
+            const tx = Number(el.getAttribute('x'))
+            const ty = Number(el.getAttribute('y'))
+            assert.ok(tx >= 0 && tx <= size.width && ty >= 0 && ty <= size.height,
+              `out-of-bounds text (${tx},${ty}) "${el.textContent}" in ${stem} ${size.width}x${size.height}`)
+          }
+        }
+      }
+    }
+  }
+
+  delete globalThis.document
+})
