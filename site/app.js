@@ -96,6 +96,16 @@ function backupIcon(kind) {
   svg.append(path)
   return svg
 }
+function complexityIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('class', 'icon is-first complexity-icon')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', 'M3 12h4l3-7 4 14 3-7h4')
+  svg.append(path)
+  return svg
+}
 let focusMode = false
 function syncFocusButtons() {
   for (const btn of document.querySelectorAll('.focus-btn')) {
@@ -478,6 +488,8 @@ let activeDrill = null
 let lastChatKey = null
 let activeVisualizers = []
 const planState = { stage: 'all', hideDone: false, bookmarkedOnly: false }
+const complexityState = { nText: '200000', timeLimit: 1, runtime: null }
+let pendingOpenComplexityTool = false
 let planBackupStatus = null
 const isSessionCard = note => Boolean(note && !note.taught && /^session_card_/.test(note.name))
 const untaughtNotes = chapter => (chapter?.notes ?? []).filter(n => !n.taught)
@@ -1976,7 +1988,7 @@ function renderAssessmentSpec(reading, drill) {
   }
 }
 
-// The training plan joined with this course: every lesson with its chapter, drills and problems.
+// The training plan joined with this course: every lesson with its chapter, drills, quizzes and problems.
 function planStages() {
   return stages.map(stage => ({
     ...stage,
@@ -1987,6 +1999,9 @@ function planStages() {
         note, chapter, modules: modulesFor(stem),
         title: chapter.notes.find(n => n.name === note).title,
         drills: chapterDrills(chapter).filter(d => d.afterNote === note).map(d => ({ ...d, passed: drillPassed(chapter, d) })),
+        quizzes: (chapter.quizzes ?? []).flatMap((item, qIndex) =>
+          item.note === note ? [{ qIndex, passed: quizAnswer(chapter.id, qIndex) === item.answer }] : []
+        ),
         problems: (chapter.recommended?.problems ?? []).filter(p => p.note === note)
       }
     })
@@ -2011,6 +2026,431 @@ function nextLink(topic, next, className) {
   return next.kind === 'drill'
     ? link('Drill: ' + next.drill.title.replace(/^[^:]+:\s*/, '') + ' →', lessonURL(topic.chapter.id, 'drill:' + next.drill.id), className)
     : link('Start the lesson →', lessonURL(topic.chapter.id, topic.note), className)
+}
+
+function heroContinueLink(topic, next, className) {
+  const label = `Continue: ${topic.title} →`
+  if (next?.kind === 'problem' && next.problem) {
+    const a = link(label, next.problem.url, className)
+    a.target = '_blank'
+    a.rel = 'noopener noreferrer'
+    a.title = `Open Codeforces ${next.problem.id} ${next.problem.name} in a new tab`
+    a.setAttribute('aria-label', `Continue ${topic.title}: solve Codeforces ${next.problem.id} ${next.problem.name}`)
+    return a
+  }
+  if (next?.kind === 'drill' && next.drill) {
+    const a = link(label, lessonURL(topic.chapter.id, 'drill:' + next.drill.id), className)
+    a.title = `Open coding drill: ${next.drill.title}`
+    return a
+  }
+  const a = link(label, lessonURL(topic.chapter.id, topic.note), className)
+  a.title = `Open lesson: ${topic.title}`
+  return a
+}
+
+// =====================================================================
+// Complexity & Constraint Estimator Workbench (#plan)
+// =====================================================================
+const COMPLEXITY_RUNTIMES = [
+  { id: 'cpp', label: 'C++20', rateLabel: '~10^8 ops/s', opsPerSec: 1e8 },
+  { id: 'pypy', label: 'PyPy3', rateLabel: '~2.5×10^7 ops/s', opsPerSec: 2.5e7 },
+  { id: 'cpython', label: 'CPython', rateLabel: '~8×10^6 ops/s', opsPerSec: 8e6 }
+]
+const COMPLEXITY_PRESETS = [
+  { label: 'N = 20', value: '20', n: 20 },
+  { label: '500', value: '500', n: 500 },
+  { label: '5,000', value: '5,000', n: 5000 },
+  { label: '2e5', value: '2e5', n: 2e5 },
+  { label: '1e9', value: '1e9', n: 1e9 },
+  { label: '1e18', value: '1e18', n: 1e18 }
+]
+const COMPLEXITY_TIERS = [
+  {
+    id: 'const',
+    label: 'O(1)',
+    algos: 'Closed-form math, prefix lookup, hash table, bit masks',
+    lessons: ['prefix_sums_and_diff_arrays', 'bitwise_operations', 'modular_arithmetic_and_combinatorics'],
+    eval: () => ({ ops: 1, log10: 0 })
+  },
+  {
+    id: 'log',
+    label: 'O(log N)',
+    algos: 'Binary search, GCD / modular inverse, binary lifting, fast power',
+    lessons: ['binary_search_templates', 'gcd_extended_euclidean', 'binary_lifting_lca', 'matrix_exponentiation'],
+    eval: n => {
+      const v = Math.max(1, Math.log2(n))
+      return { ops: v, log10: Math.log10(v) }
+    }
+  },
+  {
+    id: 'sqrt',
+    label: 'O(√N)',
+    algos: 'Primality test, trial division, divisor and quotient blocks',
+    lessons: ['primes_and_sieve', 'divisor_block_sums'],
+    eval: n => ({ ops: Math.sqrt(n), log10: 0.5 * Math.log10(n) })
+  },
+  {
+    id: 'linear',
+    label: 'O(N)',
+    algos: 'Two pointers, sliding window, BFS / DFS, KMP / Z-algorithm, monotonic stack',
+    lessons: ['two_pointers_templates', 'sliding_window_templates', 'graph_traversal_bfs_dfs', 'kmp_prefix_function'],
+    eval: n => ({ ops: n, log10: Math.log10(n) })
+  },
+  {
+    id: 'nlogn',
+    label: 'O(N log N)',
+    algos: 'Sorting, Fenwick / Segment tree, Dijkstra, DSU, MST, greedy',
+    lessons: ['sorting_and_custom_keys', 'fenwick_tree', 'segment_tree', 'shortest_path_dijkstra'],
+    eval: n => {
+      const lg = Math.max(1, Math.log2(n))
+      return { ops: n * lg, log10: Math.log10(n) + Math.log10(lg) }
+    }
+  },
+  {
+    id: 'nsqrt',
+    label: 'O(N√N)',
+    algos: 'Mo’s algorithm, square-root decomposition, offline block queries',
+    lessons: ['mo_algorithm_and_sqrt_decomp', 'divisor_block_sums'],
+    eval: n => ({ ops: n * Math.sqrt(n), log10: 1.5 * Math.log10(n) })
+  },
+  {
+    id: 'quad',
+    label: 'O(N²)',
+    algos: 'Grid / interval DP, LIS / LCS, Floyd–Warshall, pairwise checks',
+    lessons: ['interval_and_range_dp', 'grid_and_paths_dp', 'lis_and_lcs', 'shortest_path_bellman_floyd'],
+    eval: n => ({ ops: n * n, log10: 2 * Math.log10(n) })
+  },
+  {
+    id: 'exp',
+    label: 'O(2^N)',
+    algos: 'Bitmask DP, subset enumeration, meet-in-the-middle (for N/2)',
+    lessons: ['bitmask_dp', '01_knapsack_and_subsets', 'complete_search_and_backtracking'],
+    eval: n => {
+      const log10 = n * Math.LOG10E * Math.LN2
+      return { ops: log10 < 300 ? Math.pow(2, n) : Infinity, log10 }
+    }
+  },
+  {
+    id: 'fact',
+    label: 'O(N!)',
+    algos: 'Permutation backtracking, small-N brute force, stress testing',
+    lessons: ['complete_search_and_backtracking', 'contest_strategy_and_debugging'],
+    eval: n => {
+      if (n <= 170 && Number.isInteger(n)) {
+        let fact = 1
+        for (let i = 2; i <= n; i++) fact *= i
+        return { ops: fact, log10: Math.log10(fact) }
+      }
+      const log10 = n * Math.log10(n / Math.E) + 0.5 * Math.log10(2 * Math.PI * n)
+      return { ops: log10 < 300 ? Math.pow(10, log10) : Infinity, log10 }
+    }
+  }
+]
+
+function parseConstraintN(raw) {
+  const cleaned = String(raw ?? '').trim().replace(/[\s,_]+/g, '')
+  if (!cleaned) return null
+  const mulPow = /^(\d+(?:\.\d+)?)[*×x](\d+(?:\.\d+)?)(?:\^|\*\*)(\d+(?:\.\d+)?)$/i.exec(cleaned)
+  if (mulPow) {
+    const val = Number(mulPow[1]) * Math.pow(Number(mulPow[2]), Number(mulPow[3]))
+    return Number.isFinite(val) && val >= 1 ? val : null
+  }
+  const powOnly = /^(\d+(?:\.\d+)?)(?:\^|\*\*)(\d+(?:\.\d+)?)$/.exec(cleaned)
+  if (powOnly) {
+    const val = Math.pow(Number(powOnly[1]), Number(powOnly[2]))
+    return Number.isFinite(val) && val >= 1 ? val : null
+  }
+  if (!/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(cleaned)) return null
+  const val = Number(cleaned)
+  return Number.isFinite(val) && val >= 1 ? val : null
+}
+
+function formatSciParts(value) {
+  let exp = Math.floor(Math.log10(value))
+  let mant = value / Math.pow(10, exp)
+  let mantText = mant.toFixed(2)
+  if (mantText === '10.00') {
+    mantText = '1.00'
+    exp += 1
+  }
+  return { mantText, exp }
+}
+
+function formatOpsNode({ ops, log10 }) {
+  const span = node('span', '', 'complexity-ops')
+  if (Number.isFinite(ops) && ops < 1e6) {
+    const txt = ops < 100 && !Number.isInteger(ops)
+      ? ops.toFixed(1)
+      : Math.round(ops).toLocaleString('en-US')
+    span.textContent = txt
+    return span
+  }
+  if (Number.isFinite(ops) && ops < 1e100) {
+    const { mantText, exp } = formatSciParts(ops)
+    span.append(`${mantText} × 10`, node('sup', String(exp)))
+    return span
+  }
+  if (log10 < 1e9) {
+    span.append('~10', node('sup', Math.round(log10).toLocaleString('en-US')))
+    return span
+  }
+  const { mantText, exp } = formatSciParts(log10)
+  span.append('~10', node('sup', `${mantText}×10^${exp}`))
+  return span
+}
+
+function formatCompactN(n) {
+  if (!Number.isFinite(n)) return ''
+  if (n < 1e6) return Math.round(n).toLocaleString('en-US')
+  const { mantText, exp } = formatSciParts(n)
+  const cleanMant = mantText.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')
+  return cleanMant === '1' ? `10^${exp}` : `${cleanMant}×10^${exp}`
+}
+
+function activeComplexityRuntime() {
+  const wanted = complexityState.runtime ?? (courseKey === 'cpp' ? 'cpp' : 'pypy')
+  return COMPLEXITY_RUNTIMES.find(item => item.id === wanted) ?? COMPLEXITY_RUNTIMES[0]
+}
+
+function complexityVerdict(estimate, budget) {
+  if (!Number.isFinite(estimate.ops)) return { code: 'TLE', cls: 'is-tle', ratio: Infinity }
+  const ratio = estimate.ops / budget
+  if (ratio <= 0.35) return { code: 'SAFE', cls: 'is-safe', ratio }
+  if (ratio <= 1.25) return { code: 'TIGHT', cls: 'is-tight', ratio }
+  return { code: 'TLE', cls: 'is-tle', ratio }
+}
+
+function resolveLessonLink(stem) {
+  const noteName = (courseKey === 'cpp' && cppNotes[stem] || stem) + '.md'
+  const chapter = course?.find(item => item.notes.some(n => n.name === noteName))
+  const note = chapter?.notes.find(n => n.name === noteName)
+  if (!chapter || !note) return null
+  return { title: note.title, href: lessonURL(chapter.id, note.name) }
+}
+
+function renderComplexityWorkbench() {
+  const details = node('details', '', 'complexity-tool')
+  details.id = 'complexity-tool'
+  details.open = pendingOpenComplexityTool
+
+  const summary = node('summary', '', 'complexity-summary')
+  const summaryMain = node('div', '', 'complexity-summary-main')
+  const titleRow = node('div', '', 'complexity-summary-title')
+  titleRow.append(complexityIcon(), node('span', 'Complexity & Constraint Estimator'))
+  const summaryMeta = node('span', '', 'complexity-summary-meta')
+  summaryMain.append(titleRow, summaryMeta)
+  summary.append(summaryMain)
+
+  const body = node('div', '', 'complexity-body')
+
+  const controls = node('div', '', 'complexity-controls')
+
+  // 1. Input size N + presets
+  const nField = node('div', '', 'complexity-field complexity-field-n')
+  const nLabelRow = node('div', '', 'complexity-label-row')
+  const nLabel = node('label', 'Input size N', 'complexity-label')
+  nLabel.htmlFor = 'complexity-n'
+  const nParsed = node('span', '', 'complexity-parsed')
+  nParsed.setAttribute('aria-live', 'polite')
+  nLabelRow.append(nLabel, nParsed)
+
+  const nInput = node('input', '', 'complexity-input')
+  nInput.id = 'complexity-n'
+  nInput.type = 'text'
+  nInput.autocomplete = 'off'
+  nInput.spellcheck = false
+  nInput.placeholder = 'e.g. 200000, 2e5, 10^5, 1e9'
+  nInput.value = complexityState.nText
+
+  const presetsRow = node('div', '', 'complexity-presets')
+  presetsRow.setAttribute('role', 'group')
+  presetsRow.setAttribute('aria-label', 'Quick input size presets')
+  const presetBtns = COMPLEXITY_PRESETS.map(preset => {
+    const btn = node('button', preset.label, 'complexity-preset')
+    btn.type = 'button'
+    btn.onclick = () => {
+      complexityState.nText = preset.value
+      nInput.value = preset.value
+      updateEstimator()
+    }
+    presetsRow.append(btn)
+    return { preset, btn }
+  })
+  nField.append(nLabelRow, nInput, presetsRow)
+
+  // 2. Time limit selector
+  const tlField = node('div', '', 'complexity-field complexity-field-tl')
+  const tlLabel = node('label', 'Time limit', 'complexity-label')
+  tlLabel.htmlFor = 'complexity-tl'
+  const tlSelect = node('select', '', 'complexity-select')
+  tlSelect.id = 'complexity-tl'
+  for (const sec of [1, 2, 4]) {
+    const opt = node('option', sec.toFixed(1) + ' s')
+    opt.value = String(sec)
+    tlSelect.append(opt)
+  }
+  tlSelect.value = String(complexityState.timeLimit)
+  tlSelect.onchange = () => {
+    complexityState.timeLimit = Number(tlSelect.value) || 1
+    updateEstimator()
+  }
+  tlField.append(tlLabel, tlSelect)
+
+  // 3. Runtime segmented toggle
+  const rtField = node('div', '', 'complexity-field complexity-field-rt')
+  const rtLabel = node('span', 'Runtime', 'complexity-label')
+  const rtGroup = node('div', '', 'complexity-runtime-group')
+  rtGroup.setAttribute('role', 'group')
+  rtGroup.setAttribute('aria-label', 'Runtime speed profile')
+  const rtBtns = COMPLEXITY_RUNTIMES.map(rt => {
+    const btn = node('button', '', 'complexity-runtime-btn')
+    btn.type = 'button'
+    btn.append(
+      node('span', rt.label, 'complexity-rt-name'),
+      node('span', rt.rateLabel, 'complexity-rt-rate')
+    )
+    btn.onclick = () => {
+      complexityState.runtime = rt.id
+      updateEstimator()
+    }
+    rtGroup.append(btn)
+    return { rt, btn }
+  })
+  rtField.append(rtLabel, rtGroup)
+
+  controls.append(nField, tlField, rtField)
+
+  const budgetBar = node('div', '', 'complexity-budget-bar')
+  budgetBar.setAttribute('aria-live', 'polite')
+
+  const tableWrap = node('div', '', 'table-wrap complexity-table-wrap')
+  const table = node('table', '', 'complexity-table')
+  const thead = node('thead')
+  const htr = node('tr')
+  for (const col of ['Complexity', 'Est. ops', 'Verdict', 'Typical algorithms', 'ComProg lessons']) {
+    const th = node('th', col)
+    th.scope = 'col'
+    htr.append(th)
+  }
+  thead.append(htr)
+  const tbody = node('tbody')
+  table.append(thead, tbody)
+  tableWrap.append(table)
+
+  function updateEstimator() {
+    const n = parseConstraintN(nInput.value)
+    const rt = activeComplexityRuntime()
+    const tl = complexityState.timeLimit
+    const budget = rt.opsPerSec * tl
+
+    for (const { rt: item, btn } of rtBtns) {
+      const active = item.id === rt.id
+      btn.classList.toggle('is-active', active)
+      btn.setAttribute('aria-pressed', String(active))
+    }
+    for (const { preset, btn } of presetBtns) {
+      const active = n !== null && Math.abs(n - preset.n) / Math.max(1, preset.n) < 1e-9
+      btn.classList.toggle('is-active', active)
+      btn.setAttribute('aria-pressed', String(active))
+    }
+
+    summaryMeta.textContent = n !== null
+      ? `N = ${formatCompactN(n)} · ${tl.toFixed(1)} s · ${rt.label}`
+      : `Enter N · ${tl.toFixed(1)} s · ${rt.label}`
+
+    if (n === null) {
+      nInput.setAttribute('aria-invalid', 'true')
+      nParsed.textContent = 'Enter N >= 1 (e.g. 200000, 2e5, 10^5)'
+      nParsed.className = 'complexity-parsed is-error'
+      budgetBar.textContent = `Budget: ${formatCompactN(budget)} ops (${rt.label} · ${tl.toFixed(1)} s)`
+      tbody.replaceChildren()
+      const tr = node('tr')
+      const td = node('td', 'Enter a positive input size N above, or choose one of the quick presets.', 'complexity-empty-cell')
+      td.colSpan = 5
+      tr.append(td)
+      tbody.append(tr)
+      return
+    }
+
+    nInput.removeAttribute('aria-invalid')
+    nParsed.textContent = `Parsed: N = ${formatCompactN(n)}`
+    nParsed.className = 'complexity-parsed'
+    budgetBar.replaceChildren(
+      node('span', `Budget: ~${formatCompactN(budget)} ops (${rt.label} · ${tl.toFixed(1)} s)`),
+      node('span', '·', 'complexity-budget-sep'),
+      node('span', `SAFE <= ${formatCompactN(budget * 0.35)}`),
+      node('span', '·', 'complexity-budget-sep'),
+      node('span', `TIGHT <= ${formatCompactN(budget * 1.25)}`)
+    )
+
+    tbody.replaceChildren()
+    for (const tier of COMPLEXITY_TIERS) {
+      const est = tier.eval(n)
+      const verdict = complexityVerdict(est, budget)
+      const tr = node('tr', '', 'complexity-row ' + verdict.cls)
+
+      const tdComp = node('td', tier.label, 'complexity-td-tier')
+      const tdOps = node('td', '', 'complexity-td-ops')
+      tdOps.append(formatOpsNode(est))
+
+      const tdVerdict = node('td', '', 'complexity-td-verdict')
+      const badge = node('span', verdict.code, 'complexity-badge ' + verdict.cls)
+      badge.title = verdict.code === 'SAFE'
+        ? `~${Math.max(1, Math.round(verdict.ratio * 100))}% of ${tl.toFixed(1)} s budget`
+        : verdict.code === 'TIGHT'
+          ? `~${Math.round(verdict.ratio * 100)}% of ${tl.toFixed(1)} s budget — watch constant factors and I/O`
+          : `Exceeds ${tl.toFixed(1)} s budget on ${rt.label}`
+      tdVerdict.append(badge)
+
+      const tdAlgo = node('td', tier.algos, 'complexity-td-algos')
+
+      const tdLessons = node('td', '', 'complexity-td-lessons')
+      const linksWrap = node('div', '', 'complexity-lesson-links')
+      for (const stem of tier.lessons) {
+        const resolved = resolveLessonLink(stem)
+        if (!resolved) continue
+        linksWrap.append(link(resolved.title, resolved.href, 'complexity-lesson-link'))
+      }
+      tdLessons.append(linksWrap)
+
+      tr.append(tdComp, tdOps, tdVerdict, tdAlgo, tdLessons)
+      tbody.append(tr)
+    }
+  }
+
+  nInput.addEventListener('input', () => {
+    complexityState.nText = nInput.value
+    updateEstimator()
+  })
+
+  body.append(controls, budgetBar, tableWrap)
+  details.append(summary, body)
+  updateEstimator()
+  return details
+}
+
+function revealComplexityTool() {
+  const tool = $('complexity-tool')
+  if (!tool) return
+  pendingOpenComplexityTool = false
+  tool.open = true
+  tool.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const input = $('complexity-n')
+  if (input) {
+    input.focus({ preventScroll: true })
+    input.select()
+  }
+}
+
+function openComplexityEstimator() {
+  closeSearch({ restoreFocus: false })
+  pendingOpenComplexityTool = true
+  const target = planURL()
+  if (isPlanRoute() && location.hash === target) {
+    revealComplexityTool()
+  } else {
+    location.hash = target
+  }
 }
 
 // The first unfinished topic, looking from the given place to the end and then from the start.
@@ -2101,20 +2541,6 @@ function renderPlan() {
   const before = plan.slice(0, start).reduce((sum, stage) => sum + stage.topics.length, 0)
   const next = nextTopic(plan, before)
 
-  const now = node('section', '', 'plan-now')
-  const text = node('div')
-  if (next) {
-    const stageIndex = plan.findIndex(stage => stage.topics.includes(next.topic))
-    text.append(node('p', next.state.started ? 'Continue' : 'Next up', 'plan-kicker'), node('h2', next.topic.title),
-      node('p', `Stage ${stageIndex + 1}: ${plan[stageIndex].title}`, 'plan-sub'))
-    now.append(text, nextLink(next.topic, next.state.next, 'plan-go'))
-  } else {
-    text.append(node('p', 'Plan complete', 'plan-kicker'), node('h2', 'Every topic is done'),
-      node('p', 'Keep going with unsolved problems about 200 above your rating.', 'plan-sub'))
-    now.append(text, link('Find problems →', '#training', 'plan-go'))
-  }
-  reading.append(now)
-
   // Overall progress summary across all 6 stages.
   const allTopics = plan.flatMap(stage => stage.topics)
   const allStates = allTopics.map(topic => topicState(topic, has))
@@ -2122,6 +2548,8 @@ function renderPlan() {
   const lessonsRead = allStates.filter(state => state.seen).length
   const drillsTotal = allTopics.reduce((sum, topic) => sum + topic.drills.length, 0)
   const drillsPassed = allStates.reduce((sum, state) => sum + state.drills, 0)
+  const quizzesTotal = allTopics.reduce((sum, topic) => sum + topic.quizzes.length, 0)
+  const quizzesPassed = allTopics.reduce((sum, topic) => sum + topic.quizzes.filter(q => q.passed).length, 0)
   const planProblemIds = new Set(allTopics.flatMap(topic => topic.problems.map(problem => problem.id)))
   let problemsSolved = 0
   for (const id of planProblemIds) if (has.problem(id)) problemsSolved++
@@ -2129,6 +2557,33 @@ function renderPlan() {
 
   const summarySection = node('section', '', 'plan-summary')
   summarySection.setAttribute('aria-label', 'Overall progress across all six stages')
+
+  const now = node('div', '', 'plan-now')
+  const text = node('div', '', 'plan-now-copy')
+  if (next) {
+    const stageIndex = plan.findIndex(stage => stage.topics.includes(next.topic))
+    const stepNext = next.state.next
+    const stepMeta = stepNext?.kind === 'drill' && stepNext.drill
+      ? { kind: 'Coding drill', detail: stepNext.drill.title.replace(/^[^:]+:\s*/, '') }
+      : stepNext?.kind === 'problem' && stepNext.problem
+        ? { kind: 'Codeforces upsolve', detail: `${stepNext.problem.id} ${stepNext.problem.name}` }
+        : { kind: 'Lesson', detail: 'Read lesson & concepts' }
+    text.append(
+      node('p', `${next.state.started ? 'Continue' : 'Next recommended'} · ${stepMeta.kind}`, 'plan-kicker'),
+      node('h2', next.topic.title),
+      node('p', `Stage ${stageIndex + 1}: ${plan[stageIndex].title} · ${stepMeta.detail}`, 'plan-sub')
+    )
+    now.append(text, heroContinueLink(next.topic, stepNext, 'plan-go'))
+  } else {
+    text.append(
+      node('p', 'Plan complete', 'plan-kicker'),
+      node('h2', 'Every topic is done'),
+      node('p', 'Keep going with unsolved problems about 200 above your rating.', 'plan-sub')
+    )
+    now.append(text, link('Find problems →', '#training', 'plan-go'))
+  }
+
+  const summaryBody = node('div', '', 'plan-summary-body')
   const summaryHead = node('div', '', 'plan-summary-head')
   summaryHead.append(
     node('span', '6-stage progress', 'plan-summary-title'),
@@ -2148,7 +2603,8 @@ function renderPlan() {
   for (const [label, value, total] of [
     ['Lessons read', lessonsRead, allTopics.length],
     ['Drills passed', drillsPassed, drillsTotal],
-    ['Problems solved', problemsSolved, planProblemIds.size]
+    ['Quizzes passed', quizzesPassed, quizzesTotal],
+    ['CF solved', problemsSolved, planProblemIds.size]
   ]) {
     const stat = node('div', '', 'plan-stat')
     const num = node('strong', '', 'plan-stat-val')
@@ -2215,7 +2671,8 @@ function renderPlan() {
   backupActions.append(exportBtn, importBtn, importInput)
   backupBar.append(backupStatus, backupActions)
 
-  summarySection.append(summaryHead, progressTrack, statsGrid, backupBar)
+  summaryBody.append(summaryHead, progressTrack, statsGrid, backupBar)
+  summarySection.append(now, summaryBody)
   reading.append(summarySection)
 
   const how = node('div', '', 'plan-how')
@@ -2291,8 +2748,9 @@ function renderPlan() {
 
   togglesGroup.append(bookmarkToggle, hideToggle)
   toolbar.append(filterGroup, togglesGroup)
+  const complexityTool = renderComplexityWorkbench()
   const stagesHost = node('div', '', 'plan-stages-list')
-  reading.append(toolbar, stagesHost)
+  reading.append(toolbar, complexityTool, stagesHost)
 
   function renderStages() {
     stagesHost.replaceChildren()
@@ -2313,6 +2771,17 @@ function renderPlan() {
       if (planState.stage !== 'all' && planState.stage !== index) continue
       const states = stage.topics.map(topic => topicState(topic, has))
       const done = states.filter(state => state.done).length
+      const stagePct = Math.round((done / Math.max(1, states.length)) * 100)
+      const stageLessonsDone = states.filter(state => state.seen).length
+      const stageLessonsTotal = stage.topics.length
+      const stageDrillsDone = states.reduce((sum, state) => sum + state.drills, 0)
+      const stageDrillsTotal = stage.topics.reduce((sum, topic) => sum + topic.drills.length, 0)
+      const stageQuizzesDone = stage.topics.reduce((sum, topic) => sum + topic.quizzes.filter(q => q.passed).length, 0)
+      const stageQuizzesTotal = stage.topics.reduce((sum, topic) => sum + topic.quizzes.length, 0)
+      const stageProblemIds = new Set(stage.topics.flatMap(topic => topic.problems.map(problem => problem.id)))
+      let stageCfDone = 0
+      for (const id of stageProblemIds) if (has.problem(id)) stageCfDone++
+      const stageCfTotal = stageProblemIds.size
       const entries = stage.topics.map((topic, i) => ({ topic, state: states[i], i }))
       let shownEntries = entries
       if (planState.hideDone) shownEntries = shownEntries.filter(item => !item.state.done)
@@ -2326,6 +2795,36 @@ function renderPlan() {
       const summary = node('summary')
       const name = node('div', '', 'plan-stage-name')
       name.append(node('h2', stage.title), node('p', stage.goal))
+
+      const readiness = node('div', '', 'plan-stage-readiness')
+      const barTrack = node('div', '', 'plan-stage-bar')
+      barTrack.setAttribute('role', 'progressbar')
+      barTrack.setAttribute('aria-label', `Stage ${index + 1} topic completion`)
+      barTrack.setAttribute('aria-valuemin', '0')
+      barTrack.setAttribute('aria-valuemax', String(states.length))
+      barTrack.setAttribute('aria-valuenow', String(done))
+      const barFill = node('div', '', 'plan-stage-bar-fill')
+      barFill.style.width = `${stagePct}%`
+      barTrack.append(barFill)
+
+      const breakdown = node('div', '', 'plan-stage-breakdown')
+      const metrics = [
+        ['Lessons', stageLessonsDone, stageLessonsTotal],
+        ['Drills', stageDrillsDone, stageDrillsTotal],
+        ['Quizzes', stageQuizzesDone, stageQuizzesTotal],
+        ['CF', stageCfDone, stageCfTotal]
+      ]
+      metrics.forEach(([label, count, total], mIdx) => {
+        if (mIdx > 0) {
+          const sep = node('span', '·', 'plan-stage-sep')
+          sep.setAttribute('aria-hidden', 'true')
+          breakdown.append(sep)
+        }
+        breakdown.append(node('span', `${label} ${count}/${total}`, 'plan-stage-metric' + (total > 0 && count >= total ? ' is-done' : '')))
+      })
+      readiness.append(barTrack, breakdown)
+      name.append(readiness)
+
       const meta = node('div', '', 'plan-stage-meta')
       meta.append(node('span', 'Rated ' + stage.aim), node('strong', `${done} of ${states.length} topics`))
       summary.append(node('span', String(index + 1), 'plan-stage-number'), name, meta)
@@ -3163,9 +3662,16 @@ let searchActiveIndex = -1
 let searchReturnFocus = null
 
 function buildSearchIndex() {
-  if (!course) return { lessons: [], cards: [], drills: [], modules: [], bookmarked: [] }
+  if (!course) return { tools: [], lessons: [], cards: [], drills: [], modules: [], bookmarked: [] }
   const bookmarks = getBookmarkSet()
   const byKey = new Map()
+  const tools = [{
+    kind: 'tool',
+    title: 'Complexity & Constraint Estimator',
+    subtitle: 'Check operation counts and SAFE / TIGHT / TLE verdicts for C++20, PyPy3, and CPython on Training plan',
+    titleLower: 'complexity & constraint estimator',
+    searchText: 'complexity constraint estimator big o time limit tle tight safe budget ops operations runtime cpp pypy cpython plan calculator'
+  }]
   const lessons = []
   const cards = []
   const drills = []
@@ -3265,7 +3771,7 @@ function buildSearchIndex() {
     })
   }
   const bookmarked = getBookmarks().map(key => byKey.get(key)).filter(Boolean)
-  return { lessons, cards, drills, modules, bookmarked }
+  return { tools, lessons, cards, drills, modules, bookmarked }
 }
 
 function scoreSearchItem(item, queryLower, tokens) {
@@ -3329,6 +3835,7 @@ function renderSearchResults() {
     return { items: scored.slice(0, limit).map(s => s.item), total: scored.length }
   }
 
+  const toolMatches = filterList(searchIndex.tools ?? [], 4)
   const lessonMatches = filterList(searchIndex.lessons, tokens.length ? 8 : 6)
   const cardMatches = filterList(searchIndex.cards, tokens.length ? Math.max(12, searchIndex.cards.length) : 4)
   const drillMatches = filterList(searchIndex.drills, tokens.length ? 6 : 4)
@@ -3399,6 +3906,19 @@ function renderSearchResults() {
       })
     )
   }
+
+  const addToolsGroup = () => addGroup(
+    'Tools',
+    'Training plan',
+    toolMatches.items.map(item => ({
+      title: item.title,
+      subtitle: item.subtitle,
+      badges: [{ text: 'Tool', cls: 'is-noi' }],
+      run: () => openComplexityEstimator()
+    }))
+  )
+
+  if (tokens.length && toolMatches.items.length) addToolsGroup()
 
   addGroup(
     'Lessons',
@@ -3479,6 +3999,8 @@ function renderSearchResults() {
     })
   )
 
+  if (!tokens.length && toolMatches.items.length) addToolsGroup()
+
   addGroup(
     'Codeforces Training Arena',
     raw ? 'Pre-filtered search' : '11,500+ problems',
@@ -3496,7 +4018,7 @@ function renderSearchResults() {
     }]
   )
 
-  const courseMatches = lessonMatches.total + cardMatches.total + drillMatches.total + moduleMatches.total
+  const courseMatches = toolMatches.total + lessonMatches.total + cardMatches.total + drillMatches.total + moduleMatches.total
   if (raw && courseMatches === 0) {
     searchResults.prepend(node('p', `No lessons, pocket cards, drills, or NOI.PH modules match "${raw}". Press Enter to search Codeforces instead.`, 'search-empty'))
   }
@@ -3660,6 +4182,7 @@ async function ensureCourse(key) {
     if (!response.ok) throw new Error('Course unavailable')
     courses[key] = await response.json()
   }
+  if (courseKey !== key) complexityState.runtime = null
   courseKey = key
   course = courses[key]
   storage.remember(courseKey)
@@ -3700,8 +4223,12 @@ window.addEventListener('hashchange', async () => {
   }
   render()
   if (matches.matches) document.querySelector('.sidebar').open = false
-  $('main').focus({ preventScroll: true })
-  window.scrollTo({ top: 0, behavior: 'instant' })
+  if (pendingOpenComplexityTool && isPlanRoute()) {
+    requestAnimationFrame(() => revealComplexityTool())
+  } else {
+    $('main').focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
 })
 try {
   const requested = /^#(cpp|python)\//.exec(location.hash)?.[1]
