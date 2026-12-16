@@ -94,3 +94,51 @@ test('course reaches at least 100 unique judge-backed coding drills', () => {
     assert.ok(drill.labIndex !== undefined || Boolean(drillSuites[drill.id]), drill.id + ' is not judge-backed')
   }
 })
+
+test('01-subarray-sum-k and 11-misere-nim generated cases obey stated value bounds across small and large suites', () => {
+  const subarrayDrill = drills.find(drill => drill.id === '01-subarray-sum-k')
+  assert.ok(subarrayDrill, '01-subarray-sum-k drill should exist')
+  const subarrayCases = drillCases(subarrayDrill)
+  assert.ok(subarrayCases.filter(item => !item.stress).length > subarrayDrill.cases.length, '01-subarray-sum-k needs small generated cases')
+  assert.ok(subarrayCases.some(item => item.stress), '01-subarray-sum-k needs large generated cases')
+  for (const { input } of subarrayCases) {
+    const nums = input.trim().split(/\s+/).map(Number)
+    const [n, k] = nums
+    assert.ok(n >= 1 && n <= 100_000, `01-subarray-sum-k n out of bounds: ${n}`)
+    assert.ok(k >= -1e14 && k <= 1e14, `01-subarray-sum-k k out of bounds: ${k}`)
+    assert.equal(nums.length, n + 2, '01-subarray-sum-k element count mismatch')
+    for (let i = 2; i < nums.length; i++) {
+      assert.ok(
+        Number.isInteger(nums[i]) && nums[i] >= -1_000_000_000 && nums[i] <= 1_000_000_000,
+        `01-subarray-sum-k value out of bounds: ${nums[i]}`
+      )
+    }
+  }
+
+  const misereDrill = drills.find(drill => drill.id === '11-misere-nim')
+  assert.ok(misereDrill, '11-misere-nim drill should exist')
+  const misereCases = drillCases(misereDrill)
+  assert.ok(misereCases.filter(item => !item.stress).length > misereDrill.cases.length, '11-misere-nim needs small generated cases')
+  assert.ok(misereCases.some(item => item.stress), '11-misere-nim needs large generated cases')
+  for (const { input } of misereCases) {
+    const nums = input.trim().split(/\s+/).map(Number)
+    let p = 0
+    const t = nums[p++]
+    assert.ok(t >= 1 && t <= 1_000, `11-misere-nim t out of bounds: ${t}`)
+    let totalN = 0
+    for (let tc = 0; tc < t; tc++) {
+      const n = nums[p++]
+      assert.ok(n >= 1 && n <= 100_000, `11-misere-nim n out of bounds: ${n}`)
+      totalN += n
+      for (let i = 0; i < n; i++) {
+        const pile = nums[p++]
+        assert.ok(
+          Number.isInteger(pile) && pile >= 1 && pile <= 1_000_000_000,
+          `11-misere-nim pile out of bounds: ${pile}`
+        )
+      }
+    }
+    assert.ok(totalN <= 100_000, `11-misere-nim total n out of bounds: ${totalN}`)
+    assert.equal(p, nums.length, '11-misere-nim trailing tokens')
+  }
+})
