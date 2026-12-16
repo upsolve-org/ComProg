@@ -59,6 +59,63 @@ function icon(mark) {
   svg.append(path)
   return svg
 }
+function bookmarkIcon(filled = false) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('class', 'icon is-first bookmark-icon' + (filled ? ' is-filled' : ''))
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', 'M5 3h14v18l-7-5-7 5V3z')
+  svg.append(path)
+  return svg
+}
+const bookmarkKey = (chapterId, stepId) => chapterId + '/' + stepId
+function getBookmarks() {
+  try {
+    const raw = storage.get('bookmarks')
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed.filter(item => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
+const getBookmarkSet = () => new Set(getBookmarks())
+const isBookmarked = key => getBookmarkSet().has(key)
+function toggleBookmark(key) {
+  const list = getBookmarks()
+  const idx = list.indexOf(key)
+  let saved
+  if (idx >= 0) {
+    list.splice(idx, 1)
+    saved = false
+  } else {
+    list.unshift(key)
+    saved = true
+  }
+  storage.set('bookmarks', JSON.stringify(list))
+  return saved
+}
+function createBookmarkButton(key, targetLabel = '') {
+  const btn = node('button', '', 'bookmark-btn')
+  btn.type = 'button'
+  const sync = saved => {
+    btn.classList.toggle('is-saved', saved)
+    btn.setAttribute('aria-pressed', String(saved))
+    const label = saved ? 'Bookmarked' : 'Bookmark'
+    btn.setAttribute('aria-label', targetLabel
+      ? (saved ? 'Remove bookmark for ' : 'Bookmark ') + targetLabel
+      : label)
+    btn.title = saved ? 'Remove from saved for review' : 'Save for pre-contest review'
+    btn.replaceChildren(bookmarkIcon(saved), node('span', label))
+  }
+  sync(isBookmarked(key))
+  btn.onclick = () => {
+    const saved = toggleBookmark(key)
+    sync(saved)
+    searchIndex = null
+  }
+  return btn
+}
 function setText(element, text) {
   // The space beside an icon is its margin, so a link's underline stops with the words.
   const parts = String(text).split(/ ?([→←↗✓✕↻]) ?/).filter(Boolean)
@@ -158,6 +215,88 @@ function renderMarkdown(source) {
     if (heading) anchor.onclick = event => { event.preventDefault(); heading.scrollIntoView() }
   }
   enhanceCodeBlocks()
+  wrapMarkdownTables()
+  return readMarkdownMeta(source)
+}
+
+function wrapMarkdownTables() {
+  for (const table of $('reading').querySelectorAll('table')) {
+    if (table.closest('.table-wrap, .cf-table-wrap, .cf-leaderboard-table-wrap')) continue
+    const wrap = node('div', '', 'table-wrap')
+    table.replaceWith(wrap)
+    wrap.append(table)
+  }
+}
+
+function countWords(text) {
+  const cleaned = String(text ?? '')
+    .replace(/```[^\n]*\n?/g, ' ')
+    .replace(/[#>*_`|~[\]()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return cleaned ? cleaned.split(' ').filter(w => /[\p{L}\p{N}]/u.test(w)).length : 0
+}
+
+function readMarkdownMeta(source) {
+  const words = countWords(source)
+  const minutes = Math.max(1, Math.round(words / 220))
+  const sectionHeadings = Array.from($('reading').querySelectorAll('h2'))
+    .filter(h => !h.closest('.visualizer, .inline-quiz, .quiz-section, .rec-section, .topic-practice'))
+  return { words, minutes, headings: sectionHeadings }
+}
+
+function attachReadingMetaAndToc(reading, titleEl, meta, { key, label }) {
+  const { minutes, headings } = meta
+  const count = headings.length
+  const statsText = count > 0
+    ? `~${minutes} min read · ${count} ${count === 1 ? 'section' : 'sections'}`
+    : `~${minutes} min read`
+  const metaBar = node('div', '', 'lesson-meta-bar')
+  metaBar.append(node('span', statsText, 'lesson-meta-stats'), createBookmarkButton(key, label))
+  titleEl.after(metaBar)
+
+  if (count >= 3) {
+    const toc = node('nav', '', 'lesson-toc')
+    toc.setAttribute('aria-label', 'On this page')
+    const details = node('details', '', 'lesson-toc-details')
+    details.open = true
+    const summary = node('summary', '', 'lesson-toc-summary')
+    summary.append(
+      node('span', 'On this page', 'lesson-toc-title'),
+      node('span', `${count} sections`, 'lesson-toc-count')
+    )
+    const list = node('ol', '', 'lesson-toc-list')
+    const usedSlugs = new Set()
+    for (const [i, heading] of headings.entries()) {
+      const text = heading.textContent.trim()
+      const base = text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-') || `section-${i + 1}`
+      let slug = base
+      let n = 2
+      while (usedSlugs.has(slug)) slug = `${base}-${n++}`
+      usedSlugs.add(slug)
+
+      const li = node('li')
+      const a = link('', '#' + slug, 'lesson-toc-link')
+      a.append(
+        node('span', String(i + 1).padStart(2, '0'), 'lesson-toc-num'),
+        node('span', text, 'lesson-toc-text')
+      )
+      a.addEventListener('click', event => {
+        event.preventDefault()
+        const closedDetails = heading.closest('details:not([open])')
+        if (closedDetails) closedDetails.open = true
+        heading.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+      li.append(a)
+      list.append(li)
+    }
+    details.append(summary, list)
+    toc.append(details)
+    const afterNode = metaBar.nextElementSibling?.classList.contains('lesson-modules')
+      ? metaBar.nextElementSibling
+      : metaBar
+    afterNode.after(toc)
+  }
 }
 
 // Wrap every rendered block in a dark well with a language badge and a copy button.
@@ -288,7 +427,7 @@ let editorKey
 let activeDrill = null
 let lastChatKey = null
 let activeVisualizers = []
-const planState = { stage: 'all', hideDone: false }
+const planState = { stage: 'all', hideDone: false, bookmarkedOnly: false }
 let lastRoute
 let cfDataset = null
 let cfLoading = false
@@ -1576,7 +1715,8 @@ function renderAssessmentSpec(reading, drill) {
   head.append(
     node('span', drill.difficulty, 'rec-tier-badge is-' + (drill.difficulty === 'Warmup' ? 'foundation' : drill.difficulty === 'Challenge' ? 'challenge' : 'core')),
     node('span', `${drill.cases.length} visible tests, plus hidden ones`, 'drill-case-count'),
-    ...(isDone ? [node('span', 'Passed ✓', 'cf-status-pill is-linked')] : [])
+    ...(isDone ? [node('span', 'Passed ✓', 'cf-status-pill is-linked')] : []),
+    createBookmarkButton(bookmarkKey(lesson.id, 'drill:' + drill.id), drill.title)
   )
   reading.append(head, node('h2', drill.title), node('p', drill.task),
     node('p', 'Run the visible tests first. Then submit to the judge, which adds hidden and full-size tests. The drill counts as solved once the judge accepts it.', 'assignment-note'))
@@ -1808,7 +1948,13 @@ function renderPlan() {
   noi.append(link('Find the lesson for each module', lessonURL(course.at(-1).id, 'noi_training_map.md')), '.')
   reading.append(fit, noi)
 
-  // Compact stage filter + Hide completed topics toolbar.
+  // Compact stage filter + Bookmarked & Hide completed topics toolbar.
+  const bookmarks = getBookmarkSet()
+  const topicBookmarked = topic =>
+    bookmarks.has(bookmarkKey(topic.chapter.id, topic.note)) ||
+    topic.drills.some(d => bookmarks.has(bookmarkKey(topic.chapter.id, 'drill:' + d.id)))
+  const bookmarkedTopicsCount = allTopics.filter(topicBookmarked).length
+
   const toolbar = node('div', '', 'plan-toolbar')
   const filterGroup = node('div', '', 'plan-stage-filters')
   filterGroup.setAttribute('role', 'group')
@@ -1833,6 +1979,17 @@ function renderPlan() {
     makeFilterBtn(index, String(index + 1), `Stage ${index + 1}: ${stage.title} (Rated ${stage.aim})`)
   }
 
+  const togglesGroup = node('div', '', 'plan-toggles')
+
+  const bookmarkToggle = node('button', '', 'plan-hide-toggle plan-bookmark-toggle')
+  bookmarkToggle.type = 'button'
+  const bookmarkLabel = node('span', `Bookmarked (${bookmarkedTopicsCount})`)
+  bookmarkToggle.append(bookmarkIcon(planState.bookmarkedOnly), bookmarkLabel)
+  bookmarkToggle.onclick = () => {
+    planState.bookmarkedOnly = !planState.bookmarkedOnly
+    renderStages()
+  }
+
   const hideToggle = node('button', '', 'plan-hide-toggle')
   hideToggle.type = 'button'
   const hideBox = node('span', '', 'plan-toggle-box')
@@ -1844,7 +2001,8 @@ function renderPlan() {
     renderStages()
   }
 
-  toolbar.append(filterGroup, hideToggle)
+  togglesGroup.append(bookmarkToggle, hideToggle)
+  toolbar.append(filterGroup, togglesGroup)
   const stagesHost = node('div', '', 'plan-stages-list')
   reading.append(toolbar, stagesHost)
 
@@ -1855,6 +2013,9 @@ function renderPlan() {
       btn.classList.toggle('is-active', active)
       btn.setAttribute('aria-pressed', String(active))
     }
+    bookmarkToggle.classList.toggle('is-active', planState.bookmarkedOnly)
+    bookmarkToggle.setAttribute('aria-pressed', String(planState.bookmarkedOnly))
+    bookmarkToggle.replaceChildren(bookmarkIcon(planState.bookmarkedOnly), bookmarkLabel)
     hideToggle.classList.toggle('is-active', planState.hideDone)
     hideToggle.setAttribute('aria-pressed', String(planState.hideDone))
     setText(hideBox, planState.hideDone ? '✓' : '')
@@ -1865,11 +2026,13 @@ function renderPlan() {
       const states = stage.topics.map(topic => topicState(topic, has))
       const done = states.filter(state => state.done).length
       const entries = stage.topics.map((topic, i) => ({ topic, state: states[i], i }))
-      const shownEntries = planState.hideDone ? entries.filter(item => !item.state.done) : entries
-      if (planState.hideDone && !shownEntries.length && planState.stage === 'all') continue
+      let shownEntries = entries
+      if (planState.hideDone) shownEntries = shownEntries.filter(item => !item.state.done)
+      if (planState.bookmarkedOnly) shownEntries = shownEntries.filter(item => topicBookmarked(item.topic))
+      if ((planState.hideDone || planState.bookmarkedOnly) && !shownEntries.length && planState.stage === 'all') continue
       visibleCount++
       const block = node('details', '', 'plan-stage' + (done === states.length ? ' is-done' : ''))
-      block.open = planState.stage !== 'all'
+      block.open = planState.stage !== 'all' || planState.bookmarkedOnly
         ? true
         : (next ? stage.topics.includes(next.topic) || states.some(state => state.started && !state.done) : false)
       const summary = node('summary')
@@ -1881,10 +2044,19 @@ function renderPlan() {
       block.append(summary)
       if (!shownEntries.length) {
         const empty = node('div', '', 'plan-empty')
-        const showBtn = node('button', 'Show completed topics', 'cf-mini-btn')
+        const showBtn = node('button', planState.bookmarkedOnly ? 'Show all topics' : 'Show completed topics', 'cf-mini-btn')
         showBtn.type = 'button'
-        showBtn.onclick = () => { planState.hideDone = false; renderStages() }
-        empty.append(node('p', `All ${states.length} topics in Stage ${index + 1} are complete.`), showBtn)
+        showBtn.onclick = () => {
+          if (planState.bookmarkedOnly) planState.bookmarkedOnly = false
+          else planState.hideDone = false
+          renderStages()
+        }
+        const msg = planState.bookmarkedOnly && planState.hideDone
+          ? `No incomplete bookmarked topics in Stage ${index + 1}.`
+          : planState.bookmarkedOnly
+            ? `No bookmarked topics in Stage ${index + 1}.`
+            : `All ${states.length} topics in Stage ${index + 1} are complete.`
+        empty.append(node('p', msg), showBtn)
         block.append(empty)
       } else {
         const list = node('ol', '', 'plan-topics')
@@ -1909,6 +2081,7 @@ function renderPlan() {
             part(`Codeforces ${state.solved}/${state.wanted} · ${span}`, state.solved >= state.wanted)
           }
           if (topic.modules.length) parts.append(node('span', 'NOI.PH ' + topic.modules.join(', '), 'plan-part'))
+          if (topicBookmarked(topic)) parts.append(node('span', 'Saved', 'plan-part is-saved'))
           main.append(parts)
           row.append(node('span', state.done ? '✓' : String(i + 1), 'plan-mark'), main)
           if (state.next) row.append(nextLink(topic, state.next, 'plan-next'))
@@ -1921,10 +2094,22 @@ function renderPlan() {
 
     if (!visibleCount) {
       const empty = node('div', '', 'plan-empty')
-      const showBtn = node('button', 'Show completed topics', 'cf-mini-btn')
-      showBtn.type = 'button'
-      showBtn.onclick = () => { planState.hideDone = false; renderStages() }
-      empty.append(node('p', 'Every topic across all 6 stages is complete.'), showBtn)
+      if (planState.bookmarkedOnly && !bookmarkedTopicsCount) {
+        const showBtn = node('button', 'Show all topics', 'cf-mini-btn')
+        showBtn.type = 'button'
+        showBtn.onclick = () => { planState.bookmarkedOnly = false; renderStages() }
+        empty.append(node('p', 'No bookmarked lessons or drills yet. Open any lesson or drill and select Bookmark to save it for review.'), showBtn)
+      } else if (planState.bookmarkedOnly && planState.hideDone) {
+        const showBtn = node('button', 'Show completed topics', 'cf-mini-btn')
+        showBtn.type = 'button'
+        showBtn.onclick = () => { planState.hideDone = false; renderStages() }
+        empty.append(node('p', 'All bookmarked topics across the 6 stages are already complete.'), showBtn)
+      } else {
+        const showBtn = node('button', 'Show completed topics', 'cf-mini-btn')
+        showBtn.type = 'button'
+        showBtn.onclick = () => { planState.hideDone = false; renderStages() }
+        empty.append(node('p', 'Every topic across all 6 stages is complete.'), showBtn)
+      }
       stagesHost.append(empty)
     }
   }
@@ -2056,7 +2241,14 @@ function render() {
       renderChat()
     }
   } else if (practice) {
-    reading.append(node('h2', lesson.lab.title), node('p', lesson.lab.task),
+    const head = node('div', '', 'drill-head')
+    const isDone = accepted(lesson.id)
+    head.append(
+      node('span', 'Assignment', 'rec-tier-badge is-core'),
+      ...(isDone ? [node('span', 'Passed ✓', 'cf-status-pill is-linked')] : []),
+      createBookmarkButton(bookmarkKey(lesson.id, 'practice'), lesson.lab.title)
+    )
+    reading.append(head, node('h2', lesson.lab.title), node('p', lesson.lab.task),
       node('p', courseKey === 'cpp'
         ? 'Run your own input to compile and execute with g++ -O2 -std=gnu++20, then submit for hidden correctness and stress checks.'
         : 'Run your own input in the editor, then submit for hidden correctness and stress checks.', 'assignment-note'))
@@ -2075,7 +2267,7 @@ function render() {
     const recBlock = renderRecommendedBlock(lesson)
     if (recBlock) reading.append(recBlock)
   } else if (note) {
-    renderMarkdown(note.markdown)
+    const mdMeta = renderMarkdown(note.markdown)
     if (isVideo) {
       const notes = node('details', '', 'film-notes')
       notes.append(node('summary', 'Read the full lesson'), ...reading.childNodes)
@@ -2172,7 +2364,12 @@ function render() {
       line.append(link(modules.join(', '), lessonURL(course.at(-1).id, 'noi_training_map.md')), '.')
       reading.prepend(line)
     }
-    reading.prepend(node('h2', note.title))
+    const titleEl = node('h2', note.title)
+    reading.prepend(titleEl)
+    attachReadingMetaAndToc(reading, titleEl, mdMeta, {
+      key: bookmarkKey(lesson.id, note.name),
+      label: note.title
+    })
     const checks = (lesson.quizzes ?? []).flatMap((item, i) => item.note === note.name ? [i] : [])
     if (checks.length) reading.append(renderQuizBlock(lesson, checks, true))
     renderTopicPractice(reading, note.name)
@@ -2185,9 +2382,14 @@ function render() {
     }
     reading.append(node('h2', 'Extra notes'), list)
   } else {
-    renderMarkdown(section.markdown)
+    const mdMeta = renderMarkdown(section.markdown)
     if (section.id === 'learn') mountVisualizerPanel(lesson.id)
-    reading.prepend(node('h2', section.title))
+    const titleEl = node('h2', section.title)
+    reading.prepend(titleEl)
+    attachReadingMetaAndToc(reading, titleEl, mdMeta, {
+      key: bookmarkKey(lesson.id, section.id),
+      label: section.title
+    })
   }
 
   const targetEditorKey = drill ? (courseKey + ':' + drill.id) : (practice ? (courseKey + ':' + lesson.id) : null)
@@ -2205,15 +2407,29 @@ function render() {
   if (tab === 'notes' || (note && !note.taught)) {
     pagination.append(link('Back to lessons', lessonURL(lesson.id, firstStep(lesson))))
   } else {
-    if (previous) pagination.append(link('← ' + previous.title, lessonURL(lesson.id, previous.id)))
+    let prevLink = null
+    if (previous) prevLink = link('← ' + previous.title, lessonURL(lesson.id, previous.id))
     else if (index > 0) {
       const chapter = course[index - 1]
-      pagination.append(link('← Previous chapter', lessonURL(chapter.id, steps(chapter).at(-1).id)))
+      prevLink = link('← Previous chapter', lessonURL(chapter.id, steps(chapter).at(-1).id))
     }
-    if (next) pagination.append(link(next.title + ' →', lessonURL(lesson.id, next.id)))
+    if (prevLink) {
+      prevLink.dataset.nav = 'prev'
+      prevLink.title = 'Previous step ([ or Alt+Left)'
+      prevLink.setAttribute('aria-keyshortcuts', 'BracketLeft Alt+ArrowLeft')
+      pagination.append(prevLink)
+    }
+    let nextStepLink = null
+    if (next) nextStepLink = link(next.title + ' →', lessonURL(lesson.id, next.id))
     else if (index < course.length - 1) {
       const chapter = course[index + 1]
-      pagination.append(link(chapter.lab ? 'Next chapter →' : 'Reference library →', lessonURL(chapter.id, firstStep(chapter))))
+      nextStepLink = link(chapter.lab ? 'Next chapter →' : 'Reference library →', lessonURL(chapter.id, firstStep(chapter)))
+    }
+    if (nextStepLink) {
+      nextStepLink.dataset.nav = 'next'
+      nextStepLink.title = 'Next step (] or Alt+Right)'
+      nextStepLink.setAttribute('aria-keyshortcuts', 'BracketRight Alt+ArrowRight')
+      pagination.append(nextStepLink)
     }
   }
   renderProgress()
@@ -2564,36 +2780,72 @@ let searchActiveIndex = -1
 let searchReturnFocus = null
 
 function buildSearchIndex() {
-  if (!course) return { lessons: [], drills: [], modules: [] }
+  if (!course) return { lessons: [], drills: [], modules: [], bookmarked: [] }
+  const bookmarks = getBookmarkSet()
+  const byKey = new Map()
   const lessons = []
   const drills = []
   for (const [chIndex, chapter] of course.entries()) {
     const chLabel = chapter.lab ? `Ch. ${chIndex + 1} · ${chapter.title}` : chapter.title
-    for (const note of chapter.notes.filter(item => item.taught)) {
+    for (const section of chapter.sections ?? []) {
+      const key = bookmarkKey(chapter.id, section.id)
+      byKey.set(key, {
+        kind: 'guide',
+        title: section.title,
+        subtitle: chLabel,
+        href: lessonURL(chapter.id, section.id),
+        bookmarked: bookmarks.has(key)
+      })
+    }
+    for (const note of chapter.notes) {
       const stem = canonicalNoteStem(note.name)
       const modules = modulesFor(stem)
-      lessons.push({
+      const key = bookmarkKey(chapter.id, note.name)
+      const entry = {
         kind: 'lesson',
+        key,
         title: note.title,
         subtitle: chLabel,
         modules,
         done: lessonSeen(note.name),
+        bookmarked: bookmarks.has(key),
         href: lessonURL(chapter.id, note.name),
         titleLower: note.title.toLowerCase(),
         searchText: [note.title, chapter.title, stem.replace(/_/g, ' '), ...modules].join(' ').toLowerCase()
-      })
+      }
+      byKey.set(key, entry)
+      if (note.taught) lessons.push(entry)
     }
-    for (const drill of chapterDrills(chapter)) {
+    const chDrills = chapterDrills(chapter)
+    for (const drill of chDrills) {
       const passed = drillPassed(chapter, drill)
-      drills.push({
+      const key = bookmarkKey(chapter.id, 'drill:' + drill.id)
+      const entry = {
         kind: 'drill',
+        key,
         title: drill.title,
         subtitle: chapter.title,
         difficulty: drill.difficulty,
         passed,
+        bookmarked: bookmarks.has(key),
         href: lessonURL(chapter.id, 'drill:' + drill.id),
         titleLower: drill.title.toLowerCase(),
         searchText: [drill.title, drill.id, drill.difficulty, chapter.title, drill.task].join(' ').toLowerCase()
+      }
+      byKey.set(key, entry)
+      drills.push(entry)
+    }
+    if (!chDrills.length && chapter.lab) {
+      const key = bookmarkKey(chapter.id, 'practice')
+      byKey.set(key, {
+        kind: 'drill',
+        key,
+        title: chapter.lab.title,
+        subtitle: chapter.title,
+        difficulty: 'Assignment',
+        passed: accepted(chapter.id),
+        bookmarked: bookmarks.has(key),
+        href: lessonURL(chapter.id, 'practice')
       })
     }
   }
@@ -2620,7 +2872,8 @@ function buildSearchIndex() {
       ].join(' ').toLowerCase()
     })
   }
-  return { lessons, drills, modules }
+  const bookmarked = getBookmarks().map(key => byKey.get(key)).filter(Boolean)
+  return { lessons, drills, modules, bookmarked }
 }
 
 function scoreSearchItem(item, queryLower, tokens) {
@@ -2726,11 +2979,36 @@ function renderSearchResults() {
     searchResults.append(group)
   }
 
+  if (!tokens.length && searchIndex.bookmarked?.length) {
+    addGroup(
+      'Bookmarked',
+      `${searchIndex.bookmarked.length} saved`,
+      searchIndex.bookmarked.map(item => {
+        const badges = [{ text: 'Saved', cls: 'is-saved' }]
+        if (item.kind === 'drill') {
+          if (item.difficulty) badges.push({ text: item.difficulty, cls: 'is-level' })
+          if (item.passed) badges.push({ text: 'Passed ✓', cls: 'is-done' })
+        } else if (item.kind === 'lesson') {
+          if (item.done) badges.push({ text: 'Done ✓', cls: 'is-done' })
+        } else if (item.kind === 'guide') {
+          badges.push({ text: 'Guide', cls: 'is-level' })
+        }
+        return {
+          title: item.title,
+          subtitle: item.subtitle,
+          badges,
+          run: () => jumpToHash(item.href)
+        }
+      })
+    )
+  }
+
   addGroup(
     'Lessons',
     tokens.length ? `${lessonMatches.total} found` : `${lessonMatches.total} lessons`,
     lessonMatches.items.map(item => {
       const badges = []
+      if (item.bookmarked) badges.push({ text: 'Saved', cls: 'is-saved' })
       if (item.modules.length) {
         badges.push({
           text: 'NOI.PH ' + item.modules[0] + (item.modules.length > 1 ? ` +${item.modules.length - 1}` : ''),
@@ -2751,7 +3029,9 @@ function renderSearchResults() {
     'Coding drills',
     tokens.length ? `${drillMatches.total} found` : `${drillMatches.total} drills`,
     drillMatches.items.map(item => {
-      const badges = [{ text: item.difficulty, cls: 'is-level' }]
+      const badges = []
+      if (item.bookmarked) badges.push({ text: 'Saved', cls: 'is-saved' })
+      badges.push({ text: item.difficulty, cls: 'is-level' })
       if (item.passed) badges.push({ text: 'Passed ✓', cls: 'is-done' })
       return {
         title: item.title,
@@ -2849,6 +3129,14 @@ for (const el of searchModal.querySelectorAll('[data-search-close]')) {
 }
 searchInput?.addEventListener('input', renderSearchResults)
 
+function isEditableTarget(target) {
+  if (!(target instanceof Element)) return false
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return true
+  if (target.isContentEditable || target.closest('[contenteditable]')) return true
+  if (target.closest('.cm-editor')) return true
+  return false
+}
+
 document.addEventListener('keydown', event => {
   if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
     event.preventDefault()
@@ -2856,7 +3144,27 @@ document.addEventListener('keydown', event => {
     else closeSearch({ restoreFocus: true })
     return
   }
-  if (searchModal.hidden) return
+  if (searchModal.hidden) {
+    if (!course || isTrainingRoute() || isPlanRoute()) return
+    if (isEditableTarget(event.target) || isEditableTarget(document.activeElement)) return
+    let navDir = null
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      if (event.key === 'ArrowLeft') navDir = 'prev'
+      else if (event.key === 'ArrowRight') navDir = 'next'
+    } else if (!event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (event.key === '[') navDir = 'prev'
+      else if (event.key === ']') navDir = 'next'
+    }
+    if (navDir) {
+      const targetLink = $('pagination')?.querySelector(`a[data-nav="${navDir}"]`)
+      const href = targetLink?.getAttribute('href')
+      if (href) {
+        event.preventDefault()
+        location.hash = href
+      }
+    }
+    return
+  }
   if (event.key === 'Escape') {
     event.preventDefault()
     closeSearch({ restoreFocus: true })
