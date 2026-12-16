@@ -44,3 +44,22 @@ test('every drill has hidden tests, and all but plain addition have a full-size 
     if (drill.id !== '00-sum') assert.ok(cases.some(item => item.stress), drill.id)
   }
 })
+
+test('all 21 NOI.PH lessons have unique judge-backed coding drills', () => {
+  const ids = drills.map(drill => drill.id)
+  assert.equal(new Set(ids).size, ids.length, 'duplicate drill id')
+  const noiTopics = [
+    'contest_strategy_and_debugging', 'complete_search_and_backtracking',
+    'sparse_table', 'lazy_segment_tree', 'persistent_segment_tree', 'treap',
+    'digit_dp', 'matrix_exponentiation', 'dp_optimizations',
+    'strongly_connected_components', 'euler_paths', 'max_flow_and_matching', 'offline_dynamic_connectivity',
+    'heavy_light_decomposition', 'centroid_decomposition',
+    'divisor_block_sums', 'chinese_remainder_and_lucas', 'geometry_basics', 'floating_point_and_randomness',
+    'set_and_tree_hashing', 'sprague_grundy'
+  ]
+  for (const stem of noiTopics) {
+    const match = drills.find(drill => drill.afterNote === stem + '.md')
+    assert.ok(match, stem + ' needs a drill')
+    assert.ok(drillSuites[match.id], match.id + ' needs a judge suite')
+  }
+})
