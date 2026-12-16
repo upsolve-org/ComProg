@@ -110,6 +110,31 @@ export const PRESETS = {
   parallel: [
     { agents: [4, 6], evidence: [5, 3], b: 2 },
     { agents: [5, 8, 8], evidence: [2], b: 3 }
+  ],
+  segment_tree: [
+    { values: [2, 5, 1, 4, 9, 3], query: [1, 4] },
+    { values: [3, 1, 4, 1, 5, 9, 2, 6], query: [2, 6] },
+    { values: [4, -2, 7, 3, -1, 6], query: [0, 3] }
+  ],
+  topological_sort: [
+    { n: 6, edges: [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 5]] },
+    { n: 7, edges: [[0, 2], [1, 2], [1, 3], [2, 4], [3, 4], [3, 5], [4, 6], [5, 6]] },
+    { n: 5, edges: [[0, 1], [1, 2], [2, 3], [3, 1], [2, 4]] }
+  ],
+  sparse_table: [
+    { values: [4, 2, 7, 1, 5, 3, 6, 2], query: [1, 6] },
+    { values: [8, 5, 3, 9, 2, 6, 4], query: [0, 5] },
+    { values: [6, 9, 4, 7, 3, 8], query: [1, 3] }
+  ],
+  strongly_connected_components: [
+    { n: 6, edges: [[0, 1], [1, 2], [2, 0], [1, 3], [3, 4], [4, 3], [4, 5]] },
+    { n: 7, edges: [[0, 1], [1, 0], [1, 2], [2, 3], [3, 4], [4, 2], [3, 5], [4, 6], [5, 6]] },
+    { n: 5, edges: [[0, 1], [1, 2], [2, 3], [3, 0], [2, 4]] }
+  ],
+  geometry_basics: [
+    { points: [[1, 1], [2, 5], [3, 3], [5, 3], [3, 2], [6, 1], [4, 4]] },
+    { points: [[0, 3], [2, 1], [3, 3], [4, 0], [5, 2], [7, 3], [4, 6], [2, 4]] },
+    { points: [[1, 1], [3, 1], [5, 1], [5, 5], [3, 5], [1, 5]] }
   ]
 }
 
@@ -126,7 +151,12 @@ export const presetLabels = {
   sieve: preset => 'n = ' + preset.n,
   kmp: preset => '"' + preset.text + '"',
   nim: preset => preset.piles.join(' '),
-  parallel: preset => preset.agents.length + ' detective(s)'
+  parallel: preset => preset.agents.length + ' detective(s)',
+  segment_tree: preset => '[' + preset.values.join(', ') + '] sum [' + preset.query[0] + '..' + preset.query[1] + ']',
+  topological_sort: (_, index) => ['6-node diamond DAG', '7-node layered DAG', '5-node graph with cycle'][index] ?? 'DAG',
+  sparse_table: preset => '[' + preset.values.join(', ') + '] min [' + preset.query[0] + '..' + preset.query[1] + ']',
+  strongly_connected_components: (_, index) => ['6 nodes · 3 SCCs', '7 nodes · 4 SCCs', '5 nodes · 2 SCCs'][index] ?? 'Directed graph',
+  geometry_basics: (_, index) => ['7 points with interior', '8-point diamond hull', 'collinear edges pruned'][index] ?? '2D points'
 }
 
 export default { SVG_NS, Frames, splitNumbers, clampPreset, formatVars, SPEEDS, speedOf, svg, cell, label, viewFrame, drawArray, PRESETS, presetLabels }
@@ -847,6 +877,1144 @@ export function renderNim(g, frame) {
   return { width: (Math.max(1, Math.ceil(frame.bits)) * stride) + 56, height: frame.piles.length * 30 + 12 }
 }
 
+// ---- advanced lesson visualizers ----
+
+function parseArrayAndQuery(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  const validVal = v => Number.isInteger(v) && v >= -99 && v <= 99
+  if (/[|;]/.test(trimmed)) {
+    const [arrPart, queryPart] = trimmed.split(/[|;](.*)/s)
+    const values = splitNumbers(arrPart)
+    const query = splitNumbers(queryPart)
+    if (values.length < 2 || values.length > 8 || values.some(v => !validVal(v))) return undefined
+    if (query.length !== 2 || query.some(v => !Number.isInteger(v))) return undefined
+    const [ql, qr] = query
+    if (ql < 0 || qr >= values.length || ql > qr) return undefined
+    return { values, query: [ql, qr] }
+  }
+  const values = splitNumbers(trimmed)
+  if (values.length < 2 || values.length > 8 || values.some(v => !validVal(v))) return undefined
+  const ql = values.length > 2 ? 1 : 0
+  const qr = values.length > 3 ? values.length - 2 : values.length - 1
+  return { values, query: [ql, qr] }
+}
+
+function parseDirectedGraph(text) {
+  const trimmed = String(text ?? '').trim()
+  if (!trimmed) return undefined
+  let n
+  let tokens
+  if (trimmed.includes(':')) {
+    const [head, body] = trimmed.split(/:(.*)/s)
+    n = Number(head.trim())
+    tokens = String(body ?? '').replace(/->/g, ' ').trim().split(/[\s,;]+/).filter(Boolean).map(Number)
+  } else {
+    const all = trimmed.replace(/->/g, ' ').split(/[\s,;]+/).filter(Boolean).map(Number)
+    n = all[0]
+    tokens = all.slice(1)
+  }
+  if (!Number.isInteger(n) || n < 2 || n > 8) return undefined
+  if (tokens.length < 2 || tokens.length % 2 !== 0 || tokens.some(v => !Number.isInteger(v))) return undefined
+  const seen = new Set()
+  const edges = []
+  for (let i = 0; i < tokens.length; i += 2) {
+    const u = tokens[i]
+    const v = tokens[i + 1]
+    if (u < 0 || u >= n || v < 0 || v >= n || u === v) return undefined
+    const key = u + '->' + v
+    if (seen.has(key)) continue
+    seen.add(key)
+    edges.push([u, v])
+  }
+  if (!edges.length || edges.length > 20) return undefined
+  return { n, edges }
+}
+
+function drawDirectedEdge(g, x1, y1, x2, y2, radius, { active = false, dim = false, offset = 0, stroke = null } = {}) {
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const dist = Math.hypot(dx, dy)
+  if (dist < 1) return
+  const ux = dx / dist
+  const uy = dy / dist
+  const px = -uy * offset
+  const py = ux * offset
+  const sx = x1 + ux * radius + px
+  const sy = y1 + uy * radius + py
+  const ex = x2 - ux * (radius + 3) + px
+  const ey = y2 - uy * (radius + 3) + py
+  const lineAttrs = {
+    x1: sx.toFixed(1),
+    y1: sy.toFixed(1),
+    x2: ex.toFixed(1),
+    y2: ey.toFixed(1),
+    class: 'viz-edge' + (active ? ' is-active' : ''),
+    'stroke-width': active ? 2.5 : 1.5
+  }
+  if (dim) lineAttrs.opacity = '0.28'
+  if (stroke) lineAttrs.stroke = stroke
+  g.append(svg('line', lineAttrs))
+  const headLen = 7
+  const headWidth = 3.5
+  const bx = ex - ux * headLen
+  const by = ey - uy * headLen
+  const p1x = bx - uy * headWidth
+  const p1y = by + ux * headWidth
+  const p2x = bx + uy * headWidth
+  const p2y = by - ux * headWidth
+  const arrowAttrs = {
+    points: `${ex.toFixed(1)},${ey.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}`,
+    fill: stroke ?? (active ? '#4ade80' : '#6b7280')
+  }
+  if (dim) arrowAttrs.opacity = '0.28'
+  g.append(svg('polygon', arrowAttrs))
+}
+
+// ---- lesson: segment_tree ----
+export function parseSegmentTree(text) {
+  return parseArrayAndQuery(text)
+}
+
+export function buildSegmentTree(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  const [ql, qr] = preset.query
+  const frames = new Frames()
+  const nodes = []
+  const byId = new Map()
+  let maxDepth = 0
+
+  const layout = (id, l, r, depth) => {
+    maxDepth = Math.max(maxDepth, depth)
+    if (l === r) {
+      const node = { id, l, r, depth, slot: l, leftId: null, rightId: null }
+      nodes.push(node)
+      byId.set(id, node)
+      return node.slot
+    }
+    const mid = (l + r) >> 1
+    const leftSlot = layout(id * 2, l, mid, depth + 1)
+    const rightSlot = layout(id * 2 + 1, mid + 1, r, depth + 1)
+    const node = { id, l, r, depth, slot: (leftSlot + rightSlot) / 2, leftId: id * 2, rightId: id * 2 + 1 }
+    nodes.push(node)
+    byId.set(id, node)
+    return node.slot
+  }
+  layout(1, 0, n - 1, 0)
+  nodes.sort((a, b) => a.depth - b.depth || a.l - b.l)
+
+  const tree = {}
+  const view = { values, nodes, maxDepth, query: [ql, qr] }
+  frames.push({
+    view,
+    tree: { ...tree },
+    phase: 'build',
+    vars: { phase: 'build', n, query: `[${ql}..${qr}]` },
+    explain: 'Build the segment tree bottom-up over [' + 0 + '..' + (n - 1) + '], then fold O(log n) nodes for sum([' + ql + '..' + qr + ']).'
+  })
+
+  const buildRec = (id, l, r) => {
+    if (l === r) {
+      tree[id] = values[l]
+      frames.push({
+        view,
+        tree: { ...tree },
+        phase: 'build',
+        active: id,
+        vars: { phase: 'build', node: id, range: `[${l}..${r}]`, sum: tree[id] },
+        explain: 'Leaf node ' + id + ' covers [' + l + '..' + r + '] and stores a[' + l + '] = ' + values[l] + '.'
+      })
+      return tree[id]
+    }
+    const mid = (l + r) >> 1
+    const leftSum = buildRec(id * 2, l, mid)
+    const rightSum = buildRec(id * 2 + 1, mid + 1, r)
+    tree[id] = leftSum + rightSum
+    frames.push({
+      view,
+      tree: { ...tree },
+      phase: 'build',
+      active: id,
+      contributors: [id * 2, id * 2 + 1],
+      vars: { phase: 'build', node: id, range: `[${l}..${r}]`, sum: tree[id] },
+      explain: 'Merge children into node ' + id + ' [' + l + '..' + r + ']: ' + leftSum + ' + ' + rightSum + ' = ' + tree[id] + '.'
+    })
+    return tree[id]
+  }
+  buildRec(1, 0, n - 1)
+
+  const visited = []
+  const taken = []
+  const skipped = []
+  let runningSum = 0
+
+  frames.push({
+    view,
+    tree: { ...tree },
+    phase: 'query',
+    visited: [],
+    taken: [],
+    skipped: [],
+    vars: { phase: 'query', query: `[${ql}..${qr}]`, sum: 0, folded: 0 },
+    explain: 'Tree built. Now answer range sum query [' + ql + '..' + qr + '] starting at root node 1.'
+  })
+
+  const queryRec = (id, l, r) => {
+    visited.push(id)
+    if (r < ql || l > qr) {
+      skipped.push(id)
+      frames.push({
+        view,
+        tree: { ...tree },
+        phase: 'query',
+        active: id,
+        visited: visited.slice(),
+        taken: taken.slice(),
+        skipped: skipped.slice(),
+        vars: { phase: 'query', node: id, range: `[${l}..${r}]`, sum: runningSum, folded: taken.length },
+        explain: 'Node ' + id + ' [' + l + '..' + r + '] is disjoint from [' + ql + '..' + qr + ']: prune and return 0.'
+      })
+      return 0
+    }
+    if (ql <= l && r <= qr) {
+      taken.push(id)
+      runningSum += tree[id]
+      frames.push({
+        view,
+        tree: { ...tree },
+        phase: 'query',
+        active: id,
+        visited: visited.slice(),
+        taken: taken.slice(),
+        skipped: skipped.slice(),
+        vars: { phase: 'query', node: id, range: `[${l}..${r}]`, sum: runningSum, folded: taken.length },
+        explain: 'Node ' + id + ' [' + l + '..' + r + '] lies inside [' + ql + '..' + qr + ']: fold ' + tree[id] + ' directly (running sum = ' + runningSum + ').'
+      })
+      return tree[id]
+    }
+    frames.push({
+      view,
+      tree: { ...tree },
+      phase: 'query',
+      active: id,
+      visited: visited.slice(),
+      taken: taken.slice(),
+      skipped: skipped.slice(),
+      vars: { phase: 'query', node: id, range: `[${l}..${r}]`, sum: runningSum, folded: taken.length },
+      explain: 'Node ' + id + ' [' + l + '..' + r + '] partially overlaps [' + ql + '..' + qr + ']: descend into both halves.'
+    })
+    const mid = (l + r) >> 1
+    return queryRec(id * 2, l, mid) + queryRec(id * 2 + 1, mid + 1, r)
+  }
+
+  const answer = queryRec(1, 0, n - 1)
+  frames.push({
+    view,
+    tree: { ...tree },
+    phase: 'done',
+    visited: visited.slice(),
+    taken: taken.slice(),
+    skipped: skipped.slice(),
+    answer,
+    vars: { phase: 'done', query: `[${ql}..${qr}]`, answer, folded: taken.length, visited: visited.length },
+    explain: 'Query [' + ql + '..' + qr + '] = ' + answer + ' by folding ' + taken.length + ' tree node(s) out of ' + nodes.length + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'sum[' + ql + '..' + qr + '] = ' + answer + ' (' + taken.length + ' nodes)',
+    answer,
+    taken: taken.slice()
+  }
+}
+
+export function renderSegmentTree(g, frame) {
+  const { values, nodes, maxDepth, query } = frame.view
+  const n = values.length
+  const stride = Math.max(48, Math.min(62, Math.floor(420 / n)))
+  const boxW = Math.min(44, stride - 6)
+  const boxH = 26
+  const rowGap = 50
+  const padX = 28
+  const topY = 14
+  const byId = new Map(nodes.map(node => [node.id, node]))
+  const posOf = node => [padX + node.slot * stride, topY + node.depth * rowGap]
+
+  for (const node of nodes) {
+    const [px, py] = posOf(node)
+    for (const childId of [node.leftId, node.rightId]) {
+      if (!childId) continue
+      const child = byId.get(childId)
+      const [cx, cy] = posOf(child)
+      const edgeActive =
+        (frame.active === node.id && frame.contributors?.includes(childId)) ||
+        frame.taken?.includes(childId) ||
+        frame.active === childId
+      g.append(svg('line', {
+        x1: px,
+        y1: py + boxH,
+        x2: cx,
+        y2: cy,
+        class: 'viz-edge' + (edgeActive ? ' is-active' : ''),
+        'stroke-width': edgeActive ? 2.2 : 1.3
+      }))
+    }
+  }
+
+  for (const node of nodes) {
+    const [cx, cy] = posOf(node)
+    const val = frame.tree?.[node.id]
+    let cls = val === undefined ? 'is-dim' : 'is-alt'
+    if (frame.contributors?.includes(node.id)) cls = 'is-window'
+    if (frame.visited?.includes(node.id)) cls = 'is-window'
+    if (frame.skipped?.includes(node.id)) cls = 'is-dim'
+    if (frame.taken?.includes(node.id)) cls = 'is-good'
+    if (frame.active === node.id) cls = 'is-active'
+    cell(g, cx - boxW / 2, cy, boxW, boxH, val === undefined ? '·' : val, cls)
+    label(g, cx, cy + boxH + 11, node.l === node.r ? '[' + node.l + ']' : '[' + node.l + '..' + node.r + ']', frame.taken?.includes(node.id) ? 'is-good' : 'is-muted')
+  }
+
+  const baseY = topY + (maxDepth + 1) * rowGap + 14
+  const [ql, qr] = query
+  values.forEach((v, i) => {
+    const cx = padX + i * stride
+    const inQ = frame.phase !== 'build' && i >= ql && i <= qr
+    cell(g, cx - boxW / 2, baseY, boxW, 24, v, inQ ? 'is-window' : '')
+    label(g, cx, baseY + 36, i, 'is-muted')
+  })
+  if (frame.phase !== 'build') {
+    const x1 = padX + ql * stride - boxW / 2 - 3
+    const x2 = padX + qr * stride + boxW / 2 + 3
+    g.append(svg('rect', { x: x1, y: baseY - 3, width: x2 - x1, height: 30, class: 'viz-outline' }))
+  }
+  const width = Math.max(260, padX * 2 + (n - 1) * stride + boxW / 2 + 8)
+  return { width, height: baseY + 46 }
+}
+
+// ---- lesson: topological_sort (Kahn's Algorithm) ----
+export function parseTopoSort(text) {
+  return parseDirectedGraph(text)
+}
+
+function layoutDag(n, edges) {
+  const adj = Array.from({ length: n }, () => [])
+  const indeg = new Array(n).fill(0)
+  for (const [u, v] of edges) {
+    adj[u].push(v)
+    indeg[v]++
+  }
+  const layer = new Array(n).fill(-1)
+  const queue = []
+  for (let i = 0; i < n; i++) {
+    if (indeg[i] === 0) {
+      layer[i] = 0
+      queue.push(i)
+    }
+  }
+  const rem = indeg.slice()
+  let maxLayer = 0
+  while (queue.length) {
+    const u = queue.shift()
+    maxLayer = Math.max(maxLayer, layer[u])
+    for (const v of adj[u]) {
+      rem[v]--
+      if (rem[v] === 0) {
+        layer[v] = layer[u] + 1
+        queue.push(v)
+      }
+    }
+  }
+  let cycleCol = maxLayer + 1
+  for (let i = 0; i < n; i++) {
+    if (layer[i] === -1) {
+      layer[i] = cycleCol
+      cycleCol++
+    }
+  }
+  const groups = new Map()
+  for (let i = 0; i < n; i++) {
+    const col = layer[i]
+    if (!groups.has(col)) groups.set(col, [])
+    groups.get(col).push(i)
+  }
+  const cols = [...groups.keys()].sort((a, b) => a - b)
+  const maxRows = Math.max(...cols.map(c => groups.get(c).length))
+  const colGap = cols.length > 1 ? Math.min(92, Math.floor(330 / (cols.length - 1))) : 0
+  const rowGap = 56
+  const graphH = Math.max(110, (maxRows - 1) * rowGap + 72)
+  const pos = new Array(n)
+  cols.forEach((col, ci) => {
+    const items = groups.get(col)
+    const span = (items.length - 1) * rowGap
+    const startY = (graphH - span) / 2
+    items.forEach((node, ri) => {
+      pos[node] = [44 + ci * colGap, startY + ri * rowGap]
+    })
+  })
+  const width = Math.max(360, 88 + Math.max(0, cols.length - 1) * colGap)
+  return { pos, width, graphH }
+}
+
+export function buildTopoSort(preset) {
+  const { n, edges } = preset
+  const adj = Array.from({ length: n }, () => [])
+  const indeg = new Array(n).fill(0)
+  for (const [u, v] of edges) {
+    adj[u].push(v)
+    indeg[v]++
+  }
+  adj.forEach(list => list.sort((a, b) => a - b))
+  const { pos, width, graphH } = layoutDag(n, edges)
+  const view = { n, edges, pos, width, graphH }
+  const frames = new Frames()
+
+  const queue = []
+  for (let v = 0; v < n; v++) if (indeg[v] === 0) queue.push(v)
+  const order = []
+  const removedEdges = new Set()
+
+  frames.push({
+    view,
+    indeg: indeg.slice(),
+    queue: queue.slice(),
+    order: [],
+    removed: [],
+    vars: { queue: queue.slice(), order: [], remaining: n },
+    explain: queue.length
+      ? 'Start Kahn’s algorithm: vertices ' + queue.join(', ') + ' have indegree 0 and enter the queue.'
+      : 'Start Kahn’s algorithm: no vertex has indegree 0, so every vertex is blocked by a cycle.'
+  })
+
+  while (queue.length) {
+    const u = queue.shift()
+    order.push(u)
+    frames.push({
+      view,
+      indeg: indeg.slice(),
+      queue: queue.slice(),
+      order: order.slice(),
+      removed: [...removedEdges],
+      active: u,
+      vars: { active: u, queue: queue.slice(), order: order.slice(), remaining: n - order.length },
+      explain: 'Dequeue vertex ' + u + ' (indegree 0) and append it to the topological order.'
+    })
+    for (const v of adj[u]) {
+      removedEdges.add(u + '->' + v)
+      indeg[v]--
+      const becameReady = indeg[v] === 0
+      if (becameReady) queue.push(v)
+      frames.push({
+        view,
+        indeg: indeg.slice(),
+        queue: queue.slice(),
+        order: order.slice(),
+        removed: [...removedEdges],
+        active: u,
+        edge: [u, v],
+        relaxed: v,
+        vars: { edge: `${u}→${v}`, [`in[${v}]`]: indeg[v], queue: queue.slice(), order: order.slice() },
+        explain: becameReady
+          ? 'Remove edge ' + u + ' → ' + v + ': indeg[' + v + '] drops to 0, so enqueue ' + v + '.'
+          : 'Remove edge ' + u + ' → ' + v + ': indeg[' + v + '] drops to ' + indeg[v] + '.'
+      })
+    }
+  }
+
+  const hasCycle = order.length < n
+  const blocked = []
+  for (let v = 0; v < n; v++) if (!order.includes(v)) blocked.push(v)
+  frames.push({
+    view,
+    indeg: indeg.slice(),
+    queue: [],
+    order: order.slice(),
+    removed: [...removedEdges],
+    blocked,
+    done: true,
+    vars: { order: order.slice(), ordered: order.length, total: n, cycle: hasCycle ? 'yes' : 'no' },
+    explain: hasCycle
+      ? 'Queue empty with ' + blocked.length + ' vertex(es) still having indegree > 0 (' + blocked.join(', ') + '): directed cycle detected.'
+      : 'All ' + n + ' vertices ordered: ' + order.join(' → ') + '. Every edge points forward.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: hasCycle ? 'cycle detected (' + blocked.length + ' stuck)' : 'order: ' + order.join(' → '),
+    order: order.slice(),
+    hasCycle
+  }
+}
+
+export function renderTopoSort(g, frame) {
+  const { n, edges, pos, width, graphH } = frame.view
+  const edgeSet = new Set(edges.map(([u, v]) => u + '->' + v))
+  const removed = new Set(frame.removed ?? [])
+  const radius = 15
+
+  for (const [u, v] of edges) {
+    const key = u + '->' + v
+    const active = frame.edge && frame.edge[0] === u && frame.edge[1] === v
+    const dim = removed.has(key) && !active
+    const offset = edgeSet.has(v + '->' + u) ? 5 : 0
+    drawDirectedEdge(g, pos[u][0], pos[u][1], pos[v][0], pos[v][1], radius, { active, dim, offset })
+  }
+
+  for (let v = 0; v < n; v++) {
+    const [x, y] = pos[v]
+    const inOrder = frame.order?.includes(v)
+    const inQueue = frame.queue?.includes(v)
+    const isBlocked = frame.blocked?.includes(v)
+    const isActive = frame.active === v
+    let cls = ''
+    if (isActive) cls = ' is-active'
+    else if (inOrder) cls = ' is-good'
+    const attrs = { cx: x, cy: y, r: radius, class: 'viz-node' + cls }
+    if (isBlocked) {
+      attrs.fill = '#331a17'
+      attrs.stroke = '#f87171'
+      attrs['stroke-width'] = 2
+    } else if (inQueue && !isActive) {
+      attrs.fill = '#1d2c1e'
+      attrs.stroke = '#4ade80'
+      attrs['stroke-dasharray'] = '3 2'
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 4, v, isActive || inOrder ? 'is-bright' : '')
+    const deg = frame.indeg?.[v] ?? 0
+    const degCls = isBlocked ? 'is-bad' : inQueue ? 'is-good' : 'is-muted'
+    label(g, x, y + 28, 'in=' + deg, degCls)
+  }
+
+  const stripY1 = graphH + 14
+  label(g, 8, stripY1 + 16, 'Queue', 'is-left is-muted')
+  if (frame.queue?.length) {
+    frame.queue.forEach((v, idx) => cell(g, 58 + idx * 32, stripY1, 28, 24, v, 'is-window'))
+  } else {
+    label(g, 64, stripY1 + 16, 'empty', 'is-left is-muted')
+  }
+
+  const stripY2 = graphH + 48
+  label(g, 8, stripY2 + 16, 'Order', 'is-left is-muted')
+  if (frame.order?.length) {
+    frame.order.forEach((v, idx) => cell(g, 58 + idx * 32, stripY2, 28, 24, v, 'is-good'))
+  } else {
+    label(g, 64, stripY2 + 16, '—', 'is-left is-muted')
+  }
+
+  const stripW = 64 + Math.max(n, 4) * 32
+  return { width: Math.max(width, stripW), height: stripY2 + 34 }
+}
+
+// ---- lesson: sparse_table (RMQ) ----
+export function parseSparseTable(text) {
+  return parseArrayAndQuery(text)
+}
+
+export function buildSparseTable(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  const [ql, qr] = preset.query
+  const levels = Math.floor(Math.log2(n)) + 1
+  const st = Array.from({ length: levels }, () => new Array(n).fill(null))
+  const frames = new Frames()
+  const view = { values, levels, query: [ql, qr] }
+  const snap = () => st.map(row => row.slice())
+
+  frames.push({
+    view,
+    st: snap(),
+    phase: 'build',
+    vars: { phase: 'build', n, levels, query: `[${ql}..${qr}]` },
+    explain: 'Build sparse table st[k][i] = min over 2^k elements starting at i, then answer RMQ([' + ql + '..' + qr + ']) in O(1).'
+  })
+
+  for (let i = 0; i < n; i++) st[0][i] = values[i]
+  frames.push({
+    view,
+    st: snap(),
+    phase: 'build',
+    rowActive: 0,
+    vars: { phase: 'build', k: 0, span: 1 },
+    explain: 'Base level k = 0 (length 2⁰ = 1): copy st[0][i] = a[i] for every index.'
+  })
+
+  for (let k = 1; k < levels; k++) {
+    const half = 1 << (k - 1)
+    const span = 1 << k
+    for (let i = 0; i + span <= n; i++) {
+      const left = st[k - 1][i]
+      const right = st[k - 1][i + half]
+      st[k][i] = Math.min(left, right)
+      frames.push({
+        view,
+        st: snap(),
+        phase: 'build',
+        active: [k, i],
+        sources: [[k - 1, i], [k - 1, i + half]],
+        vars: { phase: 'build', k, i, span, left, right, min: st[k][i] },
+        explain: 'st[' + k + '][' + i + '] = min(st[' + (k - 1) + '][' + i + ']=' + left + ', st[' + (k - 1) + '][' + (i + half) + ']=' + right + ') = ' + st[k][i] + '.'
+      })
+    }
+  }
+
+  const len = qr - ql + 1
+  const k = Math.floor(Math.log2(len))
+  const span = 1 << k
+  const i1 = ql
+  const i2 = qr - span + 1
+  const v1 = st[k][i1]
+  const v2 = st[k][i2]
+  const answer = Math.min(v1, v2)
+
+  frames.push({
+    view,
+    st: snap(),
+    phase: 'query',
+    queryBlocks: { k, span, i1, i2 },
+    vars: { phase: 'query', query: `[${ql}..${qr}]`, len, k, span },
+    explain: 'Query [' + ql + '..' + qr + '] has length ' + len + ': pick k = ⌊log₂(' + len + ')⌋ = ' + k + ' (block length 2^' + k + ' = ' + span + ').'
+  })
+
+  frames.push({
+    view,
+    st: snap(),
+    phase: 'done',
+    queryBlocks: { k, span, i1, i2 },
+    picks: [[k, i1], [k, i2]],
+    answer,
+    vars: { phase: 'done', query: `[${ql}..${qr}]`, k, left: v1, right: v2, answer },
+    explain: 'Overlap [' + i1 + '..' + (i1 + span - 1) + '] and [' + i2 + '..' + qr + ']: min(st[' + k + '][' + i1 + ']=' + v1 + ', st[' + k + '][' + i2 + ']=' + v2 + ') = ' + answer + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'min[' + ql + '..' + qr + '] = ' + answer + ' (k=' + k + ')',
+    answer,
+    table: snap(),
+    queryInfo: { ql, qr, k, i1, i2 }
+  }
+}
+
+export function renderSparseTable(g, frame) {
+  const { values, levels, query } = frame.view
+  const n = values.length
+  const labelW = 68
+  const stride = Math.max(36, Math.min(44, Math.floor(350 / n)))
+  const cellW = stride - 6
+  const cellH = 26
+  const rowGap = 32
+  const [ql, qr] = query
+
+  label(g, labelW - 8, 28, 'a[i]', 'is-right is-muted')
+  values.forEach((v, i) => {
+    const inQ = frame.phase !== 'build' && i >= ql && i <= qr
+    cell(g, labelW + i * stride, 10, cellW, cellH, v, inQ ? 'is-window' : '')
+    label(g, labelW + i * stride + cellW / 2, 48, i, 'is-muted')
+  })
+
+  const tableTop = 62
+  for (let k = 0; k < levels; k++) {
+    const span = 1 << k
+    const y = tableTop + k * rowGap
+    label(g, labelW - 8, y + 17, 'k=' + k + ' (' + span + ')', 'is-right is-muted')
+    for (let i = 0; i < n; i++) {
+      const valid = i + span <= n
+      const val = frame.st?.[k]?.[i]
+      let cls = !valid ? 'is-dim' : val === null || val === undefined ? 'is-alt' : ''
+      if (frame.rowActive === k && valid) cls = 'is-good'
+      if (frame.sources?.some(([sk, si]) => sk === k && si === i)) cls = 'is-window'
+      if (frame.picks?.some(([pk, pi]) => pk === k && pi === i)) cls = 'is-good'
+      if (frame.active?.[0] === k && frame.active?.[1] === i) cls = 'is-active'
+      cell(g, labelW + i * stride, y, cellW, cellH, !valid ? '·' : val ?? '', cls)
+    }
+  }
+
+  let height = tableTop + levels * rowGap + 12
+  if (frame.queryBlocks) {
+    const { span, i1, i2 } = frame.queryBlocks
+    const barY = tableTop + levels * rowGap + 6
+    const x1 = labelW + i1 * stride
+    const w = span * stride - 6
+    const x2 = labelW + i2 * stride
+    g.append(svg('rect', { x: x1, y: barY, width: w, height: 10, class: 'viz-bar is-good', rx: 2 }))
+    g.append(svg('rect', { x: x2, y: barY + 14, width: w, height: 10, class: 'viz-bar is-good', opacity: '0.78', rx: 2 }))
+    label(g, labelW - 8, barY + 9, 'L-blk', 'is-right is-good')
+    label(g, labelW - 8, barY + 23, 'R-blk', 'is-right is-good')
+    if (frame.answer !== undefined) {
+      label(g, labelW + (n * stride) / 2, barY + 42, 'O(1) min = ' + frame.answer, 'is-bright')
+      height = barY + 52
+    } else {
+      height = barY + 32
+    }
+  }
+  return { width: labelW + n * stride + 12, height }
+}
+
+// ---- lesson: strongly_connected_components (Kosaraju) ----
+export function parseScc(text) {
+  return parseDirectedGraph(text)
+}
+
+const SCC_COLORS = [
+  { fill: '#1b3320', stroke: '#4ade80' },
+  { fill: '#1b2838', stroke: '#60a5fa' },
+  { fill: '#332417', stroke: '#fbbf24' },
+  { fill: '#2e1d36', stroke: '#c084fc' },
+  { fill: '#183330', stroke: '#2dd4bf' },
+  { fill: '#361d29', stroke: '#f472b6' },
+  { fill: '#2a2d1b', stroke: '#a3e635' },
+  { fill: '#331a17', stroke: '#f87171' }
+]
+
+export function buildScc(preset) {
+  const { n, edges } = preset
+  const adj = Array.from({ length: n }, () => [])
+  const radj = Array.from({ length: n }, () => [])
+  for (const [u, v] of edges) {
+    adj[u].push(v)
+    radj[v].push(u)
+  }
+  adj.forEach(list => list.sort((a, b) => a - b))
+  radj.forEach(list => list.sort((a, b) => a - b))
+
+  const cx = 195
+  const cy = 92
+  const rx = n <= 4 ? 105 : 132
+  const ry = n <= 4 ? 54 : 62
+  const pos = Array.from({ length: n }, (_, i) => {
+    const angle = -Math.PI * 0.75 + (2 * Math.PI * i) / n
+    return [Math.round(cx + rx * Math.cos(angle)), Math.round(cy + ry * Math.sin(angle))]
+  })
+  const view = { n, edges, pos }
+  const frames = new Frames()
+
+  const vis1 = new Array(n).fill(false)
+  const stack = []
+
+  frames.push({
+    view,
+    phase: 'pass1',
+    reversed: false,
+    visited: [],
+    stack: [],
+    compId: new Array(n).fill(-1),
+    sccs: [],
+    vars: { phase: 'pass1', stack: [], sccs: 0 },
+    explain: 'Kosaraju Pass 1: run DFS on G and push each vertex to the stack when its search finishes.'
+  })
+
+  const dfs1 = (u, parentEdge) => {
+    vis1[u] = true
+    frames.push({
+      view,
+      phase: 'pass1',
+      reversed: false,
+      active: u,
+      edge: parentEdge,
+      visited: vis1.map((v, i) => (v ? i : -1)).filter(i => i >= 0),
+      stack: stack.slice(),
+      compId: new Array(n).fill(-1),
+      sccs: [],
+      vars: { phase: 'pass1', visit: u, stack: stack.slice() },
+      explain: 'Pass 1 DFS enters vertex ' + u + ' and explores its outgoing edges in G.'
+    })
+    for (const v of adj[u]) {
+      if (!vis1[v]) dfs1(v, [u, v])
+    }
+    stack.push(u)
+    frames.push({
+      view,
+      phase: 'pass1',
+      reversed: false,
+      active: u,
+      finished: u,
+      visited: vis1.map((v, i) => (v ? i : -1)).filter(i => i >= 0),
+      stack: stack.slice(),
+      compId: new Array(n).fill(-1),
+      sccs: [],
+      vars: { phase: 'pass1', finished: u, stack: stack.slice() },
+      explain: 'Finish vertex ' + u + ': push ' + u + ' onto the finish-time stack.'
+    })
+  }
+
+  for (let u = 0; u < n; u++) {
+    if (!vis1[u]) dfs1(u, null)
+  }
+
+  const remainingStack = stack.slice()
+  const compId = new Array(n).fill(-1)
+  const sccs = []
+
+  frames.push({
+    view,
+    phase: 'reverse',
+    reversed: true,
+    visited: [],
+    stack: remainingStack.slice(),
+    compId: compId.slice(),
+    sccs: [],
+    vars: { phase: 'pass2', stack: remainingStack.slice(), sccs: 0 },
+    explain: 'Reverse every edge to form Gᵀ, then pop vertices from the finish-time stack to peel off SCCs.'
+  })
+
+  const dfs2 = (u, cid, members, parentEdge) => {
+    compId[u] = cid
+    members.push(u)
+    frames.push({
+      view,
+      phase: 'pass2',
+      reversed: true,
+      active: u,
+      edge: parentEdge,
+      stack: remainingStack.slice(),
+      compId: compId.slice(),
+      sccs: sccs.map(c => c.slice()).concat([members.slice()]),
+      vars: { phase: 'pass2', active: u, component: 'C' + cid, members: members.slice(), stack: remainingStack.slice() },
+      explain: 'Pass 2 on Gᵀ reaches vertex ' + u + ' and assigns it to SCC C' + cid + '.'
+    })
+    for (const v of radj[u]) {
+      if (compId[v] === -1) dfs2(v, cid, members, [u, v])
+    }
+  }
+
+  while (remainingStack.length) {
+    const u = remainingStack.pop()
+    if (compId[u] !== -1) continue
+    const cid = sccs.length
+    const members = []
+    dfs2(u, cid, members, null)
+    members.sort((a, b) => a - b)
+    sccs.push(members)
+    frames.push({
+      view,
+      phase: 'pass2',
+      reversed: true,
+      stack: remainingStack.slice(),
+      compId: compId.slice(),
+      sccs: sccs.map(c => c.slice()),
+      vars: { phase: 'pass2', component: 'C' + cid, members: members.slice(), sccs: sccs.length },
+      explain: 'Completed SCC C' + cid + ' = {' + members.join(', ') + '} — no further vertices are reachable in Gᵀ.'
+    })
+  }
+
+  const dagEdges = new Set()
+  for (const [u, v] of edges) {
+    if (compId[u] !== compId[v]) dagEdges.add(compId[u] + '→' + compId[v])
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    reversed: false,
+    stack: [],
+    compId: compId.slice(),
+    sccs: sccs.map(c => c.slice()),
+    dagEdges: [...dagEdges],
+    vars: { phase: 'done', sccs: sccs.length, condensationEdges: dagEdges.size },
+    explain: 'Found ' + sccs.length + ' strongly connected component(s): ' + sccs.map((c, i) => 'C' + i + '={' + c.join(',') + '}').join(' ') + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: sccs.length + ' SCC(s)',
+    sccs: sccs.map(c => c.slice()),
+    compId: compId.slice()
+  }
+}
+
+export function renderScc(g, frame) {
+  const { n, edges, pos } = frame.view
+  const directed = frame.reversed ? edges.map(([u, v]) => [v, u]) : edges
+  const edgeSet = new Set(directed.map(([u, v]) => u + '->' + v))
+  const radius = 15
+
+  const titleText =
+    frame.phase === 'pass1' ? 'Pass 1 · Original graph G'
+      : frame.phase === 'done' ? 'Condensed SCCs on G'
+        : 'Pass 2 · Reversed graph Gᵀ'
+  label(g, 195, 14, titleText, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+
+  for (const [u, v] of directed) {
+    const active = frame.edge && frame.edge[0] === u && frame.edge[1] === v
+    const offset = edgeSet.has(v + '->' + u) ? 5 : 0
+    const sameScc = frame.phase === 'done' && frame.compId?.[u] >= 0 && frame.compId[u] === frame.compId[v]
+    const stroke = sameScc ? SCC_COLORS[frame.compId[u] % SCC_COLORS.length].stroke : null
+    drawDirectedEdge(g, pos[u][0], pos[u][1], pos[v][0], pos[v][1], radius, { active, offset, stroke })
+  }
+
+  for (let v = 0; v < n; v++) {
+    const [x, y] = pos[v]
+    const cid = frame.compId?.[v] ?? -1
+    const isActive = frame.active === v
+    const isVisited = frame.visited?.includes(v)
+    const inStack = frame.phase === 'pass1' && frame.stack?.includes(v)
+    let cls = isActive ? ' is-active' : inStack ? ' is-good' : ''
+    const attrs = { cx: x, cy: y, r: radius, class: 'viz-node' + cls }
+    if (cid >= 0 && !isActive) {
+      const palette = SCC_COLORS[cid % SCC_COLORS.length]
+      attrs.fill = palette.fill
+      attrs.stroke = palette.stroke
+      attrs['stroke-width'] = 2
+    } else if (isVisited && !inStack && !isActive) {
+      attrs.stroke = '#4ade80'
+      attrs['stroke-dasharray'] = '3 2'
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 4, v, isActive || cid >= 0 ? 'is-bright' : '')
+    if (cid >= 0) label(g, x, y + 27, 'C' + cid, 'is-good')
+  }
+
+  const stackY = 186
+  label(g, 8, stackY + 16, 'Stack', 'is-left is-muted')
+  if (frame.stack?.length) {
+    frame.stack.forEach((v, idx) => cell(g, 58 + idx * 32, stackY, 28, 24, v, idx === frame.stack.length - 1 ? 'is-window' : 'is-alt'))
+  } else {
+    label(g, 64, stackY + 16, frame.phase === 'done' ? 'done' : 'empty', 'is-left is-muted')
+  }
+
+  const sccY = 220
+  label(g, 8, sccY + 16, 'SCCs', 'is-left is-muted')
+  let xCursor = 58
+  if (frame.sccs?.length) {
+    frame.sccs.forEach((members, idx) => {
+      const text = 'C' + idx + ':{' + members.join(',') + '}'
+      const w = Math.max(46, text.length * 7 + 12)
+      cell(g, xCursor, sccY, w, 24, text, 'is-good')
+      xCursor += w + 6
+    })
+  } else {
+    label(g, 64, sccY + 16, '—', 'is-left is-muted')
+  }
+
+  const width = Math.max(390, xCursor + 10, 64 + Math.max(n, 4) * 32)
+  return { width, height: sccY + 34 }
+}
+
+// ---- lesson: geometry_basics (Andrew's Monotone Chain Convex Hull) ----
+export function cross2D(o, a, b) {
+  return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+}
+
+export function parseConvexHull(text) {
+  const cleaned = String(text ?? '').replace(/[()]/g, ' ').trim()
+  if (!cleaned) return undefined
+  const nums = cleaned.split(/[\s,;]+/).filter(Boolean).map(Number)
+  if (nums.length < 6 || nums.length > 24 || nums.length % 2 !== 0) return undefined
+  if (nums.some(v => !Number.isInteger(v) || v < -20 || v > 20)) return undefined
+  const seen = new Set()
+  const points = []
+  for (let i = 0; i < nums.length; i += 2) {
+    const key = nums[i] + ',' + nums[i + 1]
+    if (seen.has(key)) continue
+    seen.add(key)
+    points.push([nums[i], nums[i + 1]])
+  }
+  return points.length >= 3 ? { points } : undefined
+}
+
+export function buildConvexHull(preset) {
+  const dedup = new Map()
+  for (const pt of preset.points) dedup.set(pt[0] + ',' + pt[1], [pt[0], pt[1]])
+  const pts = [...dedup.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const view = { points: pts }
+  const frames = new Frames()
+  const ptStr = p => '(' + p[0] + ',' + p[1] + ')'
+
+  frames.push({
+    view,
+    phase: 'sort',
+    lower: [],
+    upper: [],
+    vars: { phase: 'sort', points: pts.length },
+    explain: 'Sort all ' + pts.length + ' points lexicographically by (x, y) before building lower and upper chains.'
+  })
+
+  const buildChain = (indices, chainName, fixedLower) => {
+    const chain = []
+    for (const idx of indices) {
+      const p = pts[idx]
+      while (chain.length >= 2) {
+        const o = chain[chain.length - 2]
+        const a = chain[chain.length - 1]
+        const c = cross2D(o, a, p)
+        if (c <= 0) {
+          const turn = c < 0 ? 'CW' : 'collinear'
+          frames.push({
+            view,
+            phase: chainName,
+            lower: fixedLower ? fixedLower.slice() : chain.slice(),
+            upper: fixedLower ? chain.slice() : [],
+            active: p,
+            test: [o, a, p],
+            popped: a,
+            cross: c,
+            turn,
+            vars: { phase: chainName, candidate: ptStr(p), cross: c, turn, action: 'pop ' + ptStr(a) },
+            explain: 'Cross(' + ptStr(o) + ', ' + ptStr(a) + ', ' + ptStr(p) + ') = ' + c + ' (' + turn + '): pop ' + ptStr(a) + ' from the ' + chainName + ' hull.'
+          })
+          chain.pop()
+        } else {
+          frames.push({
+            view,
+            phase: chainName,
+            lower: fixedLower ? fixedLower.slice() : chain.slice(),
+            upper: fixedLower ? chain.slice() : [],
+            active: p,
+            test: [o, a, p],
+            cross: c,
+            turn: 'CCW',
+            vars: { phase: chainName, candidate: ptStr(p), cross: c, turn: 'CCW', action: 'keep' },
+            explain: 'Cross(' + ptStr(o) + ', ' + ptStr(a) + ', ' + ptStr(p) + ') = ' + c + ' (CCW left turn): keep ' + ptStr(a) + '.'
+          })
+          break
+        }
+      }
+      chain.push(p)
+      frames.push({
+        view,
+        phase: chainName,
+        lower: fixedLower ? fixedLower.slice() : chain.slice(),
+        upper: fixedLower ? chain.slice() : [],
+        active: p,
+        vars: { phase: chainName, added: ptStr(p), chainSize: chain.length },
+        explain: 'Append ' + ptStr(p) + ' to the ' + chainName + ' hull chain (' + chain.length + ' vertex(es)).'
+      })
+    }
+    return chain
+  }
+
+  const forward = pts.map((_, i) => i)
+  const backward = forward.slice().reverse()
+  const lower = buildChain(forward, 'lower', null)
+  const upper = buildChain(backward, 'upper', lower)
+
+  const samePoint = (a, b) => a[0] === b[0] && a[1] === b[1]
+  const hull =
+    lower.length === 2 && upper.length === 2 && samePoint(lower[0], upper[1]) && samePoint(lower[1], upper[0])
+      ? [lower[0], lower[1]]
+      : lower.slice(0, -1).concat(upper.slice(0, -1))
+
+  frames.push({
+    view,
+    phase: 'done',
+    lower: lower.slice(),
+    upper: upper.slice(),
+    hull: hull.slice(),
+    vars: { phase: 'done', hullVertices: hull.length, totalPoints: pts.length },
+    explain: 'Join lower and upper chains into the CCW convex hull of ' + hull.length + ' vertices: ' + hull.map(ptStr).join(' → ') + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: hull.length + ' hull vertices',
+    hull: hull.slice(),
+    points: pts.slice()
+  }
+}
+
+export function renderConvexHull(g, frame) {
+  const pts = frame.view.points
+  const width = 420
+  const height = 236
+  const padL = 36
+  const padR = 32
+  const padT = 24
+  const padB = 30
+  const plotW = width - padL - padR
+  const plotH = height - padT - padB
+
+  const xs = pts.map(p => p[0])
+  const ys = pts.map(p => p[1])
+  let minX = Math.min(...xs)
+  let maxX = Math.max(...xs)
+  let minY = Math.min(...ys)
+  let maxY = Math.max(...ys)
+  if (minX === maxX) { minX -= 1; maxX += 1 }
+  if (minY === maxY) { minY -= 1; maxY += 1 }
+
+  const mapX = x => padL + ((x - minX) / (maxX - minX)) * plotW
+  const mapY = y => padT + plotH - ((y - minY) / (maxY - minY)) * plotH
+
+  for (let t = 0; t <= 4; t++) {
+    const gx = padL + (plotW * t) / 4
+    const gy = padT + (plotH * t) / 4
+    g.append(svg('line', { x1: gx.toFixed(1), y1: padT, x2: gx.toFixed(1), y2: padT + plotH, stroke: '#27272d', 'stroke-width': 1 }))
+    g.append(svg('line', { x1: padL, y1: gy.toFixed(1), x2: padL + plotW, y2: gy.toFixed(1), stroke: '#27272d', 'stroke-width': 1 }))
+  }
+  label(g, padL, height - 10, 'x=' + minX, 'is-muted')
+  label(g, padL + plotW, height - 10, 'x=' + maxX, 'is-muted')
+  label(g, 16, padT + plotH, 'y=' + minY, 'is-muted')
+  label(g, 16, padT + 6, 'y=' + maxY, 'is-muted')
+
+  const polyPoints = list => list.map(p => mapX(p[0]).toFixed(1) + ',' + mapY(p[1]).toFixed(1)).join(' ')
+
+  if (frame.hull?.length >= 3) {
+    g.append(svg('polygon', {
+      points: polyPoints(frame.hull),
+      fill: '#1b3320',
+      'fill-opacity': '0.45',
+      stroke: '#4ade80',
+      'stroke-width': 2.2
+    }))
+  } else {
+    if (frame.lower?.length >= 2) {
+      g.append(svg('polyline', { points: polyPoints(frame.lower), fill: 'none', stroke: '#4ade80', 'stroke-width': 2 }))
+    }
+    if (frame.upper?.length >= 2) {
+      g.append(svg('polyline', { points: polyPoints(frame.upper), fill: 'none', stroke: '#60a5fa', 'stroke-width': 2 }))
+    }
+  }
+
+  if (frame.test) {
+    const [o, a, p] = frame.test
+    const isPop = frame.cross <= 0
+    g.append(svg('line', {
+      x1: mapX(o[0]).toFixed(1),
+      y1: mapY(o[1]).toFixed(1),
+      x2: mapX(a[0]).toFixed(1),
+      y2: mapY(a[1]).toFixed(1),
+      stroke: isPop ? '#f87171' : '#4ade80',
+      'stroke-width': 2.5
+    }))
+    g.append(svg('line', {
+      x1: mapX(a[0]).toFixed(1),
+      y1: mapY(a[1]).toFixed(1),
+      x2: mapX(p[0]).toFixed(1),
+      y2: mapY(p[1]).toFixed(1),
+      stroke: isPop ? '#f87171' : '#4ade80',
+      'stroke-width': 2,
+      'stroke-dasharray': isPop ? '4 3' : ''
+    }))
+  }
+
+  const keyOf = p => p[0] + ',' + p[1]
+  const hullSet = new Set((frame.hull ?? [...(frame.lower ?? []), ...(frame.upper ?? [])]).map(keyOf))
+  const activeKey = frame.active ? keyOf(frame.active) : ''
+  const poppedKey = frame.popped ? keyOf(frame.popped) : ''
+
+  for (const p of pts) {
+    const k = keyOf(p)
+    const cx = mapX(p[0])
+    const cy = mapY(p[1])
+    const isActive = k === activeKey
+    const isPopped = k === poppedKey
+    const onHull = hullSet.has(k)
+    const cls = isActive ? ' is-active' : onHull ? ' is-good' : ''
+    const attrs = { cx: cx.toFixed(1), cy: cy.toFixed(1), r: isActive || isPopped ? 6.5 : 5, class: 'viz-node' + cls }
+    if (isPopped) {
+      attrs.fill = '#331a17'
+      attrs.stroke = '#f87171'
+      attrs['stroke-width'] = 2.2
+    }
+    g.append(svg('circle', attrs))
+    const dy = cy < padT + 20 ? 15 : -9
+    label(g, cx, cy + dy, '(' + p[0] + ',' + p[1] + ')', isPopped ? 'is-bad' : isActive || onHull ? 'is-bright' : 'is-muted')
+  }
+
+  return { width, height }
+}
+
 // ---- registry: module id → visualizer ----
 // `extra` may return extra renderers; every entry shares the same control contract.
 export const VISUALIZERS = {
@@ -863,6 +2031,61 @@ export const VISUALIZERS = {
   '12': { title: 'Binary search on time: parallel work', summary: 'Each piece costs its detective a fixed time; binary search the finishing minute.', presets: PRESETS.parallel, labels: presetLabels.parallel, build: buildParallel, parse: parseParallel, inputLabel: 'agents: ... then evidence: ...', render: renderParallel },
   '11': { title: 'Nim: XOR-sum column cancellation', summary: 'Cancel pairs of set bits; an odd column means the first player wins.', presets: PRESETS.nim, labels: presetLabels.nim, build: buildNim, parse: parseNim, inputLabel: 'Pile sizes', render: renderNim }
 }
+
+export const LESSON_VISUALIZERS = {
+  segment_tree: {
+    title: 'Segment tree: build and range sum query',
+    summary: 'Store segment sums in a binary tree so each range query folds O(log n) nodes.',
+    presets: PRESETS.segment_tree,
+    labels: presetLabels.segment_tree,
+    build: buildSegmentTree,
+    parse: parseSegmentTree,
+    inputLabel: 'Array | L R (e.g. 2 5 1 4 9 3 | 1 4)',
+    render: renderSegmentTree
+  },
+  topological_sort: {
+    title: 'Topological sort: Kahn’s indegree queue',
+    summary: 'Repeatedly dequeue a zero-indegree vertex and peel its outgoing edges to order a DAG.',
+    presets: PRESETS.topological_sort,
+    labels: presetLabels.topological_sort,
+    build: buildTopoSort,
+    parse: parseTopoSort,
+    inputLabel: 'n: u->v edges (e.g. 5: 0->1 0->2 1->3 2->3 3->4)',
+    render: renderTopoSort
+  },
+  sparse_table: {
+    title: 'Sparse table: O(1) range minimum query',
+    summary: 'Precompute power-of-two blocks st[k][i], then overlap two blocks of length 2^k to answer RMQ in O(1).',
+    presets: PRESETS.sparse_table,
+    labels: presetLabels.sparse_table,
+    build: buildSparseTable,
+    parse: parseSparseTable,
+    inputLabel: 'Array | L R (e.g. 4 2 7 1 5 3 | 1 4)',
+    render: renderSparseTable
+  },
+  strongly_connected_components: {
+    title: 'Strongly connected components: Kosaraju’s two-pass DFS',
+    summary: 'Order vertices by DFS finish time, then search the reversed graph to peel off each SCC.',
+    presets: PRESETS.strongly_connected_components,
+    labels: presetLabels.strongly_connected_components,
+    build: buildScc,
+    parse: parseScc,
+    inputLabel: 'n: u->v edges (e.g. 5: 0->1 1->2 2->0 2->3 3->4)',
+    render: renderScc
+  },
+  geometry_basics: {
+    title: 'Convex hull: Andrew’s monotone chain',
+    summary: 'Sort points left-to-right and pop clockwise turns via cross product to build lower and upper hulls.',
+    presets: PRESETS.geometry_basics,
+    labels: presetLabels.geometry_basics,
+    build: buildConvexHull,
+    parse: parseConvexHull,
+    inputLabel: 'Points x,y (e.g. 0,0 4,0 2,1 4,4 0,4)',
+    render: renderConvexHull
+  }
+}
+
+export const lessonVisualizerIds = Object.keys(LESSON_VISUALIZERS)
 
 // ---- dynamic API ----
 export const ERROR_FRAME = { explain: 'That preset needs different input; showing the last valid step.', vars: {} }
@@ -1150,10 +2373,18 @@ export function mountVisualizer(container, hit, options = {}) {
   }
 }
 
-// Chapter ids are folder names ("03_Two_Pointers…"), so accept the two-digit prefix too.
+export function lessonStem(id) {
+  const raw = String(id ?? '').trim()
+  if (!raw) return ''
+  const base = raw.split(/[\\/]/).pop() ?? ''
+  return base.replace(/\.md$/i, '').toLowerCase()
+}
+
+// Chapter ids are folder names ("03_Two_Pointers…"), and lesson ids may be stems or ".md" filenames.
 export function createVisualizer(moduleId, extraId) {
   const key = String(moduleId ?? '')
-  const hit = VISUALIZERS[key] ?? VISUALIZERS[key.match(/^\d{2}/)?.[0]]
+  const stem = lessonStem(key)
+  const hit = VISUALIZERS[key] ?? LESSON_VISUALIZERS[stem] ?? VISUALIZERS[key.match(/^\d{2}/)?.[0]]
   if (!hit) return undefined
   if (!extraId) return hit
   return { ...hit, ...hit.extra?.[extraId], title: hit.extra?.[extraId]?.title ?? hit.title }
