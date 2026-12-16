@@ -31,11 +31,11 @@ test('C++20 course has 12 labs with starter templates and hints', () => {
   }
 })
 
-test('built dist/course-cpp.json contains all 13 modules, 12 labs, and 177 quizzes', async () => {
+test('built dist/course-cpp.json contains all 13 modules, 12 labs, and 188 quizzes', async () => {
   const courseCpp = JSON.parse(await readFile(new URL('dist/course-cpp.json', root), 'utf8'))
   assert.equal(courseCpp.length, 13)
   assert.equal(courseCpp.filter(ch => ch.lab).length, 12)
-  assert.equal(courseCpp.reduce((sum, ch) => sum + (ch.quizzes?.length ?? 0), 0), 177)
+  assert.equal(courseCpp.reduce((sum, ch) => sum + (ch.quizzes?.length ?? 0), 0), 188)
   assert.ok(courseCpp.every(ch => ch.sections.length > 0 && ch.notes.length > 0))
 })
 

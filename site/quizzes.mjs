@@ -68,6 +68,39 @@ export const quizzes = [
       ],
       0,
       'Uniform random draws almost never produce all-equal arrays, strictly sorted extremes, or `n = 1`, which are the exact edge cases that expose off-by-one bounds and tie-breaking bugs.'
+    ),
+    q(
+      'Why does initializing a 2D DP table in Python with `dp = [[0] * m] * n` silently corrupt answers on grids with `n >= 2` rows?',
+      [
+        'Because `[[0] * m] * n` creates `n` references to the exact same inner row list, so writing `dp[0][c] = 1` mutates column `c` across every row simultaneously; use `[[0] * m for _ in range(n)]` instead.',
+        'Because multiplying a list by `n` converts all inner elements into immutable tuples.',
+        'Because Python caps list replication at `1,024` total elements before dropping trailing rows.',
+        'Because `[[0] * m] * n` allocates rows lazily and only materializes row `0`.'
+      ],
+      0,
+      'List repetition (`* n`) copies object references, not deep copies of mutable inner lists. Every row in `[[0] * m] * n` aliases the same list object, so any write to `dp[r][c]` overwrites column `c` in all `n` rows; a list comprehension constructs `n` independent rows.'
+    ),
+    q(
+      'A multi-testcase Codeforces problem guarantees `T <= 10^5` and `sum(N) <= 2 * 10^5`. Why does resetting a global `visited = [False] * 200005` inside each test case get hacked to Time Limit Exceeded even though `sum(N)` is small?',
+      [
+        'Because Codeforces counts memory allocated across all `T` test cases cumulatively without garbage collection.',
+        'Resetting a fixed-size `200,005`-element array per test case costs `O(T * N_max)` (~2e10 operations) when `T = 10^5` and each `N = 2`; allocate `[False] * (n + 1)` or clear only the `n` touched entries.',
+        'Because `sum(N) <= 2 * 10^5` forces `T <= 100`, so the array is only allocated 100 times.',
+        'Because `[False] * 200005` executes in `O(1)` time in PyPy3 using copy-on-write pages.'
+      ],
+      1,
+      'A single test file with `T = 100,000` tiny cases of `N = 2` satisfies `sum(N) <= 2 * 10^5` while making any `O(N_max)` per-case initialization blow up to `O(T * N_max)`. Always bound per-test work strictly by `O(n)` or use a per-testcase timestamp array.'
+    ),
+    q(
+      'When stress-testing a constructive or optimization problem that accepts ANY valid output achieving the optimal value, why does comparing `fast(inp) == brute(inp)` as raw strings produce false failure alerts?',
+      [
+        'Because Python’s `==` operator compares string memory addresses rather than character contents.',
+        'Because `brute(inp)` always outputs elements in reverse lexicographical order.',
+        'Two equally valid solutions can emit different legal constructions or tie-broken answers; the harness should validate `fast(inp)`’s constraints and compare its objective score against `brute(inp)`’s score.',
+        'Because constructive problems cannot be tested on small inputs with `n <= 8`.'
+      ],
+      2,
+      'Whenever multiple outputs are legal (such as any valid permutation, shortest path, or valid coloring), exact stdout matching flags valid fast solutions as bugs. Write a small `verify(inp, out)` checker and compare the achieved score against the brute-force optimum.'
     )
   ],
   // 01_Foundations_and_Complexity
@@ -137,6 +170,39 @@ export const quizzes = [
       ],
       2,
       'Creating a fresh `path + [x]` list at each of the O(2^N) search states multiplies work by O(N) and floods the garbage collector; push/pop mutates a single shared list in O(1) per transition.'
+    ),
+    q(
+      'Why does using bulk `data = sys.stdin.read().split()` on an interactive Codeforces problem cause Idleness Limit Exceeded (ILE) before printing your very first query?',
+      [
+        'Because `sys.stdin.read()` is limited to 4,096 bytes per interactive round.',
+        'Because `split()` strips newline characters that the interactor needs to parse your output.',
+        'Because PyPy3 disables `sys.stdin` during interactive problems and only allows `input()`.',
+        '`sys.stdin.read()` blocks until EOF, which the interactor never sends until your program finishes querying; interactive problems require line-by-line `sys.stdin.readline()` and `print(..., flush=True)`.'
+      ],
+      3,
+      'Bulk `sys.stdin.read()` waits for end-of-file before returning, deadlocking with an interactor that is waiting for your first query. Read one response at a time with `sys.stdin.readline()` (or `input()`) and flush stdout after every query.'
+    ),
+    q(
+      'Given a 1-padded 2D prefix sum table `P` where `P[r][c]` equals the sum of `grid[0..r-1][0..c-1]`, what is the exact O(1) sum of the inclusive subrectangle `(r1, c1)` to `(r2, c2)` (0-indexed)?',
+      [
+        '`P[r2 + 1][c2 + 1] - P[r1][c2 + 1] - P[r2 + 1][c1] + P[r1][c1]`',
+        '`P[r2 + 1][c2 + 1] - P[r1][c2 + 1] - P[r2 + 1][c1] - P[r1][c1]`',
+        '`P[r2][c2] - P[r1][c2] - P[r2][c1] + P[r1][c1]`',
+        '`P[r2 + 1][c2 + 1] - P[r1 + 1][c2 + 1] - P[r2 + 1][c1 + 1] + P[r1][c1]`'
+      ],
+      0,
+      'Subtracting the top strip `P[r1][c2 + 1]` and the left strip `P[r2 + 1][c1]` removes their shared top-left overlap `P[r1][c1]` twice, so inclusion-exclusion adds `+ P[r1][c1]` back to isolate `[r1..r2] x [c1..c2]`.'
+    ),
+    q(
+      'A subset-sum problem has `N = 40` arbitrary integers up to `10^12` and asks if any subset sums to `T`. Pure `O(2^N)` backtracking TLEs; how does Meet-in-the-Middle solve it cleanly in Python?',
+      [
+        'Run 1D knapsack DP over sums `0..T`, which runs in `O(N * T)` regardless of `T <= 10^12`.',
+        'Split the array into two halves of `N/2 = 20`, generate all `2^20` subset sums for each half, sort the right sums (or hash with a random XOR mask), and match each left sum `s` with `T - s` in `O(N * 2^(N/2))`.',
+        'Enumerate only subsets of size at most `N / 2`, which reduces the search space to `O(2^(N/2))`.',
+        'Sort the 40 integers and greedily subtract from `T` starting from the largest element.'
+      ],
+      1,
+      'Splitting `N = 40` into two halves of 20 shrinks `2^40` (~10^12) down to `2 * 2^20` (~2 * 10^6) states. Sorting one half and binary searching `T - s` (or matching both sorted halves with two pointers) solves the problem in `O(N * 2^(N/2))`.'
     )
   ],
   // 02_Binary_and_Ternary_Search
@@ -184,6 +250,28 @@ export const quizzes = [
       ],
       0,
       'Ternary search requires strict unimodality (strictly decreasing then strictly increasing). On a flat region where `f(m1) == f(m2)`, both halves look identical and discarding either side can lose the global optimum.'
+    ),
+    q(
+      'When binary searching for the MAXIMUM integer `x` in `[lo, hi]` with `check(x) == True` using `while lo < hi:`, why does writing `mid = (lo + hi) // 2` with `lo = mid` (if `check(mid)`) and `hi = mid - 1` (else) cause an infinite loop?',
+      [
+        'Because Python’s `//` operator rounds toward positive infinity when `lo + hi` is odd.',
+        'Because setting `hi = mid - 1` always skips the true maximum when `check(mid)` is `False`.',
+        'When `hi == lo + 1`, `(lo + hi) // 2` rounds down to `lo`; if `check(lo)` is `True`, setting `lo = mid` leaves `[lo, hi]` unchanged forever. Use upper-mid `mid = (lo + hi + 1) // 2`.',
+        'Because `while lo < hi:` only terminates when searching for a minimum, never for a maximum.'
+      ],
+      2,
+      'Whenever the true branch keeps `mid` on the left (`lo = mid`), `mid` must strictly exceed `lo` when `hi == lo + 1`. Computing `mid = (lo + hi + 1) // 2` rounds up to `hi`, guaranteeing the search interval shrinks on every iteration.'
+    ),
+    q(
+      'In continuous ternary search over real `[lo, hi]` with coordinates up to `10^9`, why is running a fixed loop (e.g., `for _ in range(100):`) strictly safer than `while hi - lo > 1e-12:`?',
+      [
+        'Because Python `float` cannot compare `hi - lo > 1e-12` inside a `while` condition.',
+        'Because 100 iterations is only enough when `hi - lo <= 1000`.',
+        'Because `while hi - lo > 1e-12:` executes in `O(1 / eps)` linear time instead of logarithmic time.',
+        'Near `10^9`, IEEE-754 64-bit `float` spacing (ULP) is `~1.2e-7 > 1e-12`, so `m1` and `m2` stop moving while `hi - lo > 1e-12` stays `True` (infinite loop / TLE); 100 iterations shrink the range by `(2/3)^100 < 2.5e-18` and always terminate.'
+      ],
+      3,
+      'A 64-bit `float` has 53 bits of significand (~15 to 17 decimal digits), so near `10^9` adjacent representable floats differ by `~10^-7`. A `while hi - lo > 1e-12:` loop can freeze forever, whereas a fixed 80 to 100 iteration loop always hits machine precision in guaranteed `O(1)` steps.'
     )
   ],
   // 03_Two_Pointers_and_Sliding_Window
@@ -231,6 +319,28 @@ export const quizzes = [
       ],
       1,
       'Two pointers rely on monotonicity: if `[L..R]` exceeds `K` with non-negative elements, no `[L..R\']` with `R\' > R` can be valid. Negative elements violate that invariant, requiring prefix sums with a monotonic deque or BST.'
+    ),
+    q(
+      'In opposite-end Two-Sum on a sorted array `A` (`L = 0, R = N - 1`), when `A[L] + A[R] < target` we increment `L += 1` and permanently discard index `L`. Why can no valid pair involving `L` ever be missed?',
+      [
+        'Since `R` holds the largest remaining value, `A[L] + A[k] <= A[L] + A[R] < target` for every remaining `k` in `(L, R]`, so `L` cannot sum to `target` with any active partner.',
+        'Because `A[L]` is always negative whenever `A[L] + A[R] < target`.',
+        'Because incrementing `L` guarantees `A[L + 1] + A[R] == target` on the very next step.',
+        'Because every element strictly to the right of `R` is smaller than `A[R]`.'
+      ],
+      0,
+      'By induction, every index strictly right of `R` was already eliminated as too large for all remaining `L\' >= L`. Among all remaining partners `k <= R`, `A[R]` is the maximum, so if `A[L] + A[R] < target`, index `L` can never reach `target` with any active index.'
+    ),
+    q(
+      'Why can you NOT directly count subarrays with EXACTLY `K` distinct elements in one standard variable sliding window, and how does the `at_most(K) - at_most(K - 1)` reduction solve it in O(N)?',
+      [
+        'Because Python `dict` cannot track frequencies of `K` distinct integers in O(1) per step.',
+        'When `[L..R]` has `K` distinct values, shrinking `L` can stay at `K` distinct values across multiple valid starts (losing the range of valid starts), whereas `at_most(K)` is hereditary so `exact(K) = at_most(K) - at_most(K - 1)` runs two O(N) passes.',
+        'Because `at_most(K)` counts only subarrays of fixed length `K`, while `at_most(K - 1)` removes duplicates.',
+        'Because `exact(K)` is always equal to `at_most(K) // 2` when all elements are positive.'
+      ],
+      1,
+      'A standard two-pointer window needs a prefix-closed predicate where shrinking a valid window stays valid. "Exactly K distinct" fails that (shrinking can drop to `K - 1`), whereas "at most K distinct" is hereditary, so subtracting `at_most(K - 1)` from `at_most(K)` isolates `exact(K)` in O(N).'
     )
   ],
   // 04_Sorting_and_Greedy
@@ -278,6 +388,28 @@ export const quizzes = [
       ],
       2,
       'Job `i` delays itself and all `N - i` jobs after it. Swapping two adjacent jobs with `t_i > t_{i+1}` strictly lowers the sum of completion times by `t_i - t_{i+1}`, proving ascending order is uniquely optimal.'
+    ),
+    q(
+      'In a sweep-line algorithm finding the maximum number of overlapping CLOSED intervals `[l, r]` (where `[1, 4]` and `[4, 6]` overlap at `4`), how must start `(l, +1)` and end `(r, -1)` events be tie-broken at the same coordinate?',
+      [
+        'Process ends (`-1`) BEFORE starts (`+1`) at the same coordinate so `[1, 4]` closes before `[4, 6]` opens.',
+        'Tie-breaking order at equal coordinates never changes the maximum overlap count.',
+        'Process starts (`+1`) BEFORE ends (`-1`) at the same coordinate (e.g., sort by `(x, -delta)` or store `(r + 1, -1)`), whereas half-open `[l, r)` intervals process ends (`-1`) BEFORE starts (`+1`).',
+        'Sort by descending coordinate `x` and alternate `+1` and `-1` arbitrarily.'
+      ],
+      2,
+      'For closed intervals `[1, 4]` and `[4, 6]`, both are active at `x = 4` (overlap 2). Sorting `(x, delta)` ascending processes `-1` before `+1` and undercounts as 1; sorting `(x, -delta)` (or putting the end event at `r + 1`) counts the shared endpoint accurately.'
+    ),
+    q(
+      'You walk past `N` potions in order `1..N`, each changing health by `a_i` (positive or negative), and want to drink as many potions as possible while keeping running health `>= 0` at every step. How does a Python `heapq` min-heap solve this in `O(N log N)`?',
+      [
+        'Sort all potions in descending order of `a_i` and drink prefixes until health drops below `0`.',
+        'Push all potions onto a max-heap and undo the largest positive potion whenever health drops below `0`.',
+        'Drink every potion greedily, push negative `a_i` onto a min-heap, and whenever health drops below `0`, pop the smallest (most negative) potion seen so far and undo it to restore health `>= 0`.',
+        'Only drink non-negative potions because taking any negative potion can never improve the final count.'
+      ],
+      2,
+      'Because every potion contributes `+1` to the count regardless of its penalty, undoing the single most negative potion already taken (`heapq.heappop(h)`) maximizes remaining health among all subsets of that size — a provable prefix-exchange (regret greedy) invariant.'
     )
   ],
   // 05_Data_Structures
