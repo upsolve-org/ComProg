@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { cppNotes, optionOrder, quizNotes, stageFor, stages, topicState } from './plan.mjs'
+import { unpackProblems } from './codeforces.mjs'
 import { modulesFor, noiModules, outsideNoi } from './noi.mjs'
 import { quizzes } from './quizzes.mjs'
 import { cppQuizzes } from './quizzes-cpp.mjs'
@@ -67,5 +68,43 @@ test('every lesson is matched with a NOI.PH module, and every module with a less
   for (const course of built) {
     const map = course.at(-1).notes.find(note => note.name === 'noi_training_map.md')
     for (const module of noiModules) assert.ok(map.markdown.includes('| **' + module.name + '**'), module.name)
+  }
+})
+
+test('every taught lesson in chapters 00-11 has >= 3 verified, globally unique Codeforces problems in both courses', async () => {
+  const cfPacked = JSON.parse(await readFile(new URL('./public/codeforces-problems.json', import.meta.url), 'utf8'))
+  const cfById = new Map(unpackProblems(cfPacked).problems.map(p => [p.id, p]))
+  const validTiers = new Set(['Foundation', 'Core', 'Challenge'])
+
+  for (const [index, course] of built.entries()) {
+    const lang = index === 0 ? 'python' : 'cpp'
+    const taughtChapters = course.filter(chapter => chapter.lab)
+    assert.equal(taughtChapters.length, 12, `${lang}: expected 12 taught chapters (00-11)`)
+
+    const seenIds = new Set()
+    let lessonCount = 0
+
+    for (const chapter of taughtChapters) {
+      assert.ok(chapter.recommended?.problems?.length, `${lang}:${chapter.id} has no recommended problems`)
+
+      for (const problem of chapter.recommended.problems) {
+        assert.ok(!seenIds.has(problem.id), `${lang}: duplicate Codeforces problem ID ${problem.id}`)
+        seenIds.add(problem.id)
+
+        const cf = cfById.get(problem.id)
+        assert.ok(cf, `${lang}:${chapter.id} problem ${problem.id} missing from codeforces-problems.json`)
+        assert.ok(problem.name && problem.name !== problem.id, `${lang}:${chapter.id} problem ${problem.id} lacks real title`)
+        assert.ok(cf.solvedCount > 0, `${lang}:${chapter.id} problem ${problem.id} has 0 solves`)
+        assert.ok(validTiers.has(problem.tier), `${lang}:${chapter.id} problem ${problem.id} has invalid tier ${problem.tier}`)
+      }
+
+      for (const note of chapter.notes.filter(n => n.taught)) {
+        lessonCount++
+        const count = chapter.recommended.problems.filter(p => p.note === note.name).length
+        assert.ok(count >= 3, `${lang}:${chapter.id}/${note.name} has only ${count} recommended problems (expected >= 3)`)
+      }
+    }
+
+    assert.equal(lessonCount, 61, `${lang}: expected 61 taught lessons across chapters 00-11`)
   }
 })
