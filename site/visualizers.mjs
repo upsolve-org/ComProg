@@ -264,6 +264,46 @@ export const PRESETS = {
     { items: [[10, 62], [20, 88], [30, 45], [40, 74], [50, 31]], splitKey: 25, insertItem: [25, 95] },
     { items: [[5, 70], [15, 90], [25, 55], [35, 80], [45, 40]], splitKey: 20, insertItem: [20, 65] },
     { items: [[8, 50], [16, 85], [24, 60], [32, 75]], splitKey: 20, insertItem: [20, 30] }
+  ],
+  digit_dp: [
+    { n: 25, target: 5 },
+    { n: 42, target: 6 },
+    { n: 123, target: 4 }
+  ],
+  matrix_exponentiation: [
+    { k: 10 },
+    { k: 13 },
+    { k: 20 }
+  ],
+  dp_optimizations: [
+    { lines: [[3, 0], [1, 3], [0, 2], [-1, 5]], queryX: 2 },
+    { lines: [[2, 1], [1, 4], [-1, 5], [-2, 9]], queryX: 5 },
+    { lines: [[4, -1], [2, 3], [1, 4], [-1, 6]], queryX: 2 }
+  ],
+  euler_paths: [
+    { n: 5, edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 2]] },
+    { n: 5, edges: [[0, 1], [1, 2], [2, 3], [3, 1], [1, 4], [4, 2]] },
+    { n: 6, edges: [[0, 1], [1, 2], [2, 3], [3, 0], [1, 4], [4, 5], [5, 1]] }
+  ],
+  offline_dynamic_connectivity: [
+    { n: 4, q: 4, edges: [[0, 1, 0, 3], [1, 2, 0, 1], [2, 3, 1, 3], [0, 3, 2, 2]] },
+    { n: 5, q: 4, edges: [[0, 1, 0, 2], [2, 3, 0, 3], [1, 2, 1, 2], [3, 4, 2, 3], [0, 4, 0, 1]] },
+    { n: 4, q: 4, edges: [[0, 1, 0, 1], [1, 2, 0, 1], [0, 2, 1, 1], [2, 3, 2, 3]] }
+  ],
+  divisor_block_sums: [
+    { n: 12 },
+    { n: 20 },
+    { n: 30 }
+  ],
+  sprague_grundy: [
+    { n: 9, moves: [1, 3, 4], piles: [5, 7, 9] },
+    { n: 9, moves: [1, 2, 5], piles: [4, 7, 9] },
+    { n: 8, moves: [1, 3, 4], piles: [4, 6, 7] }
+  ],
+  set_and_tree_hashing: [
+    { t1: [-1, 0, 0, 1, 1, 2], t2: [-1, 0, 0, 1, 2, 2] },
+    { t1: [-1, 0, 0, 1, 1, 2], t2: [-1, 0, 0, 0, 1, 1] },
+    { t1: [-1, 0, 0, 1, 1, 2, 5], t2: [-1, 0, 0, 1, 2, 3, 2] }
   ]
 }
 
@@ -309,7 +349,15 @@ export const presetLabels = {
   kmp_prefix_function: preset => '"' + preset.text + '"',
   centroid_decomposition: (_, index) => ['9-node branched tree', '7-node path graph', '8-node star-branched tree'][index] ?? 'Tree',
   persistent_segment_tree: preset => '[' + preset.values.join(', ') + '] · ' + preset.updates.length + ' version(s)',
-  treap: (preset, index) => ['insert (25, 95) becomes root', 'insert (20, 65) mid-priority', 'insert (20, 30) sinks to leaf'][index] ?? 'split ' + preset.splitKey + ' + insert ' + preset.insertItem[0]
+  treap: (preset, index) => ['insert (25, 95) becomes root', 'insert (20, 65) mid-priority', 'insert (20, 30) sinks to leaf'][index] ?? 'split ' + preset.splitKey + ' + insert ' + preset.insertItem[0],
+  digit_dp: preset => 'N = ' + preset.n + ', digit sum S = ' + preset.target,
+  matrix_exponentiation: preset => 'F(' + preset.k + ') · k = ' + preset.k + ' (' + preset.k.toString(2) + '₂)',
+  dp_optimizations: (preset, index) => ['4 lines · 1 pop · x=' + preset.queryX, '4 lines · pop + right ray · x=' + preset.queryX, '4 lines · double pop · x=' + preset.queryX][index] ?? preset.lines.length + ' lines · x=' + preset.queryX,
+  euler_paths: (_, index) => ['5-node bowtie Euler circuit', '5-node Euler trail (2 odd)', '6-node spliced Euler circuit'][index] ?? 'Eulerian graph',
+  offline_dynamic_connectivity: (_, index) => ['4 nodes · 4 edge lifetimes', '5 nodes · 5 lifetimes', '4 nodes · redundant cycle edge'][index] ?? 'Dynamic connectivity',
+  divisor_block_sums: preset => 'n = ' + preset.n + ' · O(√n) blocks',
+  sprague_grundy: (preset, index) => ['moves {1,3,4} · piles [5,7,9] (1st)', 'moves {1,2,5} · piles [4,7,9] (2nd)', 'moves {1,3,4} · piles [4,6,7] (2nd)'][index] ?? 'moves {' + preset.moves.join(',') + '}',
+  set_and_tree_hashing: (_, index) => ['6 nodes · isomorphic (swapped)', '6 nodes · non-isomorphic', '7 nodes · depth-3 isomorphic'][index] ?? 'Two rooted trees'
 }
 
 export default { SVG_NS, Frames, splitNumbers, clampPreset, formatVars, SPEEDS, speedOf, svg, cell, label, viewFrame, drawArray, PRESETS, presetLabels }
@@ -8066,6 +8114,1796 @@ export function renderTreap(g, frame) {
   return { width: totalW, height: footY + 12 }
 }
 
+// ---- lesson: digit_dp (Digit DP pos, sum, tight) ----
+export function parseDigitDp(text) {
+  const nums = (String(text ?? '').match(/-?\d+/g) ?? []).map(Number)
+  if (nums.length !== 2 || nums.some(v => !Number.isInteger(v))) return undefined
+  const [n, target] = nums
+  if (n < 1 || n > 999 || target < 0 || target > 12) return undefined
+  return { n, target }
+}
+
+export function buildDigitDp(preset) {
+  const n = preset.n
+  const S = preset.target
+  const digits = String(n).split('').map(Number)
+  const L = digits.length
+  const view = { n, target: S, digits }
+  const frames = new Frames()
+
+  const dp = Array.from({ length: L + 1 }, () => [new Array(S + 1).fill(0), new Array(S + 1).fill(0)])
+  dp[0][1][0] = 1
+  const snapLayer = layer => [layer[0].slice(), layer[1].slice()]
+
+  frames.push({
+    view,
+    phase: 'init',
+    pos: 0,
+    tight: 1,
+    limit: digits[0],
+    curLayer: snapLayer(dp[0]),
+    nextLayer: snapLayer(dp[1]),
+    activeSrc: [1, 0],
+    updatedDest: [],
+    vars: { N: n, S, pos: 0, tight: 1, 'dp[0][1][0]': 1 },
+    explain: 'Count integers in [0..' + n + '] with digit sum ' + S + '. Start at pos=0 with tight=1 (prefix matches N) and sum=0: dp[0][1][0] = 1.'
+  })
+
+  for (let pos = 0; pos < L; pos++) {
+    const dig = digits[pos]
+    for (const tight of [1, 0]) {
+      const limit = tight ? dig : 9
+      const nonzeroS = []
+      for (let s = 0; s <= S; s++) {
+        if (dp[pos][tight][s] > 0) nonzeroS.push(s)
+      }
+      if (!nonzeroS.length) continue
+
+      const applyS = (sList, batchMode) => {
+        const updated = []
+        let addedTotal = 0
+        for (const s of sList) {
+          const ways = dp[pos][tight][s]
+          for (let d = 0; d <= limit; d++) {
+            const ns = s + d
+            if (ns > S) break
+            const nt = (tight && d === limit) ? 1 : 0
+            dp[pos + 1][nt][ns] += ways
+            updated.push([nt, ns])
+            addedTotal += ways
+          }
+        }
+        const firstS = sList[0]
+        const maxD = Math.min(limit, S - firstS)
+        const explainText = batchMode
+          ? 'pos=' + pos + ', tight=' + tight + ' (d ∈ 0..' + limit + '): transition remaining sums [' + sList.join(', ') + '] into pos=' + (pos + 1) + ' (+' + addedTotal + ' ways).'
+          : 'pos=' + pos + ' (N[' + pos + ']=' + dig + '), tight=' + tight + ', sum=' + firstS + ' (ways=' + dp[pos][tight][firstS] + '): loop d=0..' + maxD + ' (limit=' + limit + ') → adds to dp[' + (pos + 1) + '].'
+        frames.push({
+          view,
+          phase: 'step',
+          pos,
+          tight,
+          limit,
+          maxUsedD: batchMode ? limit : maxD,
+          curLayer: snapLayer(dp[pos]),
+          nextLayer: snapLayer(dp[pos + 1]),
+          activeSrc: [tight, firstS],
+          activeSrcList: sList.map(s => [tight, s]),
+          updatedDest: updated,
+          vars: { pos, digitN: dig, tight, limit, srcSum: batchMode ? sList.join(',') : firstS, ways: dp[pos][tight][firstS] },
+          explain: explainText
+        })
+      }
+
+      if (nonzeroS.length <= 5) {
+        for (const s of nonzeroS) applyS([s], false)
+      } else {
+        for (const s of nonzeroS.slice(0, 3)) applyS([s], false)
+        applyS(nonzeroS.slice(3), true)
+      }
+    }
+  }
+
+  const answer = dp[L][0][S] + dp[L][1][S]
+  const matches = []
+  for (let x = 0; x <= n; x++) {
+    let rem = x
+    let sum = 0
+    while (rem > 0) { sum += rem % 10; rem = Math.floor(rem / 10) }
+    if (sum === S) matches.push(x)
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    pos: L,
+    tight: null,
+    limit: -1,
+    curLayer: snapLayer(dp[L]),
+    nextLayer: snapLayer(dp[L]),
+    activeSrc: null,
+    updatedDest: [[0, S], [1, S]],
+    answer,
+    matches,
+    vars: { N: n, S, 'dp[L][0][S]': dp[L][0][S], 'dp[L][1][S]': dp[L][1][S], answer },
+    explain: 'Done: dp[' + L + '][0][' + S + '] + dp[' + L + '][1][' + S + '] = ' + dp[L][0][S] + ' + ' + dp[L][1][S] + ' = ' + answer + ' valid integer(s) in [0..' + n + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: answer + ' numbers with sum ' + S,
+    answer,
+    digits,
+    target: S,
+    dp
+  }
+}
+
+export function renderDigitDp(g, frame) {
+  const { n, target: S, digits } = frame.view
+  const L = digits.length
+  const totalW = 480
+
+  // Top strip: decimal digits of N + target S badge
+  label(g, 48, 25, 'N = ' + n, 'is-bright')
+  const digStartX = 112
+  digits.forEach((d, idx) => {
+    const x = digStartX + idx * 36
+    const isPos = frame.phase !== 'done' && frame.pos === idx
+    const isPast = frame.phase === 'done' || idx < frame.pos
+    cell(g, x, 10, 30, 24, d, isPos ? 'is-active' : isPast ? 'is-good' : 'is-alt')
+    label(g, x + 15, 45, isPos ? 'pos' : 'p' + idx, isPos ? 'is-bright' : 'is-muted')
+  })
+
+  const badgeX = 338
+  cell(g, badgeX, 10, 126, 24, 'target S = ' + S, frame.phase === 'done' ? 'is-good' : 'is-window')
+
+  // Allowed digit loop strip 0..9
+  const loopY = 64
+  label(g, 38, loopY + 13, 'd loop:', 'is-muted')
+  for (let d = 0; d <= 9; d++) {
+    const x = 76 + d * 39
+    let cls = 'is-dim'
+    if (frame.phase !== 'done') {
+      if (d <= frame.limit) {
+        if (frame.tight === 1 && d === frame.limit) cls = 'is-active'
+        else cls = 'is-good'
+      }
+    }
+    cell(g, x, loopY, 33, 22, d, cls)
+  }
+  const limCaption = frame.phase === 'done'
+    ? 'All ' + L + ' decimal positions processed'
+    : 'tight=' + frame.tight + ' → allowed digits 0..' + frame.limit + (frame.tight === 1 ? ' (d=' + frame.limit + ' keeps tight=1)' : ' (all keep tight=0)')
+  label(g, totalW / 2, loopY + 35, limCaption, 'is-muted')
+
+  // DP State Table: columns sum = 0..S
+  const cols = S + 1
+  const tableLeft = 74
+  const availW = 392
+  const stride = Math.min(34, Math.floor(availW / cols))
+  const cellW = stride - 3
+  const cellH = 22
+  const startX = tableLeft + Math.floor((availW - cols * stride) / 2)
+
+  const srcSet = new Set((frame.activeSrcList ?? (frame.activeSrc ? [frame.activeSrc] : [])).map(([t, s]) => t + ':' + s))
+  const dstSet = new Set((frame.updatedDest ?? []).map(([t, s]) => t + ':' + s))
+
+  // Header row: sum indices
+  const tblY = 122
+  label(g, 36, tblY - 4, 'sum →', 'is-muted')
+  for (let s = 0; s <= S; s++) {
+    label(g, startX + s * stride + cellW / 2, tblY - 4, s, s === S ? 'is-bright' : 'is-muted')
+  }
+
+  const drawLayerRows = (layer, y0, tagPrefix, isDest) => {
+    const rowOrder = [1, 0]
+    rowOrder.forEach((t, rIdx) => {
+      const ry = y0 + rIdx * (cellH + 4)
+      label(g, 36, ry + 14, tagPrefix + ' t=' + t, 'is-muted')
+      for (let s = 0; s <= S; s++) {
+        const val = layer[t][s]
+        let cls = val > 0 ? 'is-alt' : 'is-dim'
+        if (!isDest && srcSet.has(t + ':' + s)) cls = 'is-active'
+        if (isDest && dstSet.has(t + ':' + s)) cls = frame.phase === 'done' ? 'is-active' : 'is-good'
+        cell(g, startX + s * stride, ry, cellW, cellH, val, cls)
+      }
+    })
+  }
+
+  let footY = tblY + 62
+  if (frame.phase === 'done') {
+    drawLayerRows(frame.curLayer, tblY + 4, 'dp[' + L + ']', true)
+    footY = tblY + 74
+  } else {
+    drawLayerRows(frame.curLayer, tblY + 4, 'p=' + frame.pos, false)
+    const nextY = tblY + 66
+    g.append(svg('line', { x1: 14, y1: nextY - 8, x2: totalW - 14, y2: nextY - 8, stroke: '#2f2f2f', 'stroke-width': 1 }))
+    drawLayerRows(frame.nextLayer, nextY, 'p=' + (frame.pos + 1), true)
+    footY = nextY + 68
+  }
+
+  const sampleStr = frame.phase === 'done'
+    ? 'answer = ' + frame.answer + (frame.matches.length ? ' (e.g. ' + frame.matches.slice(0, 6).join(', ') + (frame.matches.length > 6 ? '…' : '') + ')' : '')
+    : 'top rows = current dp[pos] · bottom rows = accumulating dp[pos+1]'
+  label(g, totalW / 2, footY, sampleStr, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: matrix_exponentiation (2x2 Fibonacci M^k) ----
+export function parseMatrixExp(text) {
+  const nums = (String(text ?? '').match(/-?\d+/g) ?? []).map(Number)
+  if (nums.length !== 1 || !Number.isInteger(nums[0])) return undefined
+  const k = nums[0]
+  if (k < 1 || k > 40) return undefined
+  return { k }
+}
+
+function matMul2(a, b) {
+  return [
+    [a[0][0] * b[0][0] + a[0][1] * b[1][0], a[0][0] * b[0][1] + a[0][1] * b[1][1]],
+    [a[1][0] * b[0][0] + a[1][1] * b[1][0], a[1][0] * b[0][1] + a[1][1] * b[1][1]]
+  ]
+}
+
+export function buildMatrixExp(preset) {
+  const k = preset.k
+  const bits = k.toString(2).split('').map(Number) // MSB at index 0, LSB at bits.length - 1
+  const numBits = bits.length
+  const view = { k, bits }
+  const frames = new Frames()
+
+  let res = [[1, 0], [0, 1]]
+  let base = [[1, 1], [1, 0]]
+  let accExp = 0
+  const cloneM = m => [m[0].slice(), m[1].slice()]
+
+  frames.push({
+    view,
+    phase: 'init',
+    bitIdx: -1,
+    accExp,
+    baseExp: 1,
+    res: cloneM(res),
+    base: cloneM(base),
+    op: 'init',
+    vars: { k, binary: k.toString(2), accExp: 0, baseExp: 1 },
+    explain: 'Compute M^' + k + ' using binary exponentiation (' + k + ' = ' + k.toString(2) + '₂): start with res = I and base = M = [[1,1],[1,0]].'
+  })
+
+  for (let b = 0; b < numBits; b++) {
+    const bit = (k >> b) & 1
+    const baseExp = 1 << b
+    if (bit === 1) {
+      res = matMul2(res, base)
+      accExp += baseExp
+      frames.push({
+        view,
+        phase: 'mul',
+        bitIdx: b,
+        bitVal: 1,
+        accExp,
+        baseExp,
+        res: cloneM(res),
+        base: cloneM(base),
+        op: 'multiply',
+        vars: { bit: '2^' + b + '=' + baseExp, bitVal: 1, accExp, 'res[0][1]': res[0][1] },
+        explain: 'Bit ' + b + ' (weight ' + baseExp + ') is 1: multiply res ← res × M^' + baseExp + ' so res now equals M^' + accExp + ' (F(' + accExp + ') = ' + res[0][1] + ').'
+      })
+    } else {
+      frames.push({
+        view,
+        phase: 'skip',
+        bitIdx: b,
+        bitVal: 0,
+        accExp,
+        baseExp,
+        res: cloneM(res),
+        base: cloneM(base),
+        op: 'skip',
+        vars: { bit: '2^' + b + '=' + baseExp, bitVal: 0, accExp, 'res[0][1]': res[0][1] },
+        explain: 'Bit ' + b + ' (weight ' + baseExp + ') is 0: skip multiplying into res (stays M^' + accExp + ').'
+      })
+    }
+
+    if (b < numBits - 1) {
+      base = matMul2(base, base)
+      const nextExp = 1 << (b + 1)
+      frames.push({
+        view,
+        phase: 'square',
+        bitIdx: b,
+        bitVal: bit,
+        accExp,
+        baseExp: nextExp,
+        res: cloneM(res),
+        base: cloneM(base),
+        op: 'square',
+        vars: { step: 'square base', baseExp: nextExp, 'base[0][1]': base[0][1], accExp },
+        explain: 'Square base ← base × base to advance from M^' + baseExp + ' to M^' + nextExp + ' in O(d³) = 8 multiplications.'
+      })
+    }
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    bitIdx: numBits,
+    accExp: k,
+    baseExp: 1 << (numBits - 1),
+    res: cloneM(res),
+    base: cloneM(base),
+    op: 'done',
+    vars: { k, 'F(k)': res[0][1], 'F(k+1)': res[0][0], 'F(k-1)': res[1][1], steps: numBits },
+    explain: 'Finished in ' + numBits + ' bit steps (O(log k)): M^' + k + ' gives F(' + k + ') = res[0][1] = ' + res[0][1] + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'F(' + k + ') = ' + res[0][1],
+    k,
+    fk: res[0][1],
+    matrix: cloneM(res)
+  }
+}
+
+function drawMatrix2x2(g, x, y, mat, title, { highlightRes = false, highlightFk = false, highlightBase = false } = {}) {
+  const cw = 72
+  const ch = 28
+  const gap = 4
+  const totalW = cw * 2 + gap
+  const totalH = ch * 2 + gap
+  label(g, x + totalW / 2, y - 8, title, highlightRes || highlightBase ? 'is-bright' : 'is-muted')
+  // Square brackets via polyline (no rx)
+  const bxL = x - 6
+  const bxR = x + totalW + 6
+  const stroke = highlightRes || highlightFk ? '#46c94c' : highlightBase ? '#a1a1aa' : '#52525b'
+  g.append(svg('polyline', {
+    points: `${bxL + 5},${y - 2} ${bxL},${y - 2} ${bxL},${y + totalH + 2} ${bxL + 5},${y + totalH + 2}`,
+    fill: 'none', stroke, 'stroke-width': 1.8
+  }))
+  g.append(svg('polyline', {
+    points: `${bxR - 5},${y - 2} ${bxR},${y - 2} ${bxR},${y + totalH + 2} ${bxR - 5},${y + totalH + 2}`,
+    fill: 'none', stroke, 'stroke-width': 1.8
+  }))
+
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 2; c++) {
+      let cls = 'is-alt'
+      if (highlightFk && r === 0 && c === 1) cls = 'is-active'
+      else if (highlightRes) cls = 'is-good'
+      else if (highlightBase) cls = 'is-window'
+      cell(g, x + c * (cw + gap), y + r * (ch + gap), cw, ch, mat[r][c], cls)
+    }
+  }
+}
+
+export function renderMatrixExp(g, frame) {
+  const { k, bits } = frame.view
+  const totalW = 480
+  const numBits = bits.length
+
+  // Top: binary representation of k (MSB left, LSB right)
+  label(g, totalW / 2, 14, 'Exponent k = ' + k + ' in binary (scan LSB → MSB)', 'is-muted')
+  const bw = 46
+  const bStride = 52
+  const startX = Math.round((totalW - (numBits * bStride - 6)) / 2)
+  bits.forEach((bitVal, idx) => {
+    const b = numBits - 1 - idx // power of 2 index
+    const x = startX + idx * bStride
+    const isCur = frame.bitIdx === b
+    const isDone = frame.bitIdx > b
+    let cls = 'is-alt'
+    if (isCur) cls = bitVal === 1 ? 'is-active' : 'is-window'
+    else if (isDone) cls = bitVal === 1 ? 'is-good' : 'is-dim'
+    cell(g, x, 24, bw, 24, bitVal, cls)
+    label(g, x + bw / 2, 60, '2^' + b + '=' + (1 << b), isCur ? 'is-bright' : 'is-muted')
+  })
+
+  // Middle: res and base 2x2 matrices
+  const matY = 92
+  drawMatrix2x2(g, 34, matY, frame.res, 'res = M^' + frame.accExp, {
+    highlightRes: frame.op === 'multiply',
+    highlightFk: frame.phase === 'done'
+  })
+
+  // Center operator badge
+  const midX = 240
+  const opText = frame.op === 'multiply' ? 'res × base'
+    : frame.op === 'square' ? 'base ← base²'
+      : frame.op === 'skip' ? 'bit = 0 (skip)'
+        : frame.op === 'done' ? 'F(' + k + ') = ' + frame.res[0][1]
+          : 'init'
+  const opCls = frame.op === 'multiply' || frame.op === 'done' ? 'is-good'
+    : frame.op === 'square' ? 'is-active' : 'is-muted'
+  label(g, midX, matY + 26, opText, opCls)
+  if (frame.op === 'multiply') {
+    label(g, midX, matY + 42, '← mul', 'is-good')
+  } else if (frame.op === 'square') {
+    label(g, midX, matY + 42, 'square →', 'is-bright')
+  }
+
+  drawMatrix2x2(g, 298, matY, frame.base, 'base = M^' + frame.baseExp, {
+    highlightBase: frame.op === 'square' || frame.op === 'multiply'
+  })
+
+  const footY = 180
+  const foot = frame.phase === 'done'
+    ? 'M^' + k + ' = [[F(' + (k + 1) + '), F(' + k + ')], [F(' + k + '), F(' + (k - 1) + ')]] → F(' + k + ') = ' + frame.res[0][1]
+    : 'M = [[1, 1], [1, 0]] · each squaring doubles the exponent in O(1) ops'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: dp_optimizations (Convex Hull Trick — Lower Envelope) ----
+export function parseCht(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const tokens = parts[0].split(/\s+/).filter(Boolean)
+  if (tokens.length < 3 || tokens.length > 6) return undefined
+  const lines = []
+  for (const tok of tokens) {
+    const m = tok.match(/^(-?\d+),(-?\d+)$/)
+    if (!m) return undefined
+    const slope = Number(m[1])
+    const intercept = Number(m[2])
+    if (slope < -8 || slope > 8 || intercept < -15 || intercept > 20) return undefined
+    if (lines.length && slope >= lines[lines.length - 1][0]) return undefined // strictly decreasing slopes
+    lines.push([slope, intercept])
+  }
+  const qx = Number(parts[1])
+  if (!Number.isFinite(qx) || qx < -4 || qx > 8) return undefined
+  return { lines, queryX: qx }
+}
+
+function chtIntersectX(a, b) {
+  return (b.c - a.c) / (a.m - b.m)
+}
+
+function chtDominated(a, b, c) {
+  // Slopes strictly decreasing: a.m > b.m > c.m -> (a.m - b.m) > 0 and (a.m - c.m) > 0
+  return (c.c - a.c) * (a.m - b.m) <= (b.c - a.c) * (a.m - c.m)
+}
+
+function fmtLine(l) {
+  const mPart = l.m === 0 ? '' : l.m === 1 ? 'x' : l.m === -1 ? '-x' : l.m + 'x'
+  const cPart = l.c === 0 ? (mPart ? '' : '0') : mPart ? (l.c > 0 ? '+' + l.c : String(l.c)) : String(l.c)
+  return 'L' + l.id + ': ' + mPart + cPart
+}
+
+export function buildCht(preset) {
+  const lines = preset.lines.map(([m, c], id) => ({ id, m, c }))
+  const queryX = preset.queryX
+  const frames = new Frames()
+
+  // Compute plot window covering all meaningful intersections + queryX
+  const xs = [queryX, -1, 5]
+  for (let i = 0; i < lines.length; i++) {
+    for (let j = i + 1; j < lines.length; j++) {
+      const ix = chtIntersectX(lines[i], lines[j])
+      if (ix >= -4 && ix <= 10) xs.push(ix)
+    }
+  }
+  const xMin = Math.floor(Math.min(...xs)) - 1
+  const xMax = Math.ceil(Math.max(...xs)) + 1
+  const ys = []
+  for (const l of lines) {
+    ys.push(l.m * xMin + l.c, l.m * xMax + l.c, l.m * queryX + l.c)
+  }
+  const yMin = Math.max(-12, Math.floor(Math.min(...ys)) - 1)
+  const yMax = Math.min(18, Math.ceil(Math.max(...ys)) + 1)
+
+  const view = { lines, queryX, xMin, xMax, yMin, yMax }
+  const hull = []
+  const popped = []
+  const snapHull = () => hull.map(l => ({ ...l }))
+
+  frames.push({
+    view,
+    phase: 'init',
+    hull: [],
+    popped: [],
+    incoming: null,
+    vars: { lines: lines.length, queryX, hullSize: 0 },
+    explain: 'Convex Hull Trick maintains the lower envelope of lines with decreasing slopes in a monotone deque, then queries min y at x = ' + queryX + '.'
+  })
+
+  for (const line of lines) {
+    frames.push({
+      view,
+      phase: 'consider',
+      hull: snapHull(),
+      popped: popped.slice(),
+      incoming: { ...line },
+      vars: { insert: fmtLine(line), hull: hull.map(l => 'L' + l.id) },
+      explain: 'Insert ' + fmtLine(line) + ' (slope ' + line.m + '): check whether it dominates the back of the hull deque.'
+    })
+
+    while (hull.length >= 2 && chtDominated(hull[hull.length - 2], hull[hull.length - 1], line)) {
+      const a = hull[hull.length - 2]
+      const b = hull[hull.length - 1]
+      const xab = chtIntersectX(a, b)
+      const xac = chtIntersectX(a, line)
+      hull.pop()
+      popped.push(b.id)
+      frames.push({
+        view,
+        phase: 'pop',
+        hull: snapHull(),
+        popped: popped.slice(),
+        poppedNow: { ...b },
+        incoming: { ...line },
+        testPts: [
+          { x: xab, y: a.m * xab + a.c, label: 'x(L' + a.id + ',L' + b.id + ')' },
+          { x: xac, y: a.m * xac + a.c, label: 'x(L' + a.id + ',L' + line.id + ')' }
+        ],
+        vars: { popped: 'L' + b.id, 'x(a,c)': Number(xac.toFixed(2)), 'x(a,b)': Number(xab.toFixed(2)), hull: hull.map(l => 'L' + l.id) },
+        explain: 'Pop dominated L' + b.id + ': x(L' + a.id + ', L' + line.id + ') = ' + xac.toFixed(2) + ' ≤ x(L' + a.id + ', L' + b.id + ') = ' + xab.toFixed(2) + ', so L' + b.id + ' never lies on the lower envelope.'
+      })
+    }
+
+    hull.push(line)
+    frames.push({
+      view,
+      phase: 'push',
+      hull: snapHull(),
+      popped: popped.slice(),
+      incoming: { ...line },
+      vars: { pushed: 'L' + line.id, hull: hull.map(l => 'L' + l.id), popped: popped.map(id => 'L' + id) },
+      explain: 'Append ' + fmtLine(line) + ' to hull deque → active lower envelope has ' + hull.length + ' line(s): [' + hull.map(l => 'L' + l.id).join(', ') + '].'
+    })
+  }
+
+  // Answer queryX on the lower envelope
+  let bestLine = hull[0]
+  let bestVal = bestLine.m * queryX + bestLine.c
+  for (let i = 1; i < hull.length; i++) {
+    const val = hull[i].m * queryX + hull[i].c
+    if (val < bestVal) {
+      bestVal = val
+      bestLine = hull[i]
+    }
+  }
+
+  frames.push({
+    view,
+    phase: 'query',
+    hull: snapHull(),
+    popped: popped.slice(),
+    queryX,
+    bestLine: { ...bestLine },
+    bestVal,
+    vars: { queryX, bestLine: fmtLine(bestLine), minVal: bestVal, hullSize: hull.length },
+    explain: 'Query x = ' + queryX + ' on lower envelope: optimal line is ' + fmtLine(bestLine) + ' giving y = ' + bestLine.m + '·' + queryX + (bestLine.c >= 0 ? ' + ' + bestLine.c : ' − ' + Math.abs(bestLine.c)) + ' = ' + bestVal + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'min at x=' + queryX + ' is ' + bestVal + ' (L' + bestLine.id + ')',
+    hull: snapHull(),
+    popped: popped.slice(),
+    bestVal,
+    bestLineId: bestLine.id,
+    queryX
+  }
+}
+
+function clipLineToBox(m, c, xMin, xMax, yMin, yMax) {
+  const pts = []
+  const addIfIn = (x, y) => {
+    if (x >= xMin - 1e-9 && x <= xMax + 1e-9 && y >= yMin - 1e-9 && y <= yMax + 1e-9) {
+      if (!pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 1e-5)) pts.push([x, y])
+    }
+  }
+  addIfIn(xMin, m * xMin + c)
+  addIfIn(xMax, m * xMax + c)
+  if (Math.abs(m) > 1e-9) {
+    addIfIn((yMin - c) / m, yMin)
+    addIfIn((yMax - c) / m, yMax)
+  }
+  if (pts.length < 2) return null
+  pts.sort((a, b) => a[0] - b[0])
+  return [pts[0], pts[pts.length - 1]]
+}
+
+export function renderCht(g, frame) {
+  const { lines, queryX, xMin, xMax, yMin, yMax } = frame.view
+  const totalW = 484
+  const plotX = 34
+  const plotY = 20
+  const plotW = 290
+  const plotH = 186
+  const sx = x => plotX + ((x - xMin) / (xMax - xMin)) * plotW
+  const sy = y => plotY + plotH - ((y - yMin) / (yMax - yMin)) * plotH
+
+  // Plot frame
+  g.append(svg('rect', { x: plotX, y: plotY, width: plotW, height: plotH, fill: '#171717', stroke: '#3f3f46', 'stroke-width': 1 }))
+  label(g, plotX + plotW / 2, 13, '2D Lower Envelope (y = m·x + c)', 'is-muted')
+
+  // Axes if inside box
+  if (xMin <= 0 && xMax >= 0) {
+    const ax = sx(0)
+    g.append(svg('line', { x1: ax.toFixed(1), y1: plotY, x2: ax.toFixed(1), y2: plotY + plotH, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  }
+  if (yMin <= 0 && yMax >= 0) {
+    const ay = sy(0)
+    g.append(svg('line', { x1: plotX, y1: ay.toFixed(1), x2: plotX + plotW, y2: ay.toFixed(1), stroke: '#2f2f2f', 'stroke-width': 1 }))
+  }
+
+  // Axis ticks
+  for (let xv = Math.ceil(xMin); xv <= Math.floor(xMax); xv += Math.max(1, Math.ceil((xMax - xMin) / 6))) {
+    label(g, sx(xv), plotY + plotH + 13, xv, 'is-muted')
+  }
+  label(g, 18, plotY + 8, yMax, 'is-muted')
+  label(g, 18, plotY + plotH, yMin, 'is-muted')
+
+  const hullSet = new Set(frame.hull.map(l => l.id))
+  const poppedSet = new Set(frame.popped)
+
+  // Draw all lines softly
+  for (const l of lines) {
+    const seg = clipLineToBox(l.m, l.c, xMin, xMax, yMin, yMax)
+    if (!seg) continue
+    const isPopNow = frame.poppedNow?.id === l.id
+    const isPop = poppedSet.has(l.id)
+    const isInc = frame.incoming?.id === l.id && frame.phase === 'consider'
+    const isInHull = hullSet.has(l.id)
+    const attrs = {
+      x1: sx(seg[0][0]).toFixed(1),
+      y1: sy(seg[0][1]).toFixed(1),
+      x2: sx(seg[1][0]).toFixed(1),
+      y2: sy(seg[1][1]).toFixed(1),
+      stroke: isPopNow ? '#f26b61' : isInc ? '#f3ede0' : isInHull ? '#52525b' : '#2f2f35',
+      'stroke-width': isPopNow ? 2 : isInc ? 1.8 : 1
+    }
+    if (isPop || isPopNow) attrs['stroke-dasharray'] = '4 3'
+    g.append(svg('line', attrs))
+  }
+
+  // Draw highlighted green lower envelope segments of active hull
+  if (frame.hull.length > 0) {
+    const breaks = [xMin]
+    for (let i = 0; i < frame.hull.length - 1; i++) {
+      const ix = chtIntersectX(frame.hull[i], frame.hull[i + 1])
+      breaks.push(Math.max(xMin, Math.min(xMax, ix)))
+    }
+    breaks.push(xMax)
+    for (let i = 0; i < frame.hull.length; i++) {
+      const l = frame.hull[i]
+      const x1 = breaks[i]
+      const x2 = breaks[i + 1]
+      if (x2 <= x1 + 1e-6) continue
+      const seg = clipLineToBox(l.m, l.c, x1, x2, yMin, yMax)
+      if (!seg) continue
+      const isWinner = frame.phase === 'query' && frame.bestLine?.id === l.id
+      g.append(svg('line', {
+        x1: sx(seg[0][0]).toFixed(1),
+        y1: sy(seg[0][1]).toFixed(1),
+        x2: sx(seg[1][0]).toFixed(1),
+        y2: sy(seg[1][1]).toFixed(1),
+        stroke: '#46c94c',
+        'stroke-width': isWinner ? 3.2 : 2.3
+      }))
+    }
+    // Intersection vertices on envelope
+    for (let i = 0; i < frame.hull.length - 1; i++) {
+      const ix = chtIntersectX(frame.hull[i], frame.hull[i + 1])
+      const iy = frame.hull[i].m * ix + frame.hull[i].c
+      if (ix >= xMin && ix <= xMax && iy >= yMin && iy <= yMax) {
+        g.append(svg('circle', { cx: sx(ix).toFixed(1), cy: sy(iy).toFixed(1), r: 3.5, fill: '#171717', stroke: '#46c94c', 'stroke-width': 1.8 }))
+      }
+    }
+  }
+
+  // Query vertical line and winning point
+  if (frame.phase === 'query') {
+    const qpx = sx(queryX)
+    const qpy = sy(frame.bestVal)
+    g.append(svg('line', {
+      x1: qpx.toFixed(1), y1: plotY, x2: qpx.toFixed(1), y2: plotY + plotH,
+      stroke: '#f3ede0', 'stroke-dasharray': '3 3', 'stroke-width': 1.2
+    }))
+    if (frame.bestVal >= yMin && frame.bestVal <= yMax) {
+      g.append(svg('circle', { cx: qpx.toFixed(1), cy: qpy.toFixed(1), r: 5, fill: '#46c94c', stroke: '#f3ede0', 'stroke-width': 1.6 }))
+    }
+  }
+
+  // Right pane: Deque hull[]
+  const rx = 340
+  const rw = 134
+  label(g, rx + rw / 2, 13, 'Monotone Deque', 'is-bright')
+  lines.forEach((l, idx) => {
+    const y = 24 + idx * 28
+    const isWin = frame.phase === 'query' && frame.bestLine?.id === l.id
+    const isPopNow = frame.poppedNow?.id === l.id
+    const isPop = poppedSet.has(l.id)
+    const isIn = hullSet.has(l.id)
+    const isInc = frame.incoming?.id === l.id && frame.phase === 'consider'
+    let cls = 'is-dim'
+    if (isWin) cls = 'is-active'
+    else if (isPopNow) cls = 'is-bad'
+    else if (isInc) cls = 'is-window'
+    else if (isIn) cls = 'is-good'
+    const tag = isPopNow ? fmtLine(l) + ' ×' : isPop ? fmtLine(l) + ' (pop)' : fmtLine(l)
+    cell(g, rx, y, rw, 23, tag, cls)
+  })
+
+  const footY = 232
+  const foot = frame.phase === 'query'
+    ? 'x = ' + queryX + ' → optimal ' + fmtLine(frame.bestLine) + ' = ' + frame.bestVal
+    : 'green = active lower envelope · red dashed = dominated popped line'
+  label(g, totalW / 2, footY, foot, frame.phase === 'query' || frame.phase === 'pop' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: euler_paths (Hierholzer's Eulerian Path / Circuit) ----
+export function parseEulerPath(text) {
+  const m = String(text ?? '').trim().match(/^(\d+)\s*:\s*(.+)$/)
+  if (!m) return undefined
+  const n = Number(m[1])
+  if (!Number.isInteger(n) || n < 3 || n > 7) return undefined
+  const tokens = m[2].trim().split(/[\s,;]+/).filter(Boolean)
+  if (tokens.length < 3 || tokens.length > 10) return undefined
+  const edges = []
+  const deg = new Array(n).fill(0)
+  const adj = Array.from({ length: n }, () => [])
+  for (const tok of tokens) {
+    const em = tok.match(/^(\d+)-(\d+)$/)
+    if (!em) return undefined
+    const u = Number(em[1])
+    const v = Number(em[2])
+    if (u < 0 || u >= n || v < 0 || v >= n || u === v) return undefined
+    edges.push([u, v])
+    deg[u]++
+    deg[v]++
+    adj[u].push(v)
+    adj[v].push(u)
+  }
+  const odd = deg.filter(d => d % 2 === 1).length
+  if (odd !== 0 && odd !== 2) return undefined
+  // Verify all non-isolated vertices lie in one connected component
+  const first = deg.findIndex(d => d > 0)
+  if (first === -1) return undefined
+  const vis = new Array(n).fill(false)
+  const q = [first]
+  vis[first] = true
+  while (q.length) {
+    const u = q.shift()
+    for (const v of adj[u]) if (!vis[v]) { vis[v] = true; q.push(v) }
+  }
+  for (let i = 0; i < n; i++) if (deg[i] > 0 && !vis[i]) return undefined
+  return { n, edges }
+}
+
+export function buildEulerPath(preset) {
+  const n = preset.n
+  const edges = preset.edges.map(([u, v]) => [u, v])
+  const m = edges.length
+  const deg = new Array(n).fill(0)
+  const adj = Array.from({ length: n }, () => [])
+  edges.forEach(([u, v], eid) => {
+    deg[u]++
+    deg[v]++
+    adj[u].push({ to: v, eid })
+    adj[v].push({ to: u, eid })
+  })
+  for (let i = 0; i < n; i++) adj[i].sort((a, b) => a.to - b.to || a.eid - b.eid)
+
+  const oddNodes = []
+  for (let i = 0; i < n; i++) if (deg[i] % 2 === 1) oddNodes.push(i)
+  const isCircuit = oddNodes.length === 0
+  const start = oddNodes.length ? oddNodes[0] : deg.findIndex(d => d > 0)
+
+  // Deterministic circular layout on left pane
+  const cx = 152
+  const cy = 112
+  const rad = 74
+  const pos = Array.from({ length: n }, (_, i) => {
+    const ang = -Math.PI / 2 + (2 * Math.PI * i) / n
+    return [cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]
+  })
+  const view = { n, edges, deg, oddNodes, isCircuit, start, pos }
+  const frames = new Frames()
+
+  const used = new Array(m).fill(false)
+  const ptr = new Array(n).fill(0)
+  const st = [start]
+  const revCircuit = []
+
+  frames.push({
+    view,
+    phase: 'init',
+    used: used.slice(),
+    activeEdge: -1,
+    activeNode: start,
+    st: st.slice(),
+    revCircuit: [],
+    walk: [],
+    vars: { mode: isCircuit ? 'Euler circuit' : 'Euler trail', oddNodes: oddNodes.length ? oddNodes : 'none', start, edgesLeft: m },
+    explain: (isCircuit ? 'All vertices have even degree → Euler circuit.' : 'Two odd-degree endpoints (' + oddNodes.join(', ') + ') → Euler trail.') + ' Push start vertex ' + start + ' onto st[].'
+  })
+
+  while (st.length > 0) {
+    const u = st[st.length - 1]
+    while (ptr[u] < adj[u].length && used[adj[u][ptr[u]].eid]) ptr[u]++
+    if (ptr[u] < adj[u].length) {
+      const { to: v, eid } = adj[u][ptr[u]++]
+      used[eid] = true
+      st.push(v)
+      const left = used.filter(x => !x).length
+      frames.push({
+        view,
+        phase: 'advance',
+        used: used.slice(),
+        activeEdge: eid,
+        activeNode: v,
+        st: st.slice(),
+        revCircuit: revCircuit.slice(),
+        walk: [],
+        vars: { at: u, takeEdge: u + '-' + v, push: v, stackLen: st.length, edgesLeft: left },
+        explain: 'From st top ' + u + ', consume unused edge ' + u + '–' + v + ' and push ' + v + ' onto st[].'
+      })
+    } else {
+      st.pop()
+      revCircuit.push(u)
+      frames.push({
+        view,
+        phase: 'pop',
+        used: used.slice(),
+        activeEdge: -1,
+        activeNode: u,
+        st: st.slice(),
+        revCircuit: revCircuit.slice(),
+        walk: [],
+        vars: { stuckAt: u, popToCircuit: u, circuitLen: revCircuit.length, stackLen: st.length },
+        explain: 'Vertex ' + u + ' has no unused incident edges: pop ' + u + ' from st[] and append to circuit[] (backtracking splices side loops).'
+      })
+    }
+  }
+
+  const walk = revCircuit.slice().reverse()
+  frames.push({
+    view,
+    phase: 'done',
+    used: used.slice(),
+    activeEdge: -1,
+    activeNode: walk[walk.length - 1],
+    st: [],
+    revCircuit: revCircuit.slice(),
+    walk: walk.slice(),
+    vars: { mode: isCircuit ? 'circuit' : 'trail', edgesUsed: m + '/' + m, walk: walk.join('→') },
+    explain: 'Reverse circuit[] to obtain the final Eulerian ' + (isCircuit ? 'circuit' : 'trail') + ' visiting all ' + m + ' edges once: ' + walk.join(' → ') + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: (isCircuit ? 'circuit ' : 'trail ') + walk.join('→'),
+    walk,
+    isCircuit,
+    start,
+    edges,
+    edgeCount: m
+  }
+}
+
+export function renderEulerPath(g, frame) {
+  const { n, edges, deg, oddNodes, pos } = frame.view
+  const totalW = 484
+  const oddSet = new Set(oddNodes)
+
+  label(g, 152, 14, 'Eulerian Graph (Hierholzer DFS)', 'is-muted')
+
+  // Group parallel edges for gentle curved separation if present
+  const pairCount = new Map()
+  const pairSeen = new Map()
+  for (const [u, v] of edges) {
+    const key = Math.min(u, v) + '-' + Math.max(u, v)
+    pairCount.set(key, (pairCount.get(key) ?? 0) + 1)
+  }
+
+  edges.forEach(([u, v], eid) => {
+    const key = Math.min(u, v) + '-' + Math.max(u, v)
+    const total = pairCount.get(key)
+    const idx = pairSeen.get(key) ?? 0
+    pairSeen.set(key, idx + 1)
+    const [x1, y1] = pos[u]
+    const [x2, y2] = pos[v]
+    const isAct = frame.activeEdge === eid
+    const isUsed = frame.used[eid]
+    const stroke = isAct ? '#f3ede0' : isUsed ? '#46c94c' : '#52525b'
+    const sw = isAct ? 3 : isUsed ? 2.1 : 1.3
+    if (total === 1) {
+      g.append(svg('line', {
+        x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1),
+        stroke, 'stroke-width': sw, ...(isUsed || isAct ? {} : { 'stroke-dasharray': '4 3' })
+      }))
+    } else {
+      const mx = (x1 + x2) / 2
+      const my = (y1 + y2) / 2
+      const dx = x2 - x1
+      const dy = y2 - y1
+      const len = Math.max(1, Math.hypot(dx, dy))
+      const bend = (idx - (total - 1) / 2) * 26
+      const qx = mx - (dy / len) * bend
+      const qy = my + (dx / len) * bend
+      g.append(svg('path', {
+        d: `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+        fill: 'none', stroke, 'stroke-width': sw
+      }))
+    }
+  })
+
+  // Vertices
+  const stTop = frame.st.length ? frame.st[frame.st.length - 1] : -1
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const isTop = i === stTop || (frame.phase === 'pop' && i === frame.activeNode)
+    const isOdd = oddSet.has(i)
+    const cls = isTop ? ' is-active' : isOdd ? ' is-bad' : frame.phase === 'done' ? ' is-good' : ''
+    g.append(svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 13, class: 'viz-node' + cls }))
+    label(g, x, y + 3.5, i, 'is-bright')
+    // Push degree badge outward from graph center
+    const dx = x - 152
+    const dy = y - 112
+    const dist = Math.max(1, Math.hypot(dx, dy))
+    const bx = x + (dx / dist) * 23
+    const by = y + (dy / dist) * 21 + 3
+    label(g, bx, by, 'd=' + deg[i], isOdd ? 'is-bad' : 'is-muted')
+  }
+
+  // Right pane: DFS stack st[] and popped circuit[]
+  g.append(svg('line', { x1: 304, y1: 10, x2: 304, y2: 206, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  const rx = 316
+  const drawChipGrid = (items, title, topY, activeLast, clsDefault) => {
+    label(g, rx + 76, topY, title, 'is-bright')
+    if (!items.length) {
+      cell(g, rx + 46, topY + 8, 60, 22, 'empty', 'is-dim')
+      return
+    }
+    const perRow = 5
+    items.forEach((v, idx) => {
+      const col = idx % perRow
+      const row = Math.floor(idx / perRow)
+      const isLast = activeLast && idx === items.length - 1
+      cell(g, rx + col * 31, topY + 8 + row * 26, 27, 22, v, isLast ? 'is-active' : clsDefault)
+    })
+  }
+  drawChipGrid(frame.st, 'DFS stack st[]', 16, true, 'is-window')
+  drawChipGrid(frame.revCircuit, 'Popped circuit[]', 112, frame.phase === 'pop', 'is-good')
+
+  const footY = 224
+  const foot = frame.phase === 'done'
+    ? 'final walk (reversed): ' + frame.walk.join(' → ')
+    : 'green solid = consumed edge · dashed = unused · red node = odd degree'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: offline_dynamic_connectivity (Time Segment Tree + Rollback DSU) ----
+export function parseOfflineDynConn(text) {
+  const m = String(text ?? '').trim().match(/^(\d+)\s*:\s*(.+)$/)
+  if (!m) return undefined
+  const n = Number(m[1])
+  if (!Number.isInteger(n) || n < 3 || n > 6) return undefined
+  const tokens = m[2].trim().split(/[\s,;]+/).filter(Boolean)
+  if (tokens.length < 1 || tokens.length > 6) return undefined
+  const edges = []
+  for (const tok of tokens) {
+    const em = tok.match(/^(\d+)-(\d+)@(\d+)\.\.(\d+)$/)
+    if (!em) return undefined
+    const u = Number(em[1])
+    const v = Number(em[2])
+    const l = Number(em[3])
+    const r = Number(em[4])
+    if (u < 0 || u >= n || v < 0 || v >= n || u === v) return undefined
+    if (l < 0 || r > 3 || l > r) return undefined
+    edges.push([u, v, l, r])
+  }
+  return { n, q: 4, edges }
+}
+
+export function buildOfflineDynConn(preset) {
+  const n = preset.n
+  const q = preset.q ?? 4
+  const edges = preset.edges.map(([u, v, l, r]) => [u, v, l, r])
+  const buckets = Array.from({ length: 8 }, () => [])
+
+  const placeEdge = (node, nl, nr, ql, qr, uv) => {
+    if (ql > nr || qr < nl) return
+    if (ql <= nl && nr <= qr) {
+      buckets[node].push(uv)
+      return
+    }
+    const mid = (nl + nr) >> 1
+    placeEdge(node * 2, nl, mid, ql, qr, uv)
+    placeEdge(node * 2 + 1, mid + 1, nr, ql, qr, uv)
+  }
+  for (const [u, v, l, r] of edges) placeEdge(1, 0, q - 1, l, r, [u, v])
+
+  const view = { n, q, edges, buckets: buckets.map(b => b.map(e => e.slice())) }
+  const frames = new Frames()
+
+  const parent = Array.from({ length: n }, (_, i) => i)
+  const sz = new Array(n).fill(1)
+  let comps = n
+  const history = []
+  const answers = new Array(q).fill(null)
+
+  const find = x => {
+    let cur = x
+    while (parent[cur] !== cur) cur = parent[cur]
+    return cur
+  }
+  const snapHistory = () => history.map(h => ({ ...h, edge: h.edge.slice() }))
+
+  frames.push({
+    view,
+    phase: 'init',
+    activeNode: 0,
+    comps,
+    parent: parent.slice(),
+    history: [],
+    answers: answers.slice(),
+    mergedNow: [],
+    undoneNow: [],
+    vars: { nodes: n, queries: q, edges: edges.length, comps },
+    explain: 'Place each edge lifetime [l, r] into O(log Q) time-segment-tree nodes, then DFS with Rollback DSU (union-by-size, no path compression).'
+  })
+
+  const dfs = (node, nl, nr) => {
+    const snap = history.length
+    const mergedNow = []
+    const skippedNow = []
+    for (const [u, v] of buckets[node]) {
+      let ru = find(u)
+      let rv = find(v)
+      if (ru === rv) {
+        skippedNow.push([u, v])
+        continue
+      }
+      if (sz[ru] < sz[rv]) { const tmp = ru; ru = rv; rv = tmp }
+      history.push({ child: rv, big: ru, prevSz: sz[ru], edge: [u, v] })
+      parent[rv] = ru
+      sz[ru] += sz[rv]
+      comps--
+      mergedNow.push([u, v])
+    }
+
+    const rng = nl === nr ? '[' + nl + ']' : '[' + nl + '..' + nr + ']'
+    const mergeDesc = mergedNow.length
+      ? 'merge ' + mergedNow.map(([u, v]) => u + '–' + v).join(', ')
+      : skippedNow.length
+        ? 'cycle edge ' + skippedNow.map(([u, v]) => u + '–' + v).join(', ') + ' (no-op)'
+        : 'no edges in bucket'
+
+    frames.push({
+      view,
+      phase: 'enter',
+      activeNode: node,
+      range: [nl, nr],
+      comps,
+      parent: parent.slice(),
+      history: snapHistory(),
+      answers: answers.slice(),
+      mergedNow: mergedNow.map(e => e.slice()),
+      undoneNow: [],
+      vars: { node: rng, action: 'enter', pushed: mergedNow.length, stackSize: history.length, comps },
+      explain: 'Enter time node ' + rng + ': ' + mergeDesc + ' → rollback stack size = ' + history.length + ', components = ' + comps + '.'
+    })
+
+    if (nl === nr) {
+      answers[nl] = comps
+      frames.push({
+        view,
+        phase: 'answer',
+        activeNode: node,
+        range: [nl, nr],
+        comps,
+        parent: parent.slice(),
+        history: snapHistory(),
+        answers: answers.slice(),
+        mergedNow: [],
+        undoneNow: [],
+        vars: { timestamp: 't=' + nl, components: comps, stackSize: history.length },
+        explain: 'Leaf timestamp t = ' + nl + ': all edges alive at t=' + nl + ' are merged in DSU → answer[' + nl + '] = ' + comps + ' component(s).'
+      })
+    } else {
+      const mid = (nl + nr) >> 1
+      dfs(node * 2, nl, mid)
+      dfs(node * 2 + 1, mid + 1, nr)
+    }
+
+    const undoneNow = []
+    while (history.length > snap) {
+      const rec = history.pop()
+      parent[rec.child] = rec.child
+      sz[rec.big] = rec.prevSz
+      comps++
+      undoneNow.push(rec.edge.slice())
+    }
+    if (undoneNow.length > 0) {
+      frames.push({
+        view,
+        phase: 'rollback',
+        activeNode: node,
+        range: [nl, nr],
+        comps,
+        parent: parent.slice(),
+        history: snapHistory(),
+        answers: answers.slice(),
+        mergedNow: [],
+        undoneNow,
+        vars: { exitNode: rng, undone: undoneNow.map(([u, v]) => u + '-' + v).join(','), stackSize: history.length, comps },
+        explain: 'Exit time node ' + rng + ': pop ' + undoneNow.length + ' merge(s) (' + undoneNow.map(([u, v]) => u + '–' + v).join(', ') + ') off rollback stack → components restored to ' + comps + '.'
+      })
+    }
+  }
+
+  dfs(1, 0, q - 1)
+
+  frames.push({
+    view,
+    phase: 'done',
+    activeNode: 0,
+    comps,
+    parent: parent.slice(),
+    history: [],
+    answers: answers.slice(),
+    mergedNow: [],
+    undoneNow: [],
+    vars: { answers: answers.slice(), finalComps: comps, stackSize: 0 },
+    explain: 'DFS complete and DSU cleanly rolled back to ' + n + ' isolated nodes: component counts for t = 0..3 are [' + answers.join(', ') + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'comps [' + answers.join(', ') + ']',
+    answers,
+    n,
+    q,
+    edges,
+    buckets: view.buckets
+  }
+}
+
+export function renderOfflineDynConn(g, frame) {
+  const { n, buckets } = frame.view
+  const totalW = 488
+
+  // Top: 7-node Time Segment Tree over t = 0..3
+  label(g, totalW / 2, 13, 'Time Segment Tree (edge lifetimes [l, r] over t = 0..3)', 'is-muted')
+  const nodeLayout = {
+    1: { cx: 244, y: 20, w: 142, label: '[0..3]' },
+    2: { cx: 126, y: 66, w: 132, label: '[0..1]' },
+    3: { cx: 362, y: 66, w: 132, label: '[2..3]' },
+    4: { cx: 66, y: 112, w: 108, label: '[0]', leaf: 0 },
+    5: { cx: 184, y: 112, w: 108, label: '[1]', leaf: 1 },
+    6: { cx: 304, y: 112, w: 108, label: '[2]', leaf: 2 },
+    7: { cx: 422, y: 112, w: 108, label: '[3]', leaf: 3 }
+  }
+  const boxH = 26
+
+  // Tree connectors
+  for (const [p, c] of [[1, 2], [1, 3], [2, 4], [2, 5], [3, 6], [3, 7]]) {
+    const pn = nodeLayout[p]
+    const cn = nodeLayout[c]
+    const isAct = frame.activeNode === c || frame.activeNode === p
+    g.append(svg('line', {
+      x1: pn.cx, y1: pn.y + boxH, x2: cn.cx, y2: cn.y,
+      stroke: isAct ? '#46c94c' : '#3f3f46', 'stroke-width': isAct ? 1.8 : 1.2
+    }))
+  }
+
+  for (let id = 1; id <= 7; id++) {
+    const nd = nodeLayout[id]
+    const tags = buckets[id].map(([u, v]) => u + '-' + v).join(',')
+    const text = tags ? nd.label + ' ' + tags : nd.label + ' ∅'
+    const isAct = frame.activeNode === id
+    let cls = tags ? 'is-alt' : 'is-dim'
+    if (isAct) cls = frame.phase === 'rollback' ? 'is-bad' : 'is-active'
+    else if (nd.leaf !== undefined && frame.answers[nd.leaf] !== null) cls = 'is-good'
+    cell(g, nd.cx - nd.w / 2, nd.y, nd.w, boxH, text, cls)
+    if (nd.leaf !== undefined && frame.answers[nd.leaf] !== null) {
+      label(g, nd.cx, nd.y + boxH + 11, 'ans=' + frame.answers[nd.leaf], frame.activeNode === id ? 'is-bright' : 'is-good')
+    }
+  }
+
+  // Divider
+  g.append(svg('line', { x1: 12, y1: 156, x2: totalW - 12, y2: 156, stroke: '#2f2f2f', 'stroke-width': 1 }))
+
+  // Bottom-Left: Live Rollback DSU Graph
+  label(g, 126, 170, 'Live Rollback DSU (comps = ' + frame.comps + ')', 'is-bright')
+  const gCx = 126
+  const gCy = 208
+  const rx = 86
+  const ry = 26
+  const nodePos = Array.from({ length: n }, (_, i) => {
+    const ang = Math.PI + (Math.PI * 2 * i) / n
+    return [gCx + Math.cos(ang) * rx, gCy + Math.sin(ang) * ry]
+  })
+
+  for (const [u, v] of frame.undoneNow ?? []) {
+    const [x1, y1] = nodePos[u]
+    const [x2, y2] = nodePos[v]
+    g.append(svg('line', {
+      x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1),
+      stroke: '#f26b61', 'stroke-width': 2.2, 'stroke-dasharray': '4 3'
+    }))
+  }
+  for (const h of frame.history) {
+    const [u, v] = h.edge
+    const [x1, y1] = nodePos[u]
+    const [x2, y2] = nodePos[v]
+    g.append(svg('line', {
+      x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1),
+      stroke: '#46c94c', 'stroke-width': 2.2
+    }))
+  }
+  for (let i = 0; i < n; i++) {
+    const [x, y] = nodePos[i]
+    const isRoot = frame.parent[i] === i
+    g.append(svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 11, class: 'viz-node' + (isRoot ? ' is-good' : '') }))
+    label(g, x, y + 3.5, i, 'is-bright')
+  }
+
+  // Bottom-Right: Rollback Stack
+  g.append(svg('line', { x1: 248, y1: 160, x2: 248, y2: 244, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  label(g, 368, 170, 'Rollback Stack (history[])', 'is-bright')
+  if (!frame.history.length && !(frame.undoneNow?.length)) {
+    cell(g, 326, 188, 84, 24, 'empty', 'is-dim')
+  } else {
+    const items = [
+      ...frame.history.map(h => ({ txt: h.edge[0] + '–' + h.edge[1], cls: 'is-good' })),
+      ...(frame.undoneNow ?? []).map(([u, v]) => ({ txt: 'undo ' + u + '-' + v, cls: 'is-bad' }))
+    ]
+    items.slice(0, 6).forEach((it, idx) => {
+      const col = idx % 3
+      const row = Math.floor(idx / 3)
+      cell(g, 260 + col * 72, 182 + row * 28, 66, 23, it.txt, it.cls)
+    })
+  }
+
+  const footY = 258
+  const ansStr = frame.answers.map((v, i) => 't' + i + ':' + (v === null ? '?' : v)).join(' · ')
+  label(g, totalW / 2, footY, ansStr, frame.phase === 'done' || frame.phase === 'answer' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: divisor_block_sums (Harmonic Floor Blocks O(sqrt(n))) ----
+export function parseDivisorBlocks(text) {
+  const nums = (String(text ?? '').match(/-?\d+/g) ?? []).map(Number)
+  if (nums.length !== 1 || !Number.isInteger(nums[0])) return undefined
+  const n = nums[0]
+  if (n < 4 || n > 60) return undefined
+  return { n }
+}
+
+export function buildDivisorBlocks(preset) {
+  const n = preset.n
+  const vals = Array.from({ length: n }, (_, i) => Math.floor(n / (i + 1)))
+  const view = { n, vals }
+  const frames = new Frames()
+  const blocks = []
+
+  frames.push({
+    view,
+    phase: 'init',
+    blocks: [],
+    activeBlock: null,
+    runningSum: 0,
+    vars: { n, maxBlocksBound: '≤' + Math.floor(2 * Math.sqrt(n)), l: 1, sum: 0 },
+    explain: 'Compute ∑⌊' + n + '/i⌋ for i=1..' + n + ' by jumping across constant-quotient blocks [l, r] where q = ⌊n/l⌋ and r = ⌊n/q⌋.'
+  })
+
+  let l = 1
+  let runningSum = 0
+  while (l <= n) {
+    const q = Math.floor(n / l)
+    const r = Math.floor(n / q)
+    const width = r - l + 1
+    const contrib = width * q
+    runningSum += contrib
+    const blk = { l, r, q, width, contrib, runningSum }
+    blocks.push(blk)
+    const nextL = r + 1
+    frames.push({
+      view,
+      phase: 'block',
+      blocks: blocks.map(b => ({ ...b })),
+      activeBlock: { ...blk },
+      runningSum,
+      vars: { block: `[${l}..${r}]`, q, width, contrib: `${width}×${q}=${contrib}`, sum: runningSum, nextL: nextL <= n ? nextL : 'done' },
+      explain: 'Block [' + l + '..' + r + ']: q = ⌊' + n + '/' + l + '⌋ = ' + q + ', r = ⌊' + n + '/' + q + '⌋ = ' + r + '. Add (' + width + ' × ' + q + ') = ' + contrib + ' → sum = ' + runningSum + ', jump l → ' + nextL + '.'
+    })
+    l = nextL
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    blocks: blocks.map(b => ({ ...b })),
+    activeBlock: null,
+    runningSum,
+    vars: { n, totalSum: runningSum, blocksUsed: blocks.length, naiveSteps: n },
+    explain: 'Done: ∑_{i=1}^{' + n + '} ⌊' + n + '/i⌋ = ' + runningSum + ' computed in only ' + blocks.length + ' harmonic block jumps (≤ 2√' + n + ' = ' + (2 * Math.sqrt(n)).toFixed(1) + ').'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'sum = ' + runningSum + ' (' + blocks.length + ' blocks)',
+    n,
+    total: runningSum,
+    blocks
+  }
+}
+
+export function renderDivisorBlocks(g, frame) {
+  const { n, vals } = frame.view
+  const totalW = 480
+  const chartX = 36
+  const chartY = 26
+  const chartW = 428
+  const chartH = 138
+  const baseY = chartY + chartH
+
+  label(g, totalW / 2, 14, 'Hyperbola y = ⌊' + n + ' / i⌋ partitioned into constant-quotient blocks', 'is-muted')
+  g.append(svg('rect', { x: chartX, y: chartY, width: chartW, height: chartH, fill: '#171717', stroke: '#3f3f46', 'stroke-width': 1 }))
+  label(g, 20, chartY + 8, n, 'is-muted')
+  label(g, 20, baseY, 0, 'is-muted')
+
+  const doneCount = frame.blocks.length - (frame.activeBlock ? 1 : 0)
+  const completedEnd = doneCount > 0 ? frame.blocks[doneCount - 1].r : 0
+  const act = frame.activeBlock
+  const barStep = chartW / n
+  const barW = Math.max(2, barStep - (n > 32 ? 1 : 2))
+
+  // Draw bars i = 1..n
+  for (let i = 1; i <= n; i++) {
+    const v = vals[i - 1]
+    const h = Math.max(5, Math.round((v / n) * (chartH - 14)))
+    const x = chartX + (i - 1) * barStep + (barStep - barW) / 2
+    const y = baseY - h
+    const inAct = act && i >= act.l && i <= act.r
+    const inDone = frame.phase === 'done' || i <= completedEnd
+    const fill = inAct ? '#157a1a' : inDone ? '#1e3a22' : '#202020'
+    const stroke = inAct ? '#46c94c' : inDone ? '#46c94c' : '#3f3f46'
+    g.append(svg('rect', {
+      x: x.toFixed(1), y: y.toFixed(1), width: barW.toFixed(1), height: h,
+      fill, stroke, 'stroke-width': inAct ? 1.5 : 0.9
+    }))
+  }
+
+  // Highlight active block outline and label
+  if (act) {
+    const bx1 = chartX + (act.l - 1) * barStep
+    const bx2 = chartX + act.r * barStep
+    const bh = Math.max(5, Math.round((act.q / n) * (chartH - 14)))
+    const by = baseY - bh
+    g.append(svg('rect', {
+      x: bx1.toFixed(1), y: by.toFixed(1), width: Math.max(4, bx2 - bx1).toFixed(1), height: bh,
+      fill: 'none', stroke: '#46c94c', 'stroke-width': 2
+    }))
+    const tagX = Math.max(chartX + 44, Math.min(chartX + chartW - 44, (bx1 + bx2) / 2))
+    const tagY = Math.max(chartY + 13, by - 6)
+    label(g, tagX, tagY, `[${act.l}..${act.r}] q=${act.q}`, 'is-bright')
+  }
+
+  // Clean non-overlapping x-axis tick labels
+  const tickPts = [{ i: 1, txt: '1' }, { i: n, txt: String(n) }]
+  if (act) {
+    tickPts.push({ i: act.l, txt: 'l=' + act.l, bright: true })
+    if (act.r !== act.l) tickPts.push({ i: act.r, txt: 'r=' + act.r, bright: true })
+  }
+  const placedTicks = []
+  for (const tk of tickPts.sort((a, b) => (b.bright ? 1 : 0) - (a.bright ? 1 : 0))) {
+    const tx = chartX + (tk.i - 0.5) * barStep
+    if (placedTicks.some(px => Math.abs(px - tx) < 26)) continue
+    placedTicks.push(tx)
+    label(g, Math.max(chartX + 10, Math.min(chartX + chartW - 10, tx)), baseY + 13, tk.txt, tk.bright ? 'is-good' : 'is-muted')
+  }
+
+  // Summary stat strip
+  const boxY = 190
+  const stats = act
+    ? [['block', `[${act.l}..${act.r}]`, 'is-active'], ['q = ⌊n/l⌋', act.q, 'is-good'], ['contrib', `${act.width}×${act.q}=${act.contrib}`, 'is-good'], ['sum', frame.runningSum, 'is-bright']]
+    : [['blocks', frame.blocks.length, 'is-good'], ['bound', '≤' + Math.floor(2 * Math.sqrt(n)), 'is-alt'], ['n', n, 'is-alt'], ['total sum', frame.runningSum, frame.phase === 'done' ? 'is-active' : 'is-alt']]
+  stats.forEach(([k, v, cls], idx) => {
+    const sx = 24 + idx * 110
+    cell(g, sx, boxY, 102, 24, k + ': ' + v, cls)
+  })
+
+  const footY = 232
+  const foot = frame.phase === 'done'
+    ? '∑ ⌊' + n + '/i⌋ = ' + frame.runningSum + ' in ' + frame.blocks.length + ' blocks (O(√n))'
+    : 'each jump sets r = ⌊n / q⌋ then advances l ← r + 1'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: sprague_grundy (Grundy mex + Multi-Pile XOR) ----
+export function parseSpragueGrundy(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const rawMoves = splitNumbers(parts[0])
+  const piles = splitNumbers(parts[1])
+  if (!rawMoves.length || rawMoves.length > 4 || rawMoves.some(v => !Number.isInteger(v) || v < 1 || v > 6)) return undefined
+  if (piles.length < 2 || piles.length > 4 || piles.some(v => !Number.isInteger(v) || v < 0 || v > 11)) return undefined
+  const moves = [...new Set(rawMoves)].sort((a, b) => a - b)
+  const n = Math.max(6, ...piles)
+  return { n, moves, piles }
+}
+
+export function buildSpragueGrundy(preset) {
+  const moves = [...new Set(preset.moves)].sort((a, b) => a - b)
+  const piles = preset.piles.slice()
+  const n = Math.max(preset.n ?? 0, ...piles)
+  const view = { n, moves, piles }
+  const frames = new Frames()
+
+  const gArr = new Array(n + 1).fill(null)
+  gArr[0] = 0
+
+  frames.push({
+    view,
+    phase: 'init',
+    x: 0,
+    g: gArr.slice(),
+    reached: [],
+    mex: 0,
+    vars: { moves: '{' + moves.join(',') + '}', piles, 'g[0]': 0 },
+    explain: 'Subtraction game with allowed moves {' + moves.join(', ') + '}: base terminal state has no moves so g[0] = mex(∅) = 0.'
+  })
+
+  for (let x = 1; x <= n; x++) {
+    const reached = []
+    const seen = new Set()
+    for (const m of moves) {
+      if (x - m >= 0) {
+        reached.push({ from: x - m, move: m, val: gArr[x - m] })
+        seen.add(gArr[x - m])
+      }
+    }
+    let mex = 0
+    while (seen.has(mex)) mex++
+    gArr[x] = mex
+    const reachedVals = [...seen].sort((a, b) => a - b)
+    frames.push({
+      view,
+      phase: 'mex',
+      x,
+      g: gArr.slice(),
+      reached,
+      reachedVals,
+      mex,
+      vars: { state: x, transitions: reached.map(r => r.from + '(g=' + r.val + ')').join(' '), 'mex': mex, ['g[' + x + ']']: mex },
+      explain: 'State x = ' + x + ': reachable g-values from {' + reached.map(r => x + '−' + r.move + '=' + r.from).join(', ') + '} form {' + reachedVals.join(', ') + '} → g[' + x + '] = mex = ' + mex + '.'
+    })
+  }
+
+  const pileGrundy = piles.map(p => gArr[p])
+  const xorSum = pileGrundy.reduce((a, b) => a ^ b, 0)
+  const firstWins = xorSum !== 0
+
+  frames.push({
+    view,
+    phase: 'done',
+    x: -1,
+    g: gArr.slice(),
+    reached: [],
+    pileGrundy,
+    xorSum,
+    firstWins,
+    vars: { piles, pileGrundy, xor: pileGrundy.join(' ⊕ ') + ' = ' + xorSum, winner: firstWins ? 'First player' : 'Second player' },
+    explain: 'Multi-pile Nim-sum: ' + piles.map((p, i) => 'g[' + p + ']=' + pileGrundy[i]).join(' ⊕ ') + ' = ' + xorSum + ' → ' + (firstWins ? 'XOR ≠ 0, First player wins!' : 'XOR = 0, Second player wins!')
+  })
+
+  return {
+    frames: frames.list,
+    summary: (firstWins ? 'First wins' : 'Second wins') + ' (XOR=' + xorSum + ')',
+    g: gArr.slice(),
+    moves,
+    piles,
+    pileGrundy,
+    xorSum,
+    firstWins
+  }
+}
+
+export function renderSpragueGrundy(g, frame) {
+  const { n, moves, piles } = frame.view
+  const totalW = 484
+  const count = n + 1
+  const stride = Math.min(38, Math.floor(452 / count))
+  const cw = stride - 4
+  const startX = Math.round((totalW - (count * stride - 4)) / 2)
+  const topY = 56
+
+  label(g, totalW / 2, 14, 'Grundy table g[0..' + n + '] · moves {' + moves.join(', ') + '}', 'is-muted')
+
+  // Upward jump arcs from x - m to x during mex step
+  if (frame.phase === 'mex') {
+    const tx = startX + frame.x * stride + cw / 2
+    frame.reached.forEach((r, idx) => {
+      const fx = startX + r.from * stride + cw / 2
+      const mx = (fx + tx) / 2
+      const lift = 18 + idx * 8
+      g.append(svg('path', {
+        d: `M ${fx.toFixed(1)} ${topY} Q ${mx.toFixed(1)} ${(topY - lift).toFixed(1)} ${tx.toFixed(1)} ${topY}`,
+        fill: 'none', stroke: '#f26b61', 'stroke-width': 1.5
+      }))
+    })
+  }
+
+  const reachedFrom = new Set((frame.reached ?? []).map(r => r.from))
+  const pileSet = new Set(frame.phase === 'done' ? piles : [])
+  for (let i = 0; i <= n; i++) {
+    const x = startX + i * stride
+    const val = frame.g[i]
+    let cls = val === null ? 'is-dim' : val === 0 ? 'is-alt' : 'is-good'
+    if (frame.phase === 'mex' && i === frame.x) cls = 'is-active'
+    else if (frame.phase === 'mex' && reachedFrom.has(i)) cls = 'is-bad'
+    else if (frame.phase === 'done' && pileSet.has(i)) cls = 'is-active'
+    cell(g, x, topY, cw, 26, val === null ? '·' : val, cls)
+    label(g, x + cw / 2, topY + 38, i, i === frame.x || pileSet.has(i) ? 'is-bright' : 'is-muted')
+  }
+
+  // Middle strip: mex reached-set OR multi-pile XOR verdict
+  const midY = 122
+  if (frame.phase === 'done') {
+    label(g, totalW / 2, midY - 6, 'Sprague-Grundy Theorem: multi-pile XOR', 'is-bright')
+    const boxW = 72
+    const gap = 24
+    const pTotalW = piles.length * boxW + (piles.length - 1) * gap + 96
+    let curX = Math.max(12, Math.round((totalW - pTotalW) / 2))
+    piles.forEach((p, idx) => {
+      cell(g, curX, midY + 4, boxW, 26, 'g[' + p + '] = ' + frame.pileGrundy[idx], 'is-window')
+      curX += boxW
+      if (idx < piles.length - 1) {
+        label(g, curX + gap / 2, midY + 21, '⊕', 'is-bright')
+        curX += gap
+      }
+    })
+    label(g, curX + 12, midY + 21, '=', 'is-bright')
+    cell(g, curX + 24, midY + 4, 72, 26, 'XOR = ' + frame.xorSum, frame.firstWins ? 'is-active' : 'is-bad')
+  } else {
+    const maxSlot = Math.max(4, (frame.mex ?? 0) + 1)
+    label(g, totalW / 2, midY - 6, 'mex candidate strip (smallest non-negative integer NOT reached)', 'is-muted')
+    const sw = 48
+    const sStride = 56
+    const sx0 = Math.round((totalW - (maxSlot * sStride - 8)) / 2)
+    const seenSet = new Set(frame.reachedVals ?? [])
+    for (let k = 0; k < maxSlot; k++) {
+      const sx = sx0 + k * sStride
+      const isMex = frame.phase === 'mex' && k === frame.mex
+      const isSeen = seenSet.has(k)
+      const cls = isMex ? 'is-active' : isSeen ? 'is-bad' : 'is-dim'
+      cell(g, sx, midY + 4, sw, 26, k, cls)
+      label(g, sx + sw / 2, midY + 42, isMex ? 'mex' : isSeen ? 'hit' : '', isMex ? 'is-good' : 'is-bad')
+    }
+  }
+
+  const footY = 186
+  const foot = frame.phase === 'done'
+    ? (frame.firstWins ? 'XOR ≠ 0 → First player has a winning move' : 'XOR = 0 → Second player wins (all moves lead to XOR ≠ 0)')
+    : 'red arcs = reachable states x − m · green cell = mex(reached)'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? (frame.firstWins ? 'is-good' : 'is-bad') : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: set_and_tree_hashing (Rooted Tree Hashing & Isomorphism) ----
+function validateRootedTree(arr) {
+  if (!arr || arr.length < 3 || arr.length > 8) return false
+  if (arr[0] !== -1) return false
+  const n = arr.length
+  for (let i = 1; i < n; i++) {
+    if (!Number.isInteger(arr[i]) || arr[i] < 0 || arr[i] >= n || arr[i] === i) return false
+  }
+  for (let i = 1; i < n; i++) {
+    let cur = i
+    let steps = 0
+    while (cur !== 0 && steps < n) { cur = arr[cur]; steps++ }
+    if (cur !== 0) return false
+  }
+  return true
+}
+
+export function parseTreeHash(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const t1 = splitNumbers(parts[0])
+  const t2 = splitNumbers(parts[1])
+  if (!validateRootedTree(t1) || !validateRootedTree(t2)) return undefined
+  return { t1, t2 }
+}
+
+const MASK64 = (1n << 64n) - 1n
+function splitmix64(x) {
+  let z = (BigInt.asUintN(64, x) + 0x9e3779b97f4a7c15n) & MASK64
+  z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & MASK64
+  z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & MASK64
+  return (z ^ (z >> 31n)) & MASK64
+}
+
+function hashRootedTree(parent) {
+  const n = parent.length
+  const children = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) children[parent[i]].push(i)
+  const height = new Array(n).fill(0)
+  const bigHash = new Array(n).fill(0n)
+  const leafHash = splitmix64(0x1337c0de5eed1234n)
+
+  const dfs = u => {
+    if (!children[u].length) {
+      height[u] = 0
+      bigHash[u] = leafHash
+      return
+    }
+    let maxH = 0
+    const chHashes = []
+    for (const c of children[u]) {
+      dfs(c)
+      if (height[c] + 1 > maxH) maxH = height[c] + 1
+      chHashes.push(bigHash[c])
+    }
+    chHashes.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    let acc = (0x243f6a8885a308d3n ^ BigInt(chHashes.length)) & MASK64
+    for (const h of chHashes) {
+      acc = splitmix64((acc * 0x517cc1b727220a95n + splitmix64(h)) & MASK64)
+    }
+    height[u] = maxH
+    bigHash[u] = acc
+  }
+  dfs(0)
+
+  const hex = bigHash.map(h => h.toString(16).padStart(16, '0'))
+  const short = hex.map(s => s.slice(0, 4))
+  return { children, height, hex, short }
+}
+
+function layoutSmallTree(parent, boxX, boxW) {
+  const n = parent.length
+  const children = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) children[parent[i]].push(i)
+  const depth = new Array(n).fill(0)
+  const slot = new Array(n).fill(0)
+  let leaves = 0
+  const place = (u, d) => {
+    depth[u] = d
+    if (!children[u].length) {
+      slot[u] = leaves++
+      return slot[u]
+    }
+    const cs = children[u].map(c => place(c, d + 1))
+    slot[u] = (cs[0] + cs[cs.length - 1]) / 2
+    return slot[u]
+  }
+  place(0, 0)
+  const maxD = Math.max(1, ...depth)
+  const xGap = leaves > 1 ? Math.min(46, Math.floor((boxW - 44) / (leaves - 1))) : 0
+  const yGap = Math.min(48, Math.floor(146 / maxD))
+  const startX = leaves > 1 ? Math.round(boxX + (boxW - (leaves - 1) * xGap) / 2) : boxX + boxW / 2
+  const pos = Array.from({ length: n }, (_, i) => [startX + slot[i] * xGap, 34 + depth[i] * yGap])
+  return { pos, maxY: 34 + maxD * yGap + 30 }
+}
+
+export function buildTreeHash(preset) {
+  const t1 = preset.t1.slice()
+  const t2 = preset.t2.slice()
+  const r1 = hashRootedTree(t1)
+  const r2 = hashRootedTree(t2)
+  const lay1 = layoutSmallTree(t1, 10, 222)
+  const lay2 = layoutSmallTree(t2, 248, 222)
+  const maxH = Math.max(...r1.height, ...r2.height)
+  const isomorphic = r1.hex[0] === r2.hex[0]
+
+  const view = { t1, t2, r1, r2, pos1: lay1.pos, pos2: lay2.pos, maxY: Math.max(lay1.maxY, lay2.maxY) }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    revealedH: -1,
+    activeH: -1,
+    vars: { n1: t1.length, n2: t2.length, maxHeight: maxH },
+    explain: 'Bottom-up rooted tree hashing: sort each node’s child hashes and fold with splitmix64 so child order never affects the canonical digest.'
+  })
+
+  for (let ht = 0; ht <= maxH; ht++) {
+    const aNodes = []
+    const bNodes = []
+    r1.height.forEach((h, i) => { if (h === ht) aNodes.push(i) })
+    r2.height.forEach((h, i) => { if (h === ht) bNodes.push(i) })
+    const sharedCount = aNodes.filter(u => r2.hex.includes(r1.hex[u])).length
+    frames.push({
+      view,
+      phase: ht === 0 ? 'leaves' : 'internal',
+      revealedH: ht,
+      activeH: ht,
+      vars: { height: ht, treeANodes: aNodes, treeBNodes: bNodes, matchedDigests: sharedCount },
+      explain: ht === 0
+        ? 'Height 0 (leaves): every leaf receives identical canonical hash ' + r1.short[aNodes[0]] + ' across both trees.'
+        : 'Height ' + ht + ' internal nodes: sort child hashes and fold via splitmix64 — identical subtree shapes produce identical digests regardless of child order.'
+    })
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    revealedH: maxH,
+    activeH: -1,
+    isomorphic,
+    vars: { rootA: r1.short[0], rootB: r2.short[0], isomorphic: isomorphic ? 'YES' : 'NO' },
+    explain: isomorphic
+      ? 'Root hashes match (' + r1.short[0] + ' = ' + r2.short[0] + '): Tree A and Tree B are rooted-isomorphic!'
+      : 'Root hashes differ (' + r1.short[0] + ' ≠ ' + r2.short[0] + '): Tree A and Tree B are NOT rooted-isomorphic.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: (isomorphic ? 'isomorphic' : 'not isomorphic') + ' (' + r1.short[0] + (isomorphic ? '=' : '≠') + r2.short[0] + ')',
+    hash1: r1.hex.slice(),
+    hash2: r2.hex.slice(),
+    rootHash1: r1.hex[0],
+    rootHash2: r2.hex[0],
+    isomorphic
+  }
+}
+
+export function renderTreeHash(g, frame) {
+  const { t1, t2, r1, r2, pos1, pos2, maxY } = frame.view
+  const totalW = 480
+
+  // Build sets of revealed hashes in each tree for cross-tree match coloring
+  const rev1 = new Set()
+  const rev2 = new Set()
+  r1.height.forEach((h, i) => { if (h <= frame.revealedH) rev1.add(r1.hex[i]) })
+  r2.height.forEach((h, i) => { if (h <= frame.revealedH) rev2.add(r2.hex[i]) })
+
+  const drawOne = (parent, res, pos, otherRev, title, cxTitle) => {
+    label(g, cxTitle, 14, title, 'is-bright')
+    for (let i = 1; i < parent.length; i++) {
+      const p = parent[i]
+      const isAct = res.height[p] === frame.activeH
+      g.append(svg('line', {
+        x1: pos[p][0].toFixed(1), y1: pos[p][1].toFixed(1),
+        x2: pos[i][0].toFixed(1), y2: pos[i][1].toFixed(1),
+        stroke: isAct ? '#46c94c' : '#52525b', 'stroke-width': isAct ? 2 : 1.3
+      }))
+    }
+    for (let i = 0; i < parent.length; i++) {
+      const [x, y] = pos[i]
+      const h = res.height[i]
+      const revealed = h <= frame.revealedH
+      const isNow = h === frame.activeH
+      const matchesOther = revealed && otherRev.has(res.hex[i])
+      let cls = ''
+      if (frame.phase === 'done' && i === 0) cls = frame.isomorphic ? ' is-active' : ' is-bad'
+      else if (isNow) cls = ' is-active'
+      else if (matchesOther) cls = ' is-good'
+      else if (revealed) cls = ' is-bad'
+      g.append(svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 12, class: 'viz-node' + cls }))
+      label(g, x, y + 3.5, i, 'is-bright')
+      if (revealed) {
+        const hashCls = frame.phase === 'done' && i === 0
+          ? (frame.isomorphic ? 'is-good' : 'is-bad')
+          : matchesOther ? 'is-good' : 'is-bad'
+        label(g, x, y + 23, res.short[i], hashCls)
+      }
+    }
+  }
+
+  drawOne(t1, r1, pos1, rev2, 'Tree A', 120)
+  g.append(svg('line', { x1: 240, y1: 12, x2: 240, y2: maxY + 4, stroke: '#52525b', 'stroke-dasharray': '4 3', 'stroke-width': 1.1 }))
+  drawOne(t2, r2, pos2, rev1, 'Tree B', 360)
+
+  const footY = maxY + 18
+  const foot = frame.phase === 'done'
+    ? 'rootA = ' + r1.short[0] + ' · rootB = ' + r2.short[0] + ' → ' + (frame.isomorphic ? 'ISOMORPHIC' : 'NOT ISOMORPHIC')
+    : 'green hash = matching canonical subtree digest · red = unmatched'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? (frame.isomorphic ? 'is-good' : 'is-bad') : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
 // ---- registry: module id → visualizer ----
 // `extra` may return extra renderers; every entry shares the same control contract.
 export const VISUALIZERS = {
@@ -8373,6 +10211,86 @@ export const LESSON_VISUALIZERS = {
     parse: parseTreap,
     inputLabel: 'k:p pairs | insK:insP (e.g. 10:60 20:85 30:40 40:70 | 25:90)',
     render: renderTreap
+  },
+  digit_dp: {
+    title: 'Digit DP: counting numbers by (pos, sum, tight)',
+    summary: 'Scan decimal digits of N from left to right, tracking tight upper-bound status and accumulated digit sum in dp[pos][tight][sum].',
+    presets: PRESETS.digit_dp,
+    labels: presetLabels.digit_dp,
+    build: buildDigitDp,
+    parse: parseDigitDp,
+    inputLabel: 'N S (N in 1..999, S in 0..12, e.g. 25 5)',
+    render: renderDigitDp
+  },
+  matrix_exponentiation: {
+    title: 'Matrix exponentiation: binary powering M^k in O(log k)',
+    summary: 'Scan binary bits of k, multiplying res by M^(2^b) whenever bit b is 1 and squaring base each step to compute F(k).',
+    presets: PRESETS.matrix_exponentiation,
+    labels: presetLabels.matrix_exponentiation,
+    build: buildMatrixExp,
+    parse: parseMatrixExp,
+    inputLabel: 'Exponent k in 1..40 (e.g. 13)',
+    render: renderMatrixExp
+  },
+  dp_optimizations: {
+    title: 'Convex Hull Trick: lower envelope of lines',
+    summary: 'Insert decreasing-slope lines into a monotone deque, popping dominated middle lines via intersection tests before querying min y at x.',
+    presets: PRESETS.dp_optimizations,
+    labels: presetLabels.dp_optimizations,
+    build: buildCht,
+    parse: parseCht,
+    inputLabel: 'm,c lines (decreasing m) | x (e.g. 3,0 1,3 0,2 -1,5 | 2)',
+    render: renderCht
+  },
+  euler_paths: {
+    title: 'Hierholzer’s algorithm: Eulerian path and circuit',
+    summary: 'Consume edges greedily onto DFS stack st[], pop stuck vertices into circuit[] to splice side cycles, and reverse for the full walk.',
+    presets: PRESETS.euler_paths,
+    labels: presetLabels.euler_paths,
+    build: buildEulerPath,
+    parse: parseEulerPath,
+    inputLabel: 'n: u-v edges (0 or 2 odd deg, e.g. 5: 0-1 1-2 2-0 2-3 3-4 4-2)',
+    render: renderEulerPath
+  },
+  offline_dynamic_connectivity: {
+    title: 'Offline dynamic connectivity: time segment tree + rollback DSU',
+    summary: 'Store each edge lifetime [l, r] on O(log Q) time-tree nodes, merge on DFS entry, answer leaves, and undo exact merges on exit.',
+    presets: PRESETS.offline_dynamic_connectivity,
+    labels: presetLabels.offline_dynamic_connectivity,
+    build: buildOfflineDynConn,
+    parse: parseOfflineDynConn,
+    inputLabel: 'n: u-v@l..r (t in 0..3, e.g. 4: 0-1@0..3 1-2@0..1 2-3@1..3)',
+    render: renderOfflineDynConn
+  },
+  divisor_block_sums: {
+    title: 'Harmonic floor blocks: ∑⌊n/i⌋ in O(√n)',
+    summary: 'Group indices sharing the same quotient q = ⌊n/l⌋ into blocks [l, ⌊n/q⌋], summing (r − l + 1)·q per jump.',
+    presets: PRESETS.divisor_block_sums,
+    labels: presetLabels.divisor_block_sums,
+    build: buildDivisorBlocks,
+    parse: parseDivisorBlocks,
+    inputLabel: 'Integer n in 4..60 (e.g. 20)',
+    render: renderDivisorBlocks
+  },
+  sprague_grundy: {
+    title: 'Sprague-Grundy: mex transitions and multi-pile XOR',
+    summary: 'Compute g[x] = mex of reachable states for a subtraction game, then XOR the Grundy numbers of all piles to determine the winner.',
+    presets: PRESETS.sprague_grundy,
+    labels: presetLabels.sprague_grundy,
+    build: buildSpragueGrundy,
+    parse: parseSpragueGrundy,
+    inputLabel: 'moves | piles (e.g. 1 3 4 | 5 7 9)',
+    render: renderSpragueGrundy
+  },
+  set_and_tree_hashing: {
+    title: 'Rooted tree hashing: canonical bottom-up isomorphism',
+    summary: 'Sort each node’s child hashes and fold with splitmix64 bottom-up so isomorphic rooted trees produce identical root digests.',
+    presets: PRESETS.set_and_tree_hashing,
+    labels: presetLabels.set_and_tree_hashing,
+    build: buildTreeHash,
+    parse: parseTreeHash,
+    inputLabel: 'parentA | parentB (e.g. -1 0 0 1 1 2 | -1 0 0 1 2 2)',
+    render: renderTreeHash
   }
 }
 
