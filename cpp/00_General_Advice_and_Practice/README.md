@@ -1,174 +1,99 @@
----
-tags:
-  - cpp/general-advice
-  - cpp/strategy
----
-
-[[Home|��� Dashboard]] ❯ **C++ Module 00: General Advice and Practice Philosophy**
-
----
-
 # C++ Module 00: General Advice and Practice Philosophy
 
-Competitive programming is a discipline of reading precisely, choosing an approach that fits the limits, and implementing it without undefined behaviour. C++20 gives you the closest control over machine cost of any mainstream language; the price is that the compiler assumes you already know the rules. This module sets the standard the remaining twelve modules follow.
+Competitive programming in C++20 is the discipline of reading a problem specification with mathematical precision, choosing an algorithm that fits the time and memory budget, and implementing it without undefined behavior. C++20 gives you direct control over hardware speed and memory layout; the price is that the compiler assumes you obey every language rule (no signed overflow, no out-of-bounds reads, no uninitialized variables). This chapter sets the workflow and engineering habits used throughout the remaining twelve modules.
 
----
+## Reading Problem Statements Like a Contract
 
-## 📏 Read the Statement Like a Contract
+Before typing `#include <bits/stdc++.h>`, extract five exact facts from the problem statement:
 
-- Copy the constraints before writing anything: $n \le 2 \times 10^5$, $|a_i| \le 10^9$, $\sum n \le 2 \times 10^5$.
-- Turn each bound into a required complexity, then into a data structure. $n \le 2 \times 10^5$ means $O(n \log n)$ at worst; $|a_i| \le 10^9$ with sums means `long long`.
-- Enumerate edge cases in the constraints themselves: $n = 1$, empty graph, all values equal, maximum answer.
+1. **Single-case vs. multi-testcase budgets.** Check both $N$ and $\sum N$ across $T$ test cases. If $T \le 10^5$ and $\sum N \le 2 \times 10^5$, calling `memset` on a global `200005`-element array per test case takes $O(T \cdot N_{\max}) = 2 \times 10^{10}$ operations and TLEs; allocate `vector` sized to `n` (or `n + 1`) per test case instead.
+2. **Overflow ceilings.** If $N \le 2 \times 10^5$ and $|a_i| \le 10^9$, a sum can reach $2 \times 10^{14}$, which overflows 32-bit `int` ($\approx 2.14 \times 10^9$). Every accumulator, prefix sum, and product of two $10^9$ integers must use `long long` (64-bit, up to $\approx 9.22 \times 10^{18}$).
+3. **Indexing and output format.** Confirm 0-based vs. 1-based indexing, exact impossible-case tokens (`-1` vs. `NO`), and trailing precision requirements for floating-point answers.
+4. **Invariants and monotonicity.** Write down what stays invariant under allowed operations (sum, parity, XOR, order) and what characterizes an optimal solution.
+5. **Boundary cases.** Check $n = 1$, empty answers, all equal elements, all negative elements, and maximum constraint values before submitting.
 
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
+## Picking the Algorithm from the Constraint Budget
 
-int main() {
-    long long n;
-    cin >> n;
-    // The statement says n <= 2 * 10^5, so an O(n log n) plan is already viable.
-    // Nothing here assumes a faster bound than the paper one.
-    vector<long long> a(n);
-    for (auto& x : a) cin >> x;
-    sort(a.begin(), a.end());
-    cout << a.front() << ' ' << a.back() << '\n';
-}
-```
+Under `-O2` on a modern judge, C++20 executes roughly $10^8$ to $3 \times 10^8$ simple operations per second (up to $10^9$ for tight cache-friendly loops without modulo or division). Match the constraint $N$ to its complexity budget before writing code:
 
----
+| Constraint $N$ | Target Complexity | Approximate Ops | Standard C++20 Techniques |
+|---|---|---|---|
+| $N \le 10$ | $O(N!)$ or $O(N \cdot N!)$ | $\le 3.6 \times 10^6$ | `next_permutation`, backtracking |
+| $N \le 20$ | $O(2^N)$ or $O(N \cdot 2^N)$ | $\le 2 \times 10^7$ | Bitmask enumeration, bitmask DP |
+| $N \le 40$ | $O(N \cdot 2^{N/2})$ | $\le 2 \times 10^7$ | Meet-in-the-middle |
+| $N \le 500$ | $O(N^3)$ | $\le 1.25 \times 10^8$ | Floyd-Warshall, interval DP, cubic DP |
+| $N \le 5000$ | $O(N^2)$ | $\le 2.5 \times 10^7$ | Quadratic DP, pairwise enumeration |
+| $N \le 2 \times 10^5$ | $O(N \log N)$ or $O(N)$ | $\le 3.6 \times 10^6$ | `sort`, `set`, binary search, DSU, segment tree |
+| $N \le 10^7$ | $O(N)$ | $\le 10^7$ | Linear sieve, prefix sums, two pointers |
+| $N \le 10^{12}$ | $O(\sqrt{N})$ | $\le 10^6$ | Trial division, divisor enumeration |
+| $N \le 10^{18}$ | $O(\log N)$ or $O(1)$ | $\le 60$ | Binary search on answer, binary exponentiation, matrix power |
 
-## 🧭 Pick the Algorithm from the Bound
+## The Deliberate Practice and Verification Loop
 
-| Constraint | Budget | Reach for |
-|---|---|---|
-| $n \le 20$ | $O(2^n n)$ | bitmask enumeration, meet-in-the-middle |
-| $n \le 400$ | $O(n^3)$ | Floyd–Warshall, interval DP |
-| $n \le 5 \times 10^3$ | $O(n^2)$ | DP, pairwise checks |
-| $n \le 2 \times 10^5$ | $O(n \log n)$ | sorting, `std::set`, binary lifting, DSU |
-| $n \le 10^6$ | $O(n)$ | two pointers, prefix sums |
-| $n \le 10^9$ or $10^{18}$ | $O(\log n)$ | binary search on the answer, matrix power |
+1. **Work on paper first.** State the invariant or recurrence, verify it on $n = 1, 2, 3, 4$, and check the worst-case complexity and overflow ceiling.
+2. **Write the clean solution** using plain NOI.PH-style C++20 (`#include <bits/stdc++.h>`, `using namespace std;`, `'\n'` instead of `endl`, `long long` for accumulators).
+3. **Stress-test against an $O(N^2)$ or $O(2^N)$ oracle** on thousands of tiny random inputs whenever you get WA or feel unsure of a greedy or boundary condition.
+4. **Compile locally with sanitizers** (`-Wall -Wextra -fsanitize=address,undefined`) to catch out-of-bounds indexing and signed overflow immediately instead of guessing at runtime.
+5. **Upsolve every missed contest problem** by implementing the solution from memory after reading the editorial, then logging the exact reason you missed it.
 
-The compiler will not tell you when you overspent the budget. Only the time limit will.
+## Worked End-to-End Example: Kadane's Algorithm and Stress Testing
 
----
+Problem: Given $n \le 2 \times 10^5$ integers with $|a_i| \le 10^9$, compute the maximum sum of a **non-empty** contiguous subarray.
 
-## 🧪 Practice Loop That Actually Transfers
-
-1. Solve a problem on paper first: state the invariant, then the steps that preserve it.
-2. Implement from the paper, not from the submitted sample.
-3. Write a brute-force checker with `#ifdef LOCAL` and stress it against your solution on random small inputs.
-4. Only then submit, and read the verdict literally: WA is a logic bug, TLE is a cost bug, RE is usually out-of-bounds or deep recursion.
+- **Trap 1 (overflow):** `int` overflows at $2.14 \times 10^9$, whereas sums reach $2 \times 10^{14}$. Use `long long`.
+- **Trap 2 (all-negative arrays):** Initializing `best = 0` returns `0` on `[-5, -2, -3]`, wrongly selecting the empty subarray. Initialize `best = LLONG_MIN` (or `a[0]`) and update `run = max((long long)x, run + x)`.
 
 ```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
-long long solveFast(const vector<long long> &a) {  // candidate
+long long solveFast(const vector<int>& a) {
     long long best = LLONG_MIN, run = 0;
-    for (long long x : a) { run = max(x, run + x); best = max(best, run); }
-    return best;
-}
-
-#ifdef LOCAL
-long long solveSlow(const vector<long long> &a) {
-    long long best = LLONG_MIN;
-    for (size_t i = 0; i < a.size(); i++)
-        for (size_t j = i; j < a.size(); j++) {
-            long long s = 0;
-            for (size_t k = i; k <= j; k++) s += a[k];
-            best = max(best, s);
-        }
-    return best;
-}
-
-int main() {
-    mt19937_64 rng(12345);
-    for (int round = 0; round < 2000; round++) {
-        int n = 1 + rng() % 12;
-        vector<long long> a(n);
-        for (auto& x : a) x = (long long)(rng() % 21) - 10;
-        if (solveFast(a) != solveSlow(a)) { cout << "mismatch\n"; return 1; }
+    for (int x : a) {
+        run = max((long long)x, run + x);
+        best = max(best, run);
     }
-    cout << "stress ok\n";
+    return best;
 }
-#endif
-```
 
----
-
-## 🧱 Write Code the Compiler and the Judge Both Like
-
-- `#include <bits/stdc++.h>` and the two I/O lines once at the top; then `return 0;` implicitly from `main`.
-- Function-local parameters named `long long` for accumulators of values up to $10^9$.
-- Index with `size_t` or `int` consistently; never mix signed and unsigned in comparisons.
-- Reserve vectors when the size is known: `v.reserve(n)`.
-
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
+long long solveBrute(const vector<int>& a) {
+    long long best = LLONG_MIN;
+    int n = (int)a.size();
+    for (int l = 0; l < n; l++) {
+        long long sum = 0;
+        for (int r = l; r < n; r++) {
+            sum += a[r];
+            best = max(best, sum);
+        }
+    }
+    return best;
+}
 
 int main() {
-    int n;
-    cin >> n;
-    vector<int> a;
-    a.reserve(n);                    // one allocation instead of log(n) growth steps
-    for (int i = 0; i < n; i++) { int x; cin >> x; a.push_back(x); }
-    long long total = 0;             // 10^5 values of 10^9 overflow 32 bits
-    for (int x : a) total += x;
-    cout << total << '\n';
+    mt19937 rng(42);
+    for (int trial = 1; trial <= 2000; trial++) {
+        int n = (int)(rng() % 8) + 1;
+        vector<int> a(n);
+        for (auto& x : a) x = (int)(rng() % 11) - 5;
+        if (solveFast(a) != solveBrute(a)) {
+            cout << "Mismatch on trial " << trial << '\n';
+            return 1;
+        }
+    }
+    cout << "All 2000 stress tests passed\n";
 }
 ```
 
----
+## Pre-Submission Checklist
 
-## ⚠️ What C++ Judges Punish
-
-- Undefined behaviour that happens to work locally: out-of-bounds reads, signed overflow, uninitialised variables.
-- Floating comparison where an integer answer was asked for.
-- `endl` inside loops: it flushes on every line. Use `'\n'`.
-- Recursion deeper than a few hundred thousand frames.
-
----
-
-## ⏱️ Complexity Notes
-
-- Reading $n$ values is $\Theta(n)$ no matter what follows.
-- A single sort is $O(n \log n)$; sorting inside a loop over $n$ turns $O(n \log n)$ into $O(n^2 \log n)$.
-- Every rule in this module has a cost or a UB-removal reason behind it, never style taste.
-
----
-
-## 🔁 Worked Example: the Overflow Trap
-
-Summing $10^5$ values of $10^9$ gives $10^{14}$, which does not fit in `int`. The fix is a `long long` accumulator, not a cast at the print site.
-
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
-
-int main() {
-    int n;
-    cin >> n;
-    long long total = 0;
-    for (int i = 0, x; i < n; i++) { cin >> x; total += x; }  // accumulate in 64 bits
-    cout << total << '\n';
-}
-```
-
----
-
-## ✅ Checklist Before Submitting
-
-- Bound to complexity checked against the constraints.
-- Every accumulator that can exceed $2^{31}-1$ is `long long`.
-- Array sizes are `n + 5` when the problem is 1-indexed.
-- Edge cases from the constraint list are tried.
-- Stress test passed under `-fsanitize=undefined,address` when available.
-
----
+- Asymptotic time and memory complexity fit the stated bounds (including $\sum N$).
+- Every accumulator, prefix sum, and large product uses `long long` (with `1LL * a * b` when multiplying `int`s).
+- Output uses `'\n'`, never `endl` inside loops.
+- Container sizes are never subtracted as unsigned (`(int)v.size() - 1`, never `v.size() - 1`).
+- Tested on $n = 1$, all equal values, all negative values, and local sanitizer build.
 
 ## Included Source Files
 
-- `cpp_cp_guide.md` — the C++ competitive-programming survival guide.
-- `codeforces_platform_guide.md` — the platform, its submission flow, and its hacks.
+- `cpp_cp_guide.md` — C++20 survival guide: undefined behavior, 64-bit arithmetic, anti-hash `SplitMix64`, STL complexity traps, and sanitizer flags.
+- `codeforces_platform_guide.md` — Divisions, dynamic vs. ICPC scoring, verdicts, hacking defenses, and local testing workflow.
+- `contest_strategy_and_debugging.md` — Time management, subtask strategy, C++ stress testing, counterexample shrinking, and bug triage.
