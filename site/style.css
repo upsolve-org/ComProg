@@ -1952,6 +1952,22 @@ textarea {
   margin-left: auto;
 }
 
+.pagination a.pagination-index {
+  margin-inline: auto;
+}
+
+.pagination a.pagination-index:first-child {
+  margin-left: 0;
+}
+
+.pagination a.pagination-index:last-child {
+  margin-right: 0;
+}
+
+.pagination a.pagination-index + a:last-child {
+  margin-left: 0;
+}
+
 .notes-list {
   padding-left: 1.3rem;
 }
@@ -2807,6 +2823,10 @@ Codeforces Training Arena — UPsolve Hermes Theme
   transform: rotate(45deg);
 }
 
+.plan-stage.is-done h2::after {
+  border-color: var(--brand-green);
+}
+
 /* Coding Assessment Spec & Multi-Test Results */
 .drill-head {
   display: flex;
@@ -2988,13 +3008,23 @@ body.is-focus .layout {
 }
 
 .reading .lesson-toc-link {
+  width: 100%;
+  min-height: 0;
   display: flex;
   align-items: baseline;
+  justify-content: flex-start;
   gap: 0.5rem;
   padding: 0.25rem 0.3rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--surface-panel-ink);
+  font-family: var(--font-body);
   font-size: 0.875rem;
   font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
   line-height: 1.35;
   text-decoration: none;
   min-width: 0;
@@ -3002,7 +3032,12 @@ body.is-focus .layout {
 
 .reading .lesson-toc-link:hover {
   background: var(--brand-green-soft);
+  border-color: transparent;
   color: var(--brand-green);
+}
+
+.reading .lesson-toc-link:active {
+  transform: none;
 }
 
 .lesson-toc-num {
@@ -3349,11 +3384,6 @@ body.is-focus .layout {
 }
 
 .plan-stage > summary:hover h2 {
-  color: var(--brand-green);
-}
-
-.plan-stage.is-done h2::after {
-  content: ' ✓';
   color: var(--brand-green);
 }
 
@@ -4105,7 +4135,8 @@ body.search-open {
   margin-inline: 0.2em 0;
 }
 
-.search-badge.is-noi {
+.search-badge.is-noi,
+.search-badge.is-card {
   border-color: rgba(242, 242, 242, 0.22);
   color: var(--hermes-white);
 }
