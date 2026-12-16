@@ -522,7 +522,8 @@ progress::-webkit-progress-value {
 .film-notes > summary::after,
 .plan-stage > summary::after,
 .lesson-toc-summary::after,
-.complexity-summary::after {
+.complexity-summary::after,
+.cf-mashup-summary::after {
   content: '';
   flex: none;
   width: 0.45rem;
@@ -543,7 +544,8 @@ progress::-webkit-progress-value {
 .film-notes[open] > summary::after,
 .plan-stage[open] > summary::after,
 .lesson-toc-details[open] > .lesson-toc-summary::after,
-.complexity-tool[open] > .complexity-summary::after {
+.complexity-tool[open] > .complexity-summary::after,
+.cf-mashup[open] > .cf-mashup-summary::after {
   transform: translateY(-0.12rem) rotate(45deg);
 }
 
@@ -4417,6 +4419,390 @@ Complexity & Constraint Estimator Workbench (#plan)
   }
   .complexity-runtime-btn:last-child {
     border-bottom: 0;
+  }
+}
+
+/* =====================================================================
+Virtual Mashup / Timed Mock Contest Simulator (#training)
+===================================================================== */
+.cf-mashup {
+  background: var(--surface-panel-card);
+  border: 1px solid var(--surface-panel-line);
+  border-radius: 0;
+  min-width: 0;
+  max-width: 100%;
+  scroll-margin-top: calc(var(--frame) + var(--masthead) + 1rem);
+}
+
+.cf-mashup[open] {
+  border-color: var(--surface-panel-control);
+}
+
+.cf-mashup-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  background: var(--surface-panel-well);
+  color: var(--surface-panel-ink);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
+}
+
+.cf-mashup-summary::-webkit-details-marker {
+  display: none;
+}
+
+.cf-mashup-summary:hover {
+  background: rgba(24, 24, 24, 0.08);
+}
+
+.cf-mashup[open] > .cf-mashup-summary {
+  background: var(--hermes-dark-well);
+  color: var(--hermes-white);
+  border-bottom: 1px solid var(--hermes-stroke);
+}
+
+.cf-mashup-summary-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.cf-mashup-summary-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  min-width: 0;
+}
+
+.mashup-icon {
+  width: 1rem;
+  height: 1rem;
+  margin-inline: 0;
+  color: var(--brand-green);
+}
+
+.cf-mashup[open] .mashup-icon {
+  color: var(--brand-green-bright);
+}
+
+.cf-mashup-summary-meta {
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.72rem;
+  color: var(--surface-panel-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-mashup[open] .cf-mashup-summary-meta {
+  color: #b4b4bb;
+}
+
+.cf-mashup-summary-meta.is-cleared {
+  color: var(--brand-green);
+  font-weight: 600;
+}
+
+.cf-mashup[open] .cf-mashup-summary-meta.is-cleared {
+  color: var(--brand-green-bright);
+}
+
+.cf-mashup-body {
+  padding: 1rem 1.25rem 1.15rem;
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.cf-mashup-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+}
+
+.cf-mashup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.cf-mashup-field-preset {
+  flex: 1 1 20rem;
+}
+
+.cf-mashup-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 40px;
+}
+
+.cf-mashup-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.75rem;
+  color: var(--surface-panel-ink);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.cf-mashup-check input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  accent-color: var(--brand-green);
+  cursor: pointer;
+}
+
+.cf-mashup-gen-btn {
+  flex: none;
+  min-height: 40px;
+  border-radius: 0;
+}
+
+.cf-mashup-notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.75rem;
+  border: 1px dotted var(--surface-panel-control);
+  border-radius: 0;
+  background: var(--surface-panel-well);
+  color: var(--surface-panel-ink);
+}
+
+.cf-mashup-notice.is-warn {
+  border-color: var(--brand-red-border);
+  background: var(--brand-red-soft);
+  color: var(--brand-red);
+}
+
+.cf-mashup-board {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.cf-mashup-empty {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  font-size: 0.875rem;
+  color: var(--surface-panel-muted);
+  background: var(--surface-panel-well);
+  border: 1px dashed var(--surface-panel-line);
+  border-radius: 0;
+}
+
+.cf-mashup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--hermes-dark-well);
+  border: 1px solid var(--hermes-stroke);
+  border-radius: 0;
+  color: var(--hermes-white);
+}
+
+.cf-mashup-status-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  min-width: 0;
+}
+
+.cf-mashup-clock {
+  font-family: var(--hpv2-font-meta);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--hermes-white);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-mashup-clock.is-running {
+  color: var(--brand-green-bright);
+}
+
+.cf-mashup-clock.is-cleared {
+  color: var(--brand-green-bright);
+}
+
+.cf-mashup-clock.is-expired {
+  color: var(--brand-red-bright);
+}
+
+.cf-mashup-score-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--hermes-stroke);
+  border-radius: 0;
+  background: var(--hermes-stage);
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-mashup-score-pill.is-cleared {
+  background: var(--brand-green);
+  border-color: var(--brand-green-bright);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.cf-mashup-score-pill.is-expired {
+  background: var(--brand-red-soft);
+  border-color: var(--brand-red-border);
+  color: var(--brand-red-bright);
+}
+
+.cf-mashup-timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.cf-mashup-btn {
+  min-height: 34px;
+  padding: 0.35rem 0.72rem;
+  font-size: 0.6875rem;
+  border-radius: 0;
+}
+
+.cf-mashup-clear-btn {
+  background: transparent;
+  border-color: var(--brand-red-border);
+  color: var(--brand-red-bright);
+}
+
+.cf-mashup-clear-btn:hover {
+  background: var(--brand-red);
+  border-color: var(--brand-red);
+  color: #ffffff;
+}
+
+.cf-mashup-table-wrap {
+  margin: 0;
+  border: 1px solid var(--surface-panel-line);
+  border-radius: 0;
+}
+
+.reading .cf-mashup-table {
+  font-size: 0.9rem;
+}
+
+.reading .cf-mashup-table th {
+  background: var(--surface-panel-well);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.reading .cf-mashup-table td {
+  vertical-align: middle;
+}
+
+.reading .cf-mashup-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.reading .cf-mashup-table tr.is-solved {
+  background: rgba(21, 122, 26, 0.08);
+}
+
+.cf-mashup-td-slot {
+  width: 3rem;
+  white-space: nowrap;
+}
+
+.cf-mashup-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.65rem;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--hermes-dark-well);
+  color: var(--hermes-white);
+  border-radius: 0;
+}
+
+.reading .cf-mashup-table tr.is-solved .cf-mashup-slot {
+  background: var(--brand-green);
+  color: #ffffff;
+}
+
+.cf-mashup-td-tags {
+  min-width: 12rem;
+}
+
+.cf-mashup-tags-hidden {
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.74rem;
+  color: var(--surface-panel-muted);
+  font-style: italic;
+}
+
+.cf-mashup-tag {
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.74rem;
+  color: var(--surface-panel-muted);
+}
+
+@media (max-width: 640px) {
+  .cf-mashup-body {
+    padding: 0.875rem 0.875rem 1rem;
+  }
+  .cf-mashup-controls {
+    align-items: stretch;
+  }
+  .cf-mashup-gen-btn {
+    width: 100%;
+  }
+  .cf-mashup-bar {
+    padding: 0.75rem;
+  }
+  .cf-mashup-clock {
+    font-size: 1.25rem;
+  }
+  .cf-mashup-timer-actions {
+    width: 100%;
+  }
+  .cf-mashup-btn {
+    flex: 1 1 auto;
   }
 }
 
