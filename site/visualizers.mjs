@@ -304,6 +304,56 @@ export const PRESETS = {
     { t1: [-1, 0, 0, 1, 1, 2], t2: [-1, 0, 0, 1, 2, 2] },
     { t1: [-1, 0, 0, 1, 1, 2], t2: [-1, 0, 0, 0, 1, 1] },
     { t1: [-1, 0, 0, 1, 1, 2, 5], t2: [-1, 0, 0, 1, 2, 3, 2] }
+  ],
+  binary_search_templates: [
+    { values: [2, 4, 7, 9, 12, 15, 19, 24], target: 10 },
+    { values: [3, 6, 8, 11, 14, 18, 22], target: 6 },
+    { values: [1, 3, 5, 7, 9, 11], target: 15 }
+  ],
+  sliding_window_templates: [
+    { values: [2, 1, 5, 1, 3, 2, 1], budget: 7 },
+    { values: [4, 2, 2, 1, 6, 1, 1, 2], budget: 6 },
+    { values: [3, 4, 8, 2, 1, 2], budget: 5 }
+  ],
+  sorting_and_custom_keys: [
+    { values: [1000, 42, 1000, 99999, 42] },
+    { values: [-500, 2500, 0, -500, 10000, 0] },
+    { values: [700, 100, 500, 300, 500, 900] }
+  ],
+  greedy_templates: [
+    { intervals: [[1, 4], [2, 3], [3, 6], [5, 7], [6, 9], [8, 10]] },
+    { intervals: [[0, 8], [1, 3], [3, 5], [4, 7], [5, 8], [8, 10]] },
+    { intervals: [[1, 5], [2, 6], [4, 8], [6, 9], [8, 10]] }
+  ],
+  ordered_set_python: [
+    { ops: [['I', 30], ['I', 10], ['I', 50], ['I', 20], ['O', 25], ['F', 2], ['I', 40], ['O', 40], ['F', 3]] },
+    { ops: [['I', 15], ['I', 5], ['I', 25], ['I', 10], ['O', 12], ['E', 10], ['O', 12], ['F', 1]] },
+    { ops: [['I', 8], ['I', 3], ['I', 12], ['I', 6], ['F', 0], ['F', 3], ['O', 100], ['O', 1]] }
+  ],
+  '01_knapsack_and_subsets': [
+    { capacity: 7, items: [[3, 4], [4, 5], [2, 3], [5, 7]] },
+    { capacity: 6, items: [[2, 3], [3, 5], [4, 6]] },
+    { capacity: 8, items: [[3, 5], [4, 6], [5, 8], [2, 3]] }
+  ],
+  grid_and_paths_dp: [
+    { grid: [[0, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]] },
+    { grid: [[0, 0, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 0, 0]] },
+    { grid: [[0, 0, 0], [0, 0, 0], [0, 0, 0]] }
+  ],
+  tree_dp: [
+    { parent: [-1, 0, 0, 1, 1, 2, 2], weights: [5, 10, 4, 3, 4, 6, 5] },
+    { parent: [-1, 0, 0, 1, 2, 3], weights: [4, 9, 8, 6, 3, 7] },
+    { parent: [-1, 0, 1, 2, 3, 4], weights: [6, 10, 4, 9, 5, 8] }
+  ],
+  graph_traversal_bfs_dfs: [
+    { n: 7, start: 0, edges: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 4], [2, 5], [4, 6], [5, 6]] },
+    { n: 6, start: 0, edges: [[0, 1], [0, 3], [1, 2], [2, 5], [3, 4], [4, 5], [1, 4]] },
+    { n: 6, start: 0, edges: [[0, 1], [1, 2], [2, 3], [0, 3], [4, 5]] }
+  ],
+  shortest_path_bellman_floyd: [
+    { n: 5, start: 0, edges: [[0, 1, 6], [0, 2, 7], [1, 2, 8], [1, 3, -4], [2, 3, 9], [2, 4, -3], [3, 4, 7], [4, 1, -2]] },
+    { n: 4, start: 0, edges: [[0, 1, 5], [0, 2, 4], [2, 1, -3], [1, 3, 2], [2, 3, 6]] },
+    { n: 4, start: 0, edges: [[0, 1, 2], [1, 2, 3], [2, 3, -7], [3, 1, 2]] }
   ]
 }
 
@@ -357,7 +407,17 @@ export const presetLabels = {
   offline_dynamic_connectivity: (_, index) => ['4 nodes · 4 edge lifetimes', '5 nodes · 5 lifetimes', '4 nodes · redundant cycle edge'][index] ?? 'Dynamic connectivity',
   divisor_block_sums: preset => 'n = ' + preset.n + ' · O(√n) blocks',
   sprague_grundy: (preset, index) => ['moves {1,3,4} · piles [5,7,9] (1st)', 'moves {1,2,5} · piles [4,7,9] (2nd)', 'moves {1,3,4} · piles [4,6,7] (2nd)'][index] ?? 'moves {' + preset.moves.join(',') + '}',
-  set_and_tree_hashing: (_, index) => ['6 nodes · isomorphic (swapped)', '6 nodes · non-isomorphic', '7 nodes · depth-3 isomorphic'][index] ?? 'Two rooted trees'
+  set_and_tree_hashing: (_, index) => ['6 nodes · isomorphic (swapped)', '6 nodes · non-isomorphic', '7 nodes · depth-3 isomorphic'][index] ?? 'Two rooted trees',
+  binary_search_templates: (preset, index) => ['first x ≥ ' + preset.target + ' (index 4)', 'first x ≥ ' + preset.target + ' (index 1)', 'all False (target ' + preset.target + ')'][index] ?? 'x ≥ ' + preset.target,
+  sliding_window_templates: (preset, index) => ['sum ≤ ' + preset.budget + ' (best len 4)', 'sum ≤ ' + preset.budget + ' (two ties)', 'single element > ' + preset.budget][index] ?? 'sum ≤ ' + preset.budget,
+  sorting_and_custom_keys: (_, index) => ['5 sparse coords (3 unique)', '6 coords with negatives', '6 distinct/repeated values'][index] ?? 'Raw coordinates',
+  greedy_templates: (_, index) => ['6 overlapping intervals', 'long first interval rejected', '5 dense conflicts'][index] ?? 'Intervals',
+  ordered_set_python: (_, index) => ['inserts + order_of_key + find_by_order', 'insert, erase & rank shift', 'boundary queries (min/max/out)'][index] ?? 'Order-statistic ops',
+  '01_knapsack_and_subsets': preset => 'W = ' + preset.capacity + ' · ' + preset.items.length + ' items',
+  grid_and_paths_dp: (preset, index) => ['4×4 grid · 2 walls', '3×5 grid · center wall', '3×3 open grid'][index] ?? preset.grid.length + '×' + preset.grid[0].length + ' grid',
+  tree_dp: (_, index) => ['7-node binary tree (MWIS)', '6-node branched tree', '6-node weighted path'][index] ?? 'Weighted tree',
+  graph_traversal_bfs_dfs: (_, index) => ['7 nodes · 4 BFS waves', '6 nodes · cross-edge skip', '6 nodes · disconnected pair'][index] ?? 'Unweighted graph',
+  shortest_path_bellman_floyd: (_, index) => ['5 nodes · negative edges (CLRS)', '4 nodes · early convergence', '4 nodes · negative cycle!'][index] ?? 'Directed weighted graph'
 }
 
 export default { SVG_NS, Frames, splitNumbers, clampPreset, formatVars, SPEEDS, speedOf, svg, cell, label, viewFrame, drawArray, PRESETS, presetLabels }
@@ -6145,13 +6205,9 @@ export function buildDsuLesson(preset) {
   ops.forEach((op, stepIdx) => {
     if (op[0] === 'U') {
       const [, a, b] = op
-      const pathA = tracePath(a)
-      const pathB = tracePath(b)
-      const ra = pathA.at(-1)
-      const rb = pathB.at(-1)
-
-      // Compress any deep find path discovered during union
-      for (const [node, path, root] of [[a, pathA, ra], [b, pathB, rb]]) {
+      const findAndCompress = node => {
+        const path = tracePath(node)
+        const root = path.at(-1)
         if (path.length > 2) {
           const oldEdges = []
           const flatEdges = []
@@ -6178,7 +6234,10 @@ export function buildDsuLesson(preset) {
             explain: 'find(' + node + ') walks [' + path.join(' → ') + '] and flattens ' + flatEdges.length + ' pointer(s) directly to root ' + root + '.'
           })
         }
+        return root
       }
+      const ra = findAndCompress(a)
+      const rb = findAndCompress(b)
 
       if (ra === rb) {
         frames.push({
@@ -7068,9 +7127,9 @@ export function buildTarjan(preset) {
 
 export function renderTarjan(g, frame) {
   const { n, edges } = frame.view
-  const totalW = 460
+  const totalW = 500
   const cx = totalW / 2
-  const cy = 114
+  const cy = 116
   const rx = 142
   const ry = 58
   const pos = Array.from({ length: n }, (_, i) => {
@@ -7107,10 +7166,23 @@ export function renderTarjan(g, frame) {
     }
   }
 
-  // Curved dashed back-edges
+  // Curved dashed back-edges curving inward toward (cx, cy)
   for (const [u, v] of frame.backEdges ?? []) {
     const isAct = frame.activeBack && frame.activeBack[0] === u && frame.activeBack[1] === v
-    drawJumpArc(g, pos[u][0], pos[u][1], pos[v][0], pos[v][1], 24, {
+    const [x1, y1] = pos[u]
+    const [x2, y2] = pos[v]
+    const edx = x2 - x1
+    const edy = y2 - y1
+    const edist = Math.hypot(edx, edy) || 1
+    const nx = -edy / edist
+    const ny = edx / edist
+    const mx = (x1 + x2) / 2
+    const my = (y1 + y2) / 2
+    const mag = 26
+    const dPos = Math.hypot(mx + nx * mag - cx, my + ny * mag - cy)
+    const dNeg = Math.hypot(mx - nx * mag - cx, my - ny * mag - cy)
+    const bulge = dPos <= dNeg ? mag : -mag
+    drawJumpArc(g, x1, y1, x2, y2, bulge, {
       stroke: isAct ? '#46c94c' : '#71717a',
       width: isAct ? 2.2 : 1.4,
       dash: '4 3',
@@ -7121,7 +7193,7 @@ export function renderTarjan(g, frame) {
     })
   }
 
-  // Nodes + radial tin/low chips
+  // Nodes + outward-anchored tin/low chips
   for (let i = 0; i < n; i++) {
     const [x, y] = pos[i]
     const isAct = frame.active === i
@@ -7142,14 +7214,36 @@ export function renderTarjan(g, frame) {
     g.append(svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: radius, class: 'viz-node' + cls }))
     label(g, x, y + 4, i, isAct || visited ? 'is-bright' : '')
 
-    // Radially outward chip for tin/low
+    // Outward-anchored chip so AP labels never overlap the red AP border box
     const dx = x - cx
     const dy = y - cy
     const len = Math.hypot(dx, dy) || 1
-    const tx = Math.min(totalW - 32, Math.max(32, x + (dx / len) * 32))
-    const ty = Math.min(208, Math.max(18, y + (dy / len) * 28))
     const chip = visited ? `${frame.tin[i]}/${frame.low[i]}` + (isAp ? ' AP' : '') : '·/·'
-    label(g, tx, ty + 3, chip, isAp ? 'is-bad' : isAct ? 'is-bright' : visited ? 'is-good' : 'is-muted')
+    const baseCls = isAp ? 'is-bad' : isAct ? 'is-bright' : visited ? 'is-good' : 'is-muted'
+    let tx
+    let ty
+    let anchor = 'middle'
+    let alignCls = ''
+    if (dx > 20) {
+      tx = x + 22
+      ty = y + (dy / len) * 14 + 3
+      anchor = 'start'
+      alignCls = ' is-left'
+    } else if (dx < -20) {
+      tx = x - 22
+      ty = y + (dy / len) * 14 + 3
+      anchor = 'end'
+      alignCls = ' is-right'
+    } else {
+      tx = x
+      ty = y + (dy >= 0 ? 31 : -24)
+    }
+    g.append(svg('text', {
+      x: tx.toFixed(1),
+      y: ty.toFixed(1),
+      class: 'viz-label ' + baseCls + alignCls,
+      'text-anchor': anchor
+    }, chip))
   }
 
   const footY = 230
@@ -7367,13 +7461,13 @@ export function buildCentroid(preset) {
   }
   place(0, 0)
   const maxDepth = Math.max(1, ...depth)
-  const leftW = 240
+  const leftW = Math.max(240, leaves > 1 ? (leaves - 1) * 32 + 56 : 240)
   const xGap = leaves > 1 ? Math.min(46, Math.floor((leftW - 56) / (leaves - 1))) : 0
-  const yGap = Math.min(42, Math.floor(156 / maxDepth))
+  const yGap = Math.max(38, Math.min(42, Math.floor(156 / maxDepth)))
   const startX = leaves > 1 ? Math.round((leftW - (leaves - 1) * xGap) / 2) : leftW / 2
   const pos = Array.from({ length: n }, (_, i) => [startX + slot[i] * xGap, 32 + depth[i] * yGap])
-  const treeH = 32 + maxDepth * yGap + 30
-  const view = { n, parent, pos, leftW, treeH }
+  const treeH = 32 + maxDepth * yGap + 34
+  const view = { n, parent, pos, leftW, treeH, leaves, rightW: 206, totalW: leftW + 14 + 206 + 12 }
 
   const frames = new Frames()
   const removed = new Array(n).fill(false)
@@ -7479,6 +7573,11 @@ export function buildCentroid(preset) {
 
   decompose(0, -1, 0)
   const maxCdDepth = Math.max(...cdDepth)
+  const cdCounts = new Map()
+  for (const d of cdDepth) cdCounts.set(d, (cdCounts.get(d) ?? 0) + 1)
+  const maxCdRow = Math.max(1, ...cdCounts.values())
+  view.rightW = Math.max(206, maxCdRow * 30 + 32)
+  view.totalW = leftW + 14 + view.rightW + 12
 
   frames.push({
     view,
@@ -7506,9 +7605,10 @@ export function buildCentroid(preset) {
 
 export function renderCentroid(g, frame) {
   const { n, parent, pos, leftW, treeH } = frame.view
+  const leaves = frame.view.leaves ?? 3
   const activeSet = new Set(frame.activeComp ?? [])
   const radius = 12
-  const totalW = 472
+  const totalW = frame.view.totalW ?? 472
 
   label(g, leftW / 2, 14, 'Original Tree', 'is-muted')
   // Original tree edges
@@ -7544,15 +7644,23 @@ export function renderCentroid(g, frame) {
     g.append(svg('circle', attrs))
     label(g, x, y + 3.5, i, isCent ? 'is-bright' : isRem ? 'is-muted' : 'is-bright')
     const subTag = isCent ? 'C·L' + frame.cdDepth[i] : isRem ? 'L' + frame.cdDepth[i] : frame.sub?.[i] != null ? 's=' + frame.sub[i] : ''
-    if (subTag) label(g, x, y + 22, subTag, isCent ? 'is-good' : 'is-muted')
+    if (subTag) {
+      if (leaves <= 2) {
+        g.append(svg('text', {
+          x: (x + 16).toFixed(1),
+          y: (y + 3.5).toFixed(1),
+          class: 'viz-label ' + (isCent ? 'is-good' : 'is-muted') + ' is-left',
+          'text-anchor': 'start'
+        }, subTag))
+      } else {
+        label(g, x, y + 22, subTag, isCent ? 'is-good' : 'is-muted')
+      }
+    }
   }
 
   // Right pane: Centroid Hierarchy Tree
   const rightX = leftW + 14
-  const rightW = totalW - rightX - 12
-  g.append(svg('line', { x1: leftW + 4, y1: 10, x2: leftW + 4, y2: Math.max(treeH, 192), stroke: '#2f2f2f', 'stroke-width': 1 }))
-  label(g, rightX + rightW / 2, 14, 'Centroid Tree (O(log N))', 'is-bright')
-
+  const rightW = frame.view.rightW ?? (totalW - rightX - 12)
   const placedNodes = []
   for (let i = 0; i < n; i++) if (frame.cdDepth[i] >= 0) placedNodes.push(i)
   const byLevel = new Map()
@@ -7564,6 +7672,9 @@ export function renderCentroid(g, frame) {
   const levels = [...byLevel.keys()].sort((a, b) => a - b)
   const cdPos = new Map()
   const cdRowGap = 40
+  const contentH = Math.max(treeH, 36 + Math.max(1, levels.length) * cdRowGap + 12)
+  g.append(svg('line', { x1: leftW + 4, y1: 10, x2: leftW + 4, y2: Math.max(contentH, 192), stroke: '#2f2f2f', 'stroke-width': 1 }))
+  label(g, rightX + rightW / 2, 14, 'Centroid Tree (O(log N))', 'is-bright')
   levels.forEach(d => {
     const list = byLevel.get(d)
     const y = 36 + d * cdRowGap
@@ -7604,7 +7715,6 @@ export function renderCentroid(g, frame) {
     label(g, x, y + 3.5, u, 'is-bright')
   }
 
-  const contentH = Math.max(treeH, 36 + Math.max(1, levels.length) * cdRowGap + 12)
   const footY = contentH + 12
   const foot = frame.phase === 'centroid'
     ? 'centroid ' + frame.centroid + ': maxSub = ' + frame.maxSub + ' ≤ ' + Math.floor(frame.compSize / 2) + ' (compSize = ' + frame.compSize + ')'
@@ -8509,18 +8619,22 @@ export function renderMatrixExp(g, frame) {
 
   // Center operator badge
   const midX = 240
-  const opText = frame.op === 'multiply' ? 'res × base'
-    : frame.op === 'square' ? 'base ← base²'
-      : frame.op === 'skip' ? 'bit = 0 (skip)'
-        : frame.op === 'done' ? 'F(' + k + ') = ' + frame.res[0][1]
+  if (frame.phase === 'done') {
+    label(g, midX, matY + 24, 'F(' + k + ') =', 'is-good')
+    label(g, midX, matY + 38, String(frame.res[0][1]), 'is-bright')
+  } else {
+    const opText = frame.op === 'multiply' ? 'res × base'
+      : frame.op === 'square' ? 'base ← base²'
+        : frame.op === 'skip' ? 'bit = 0 (skip)'
           : 'init'
-  const opCls = frame.op === 'multiply' || frame.op === 'done' ? 'is-good'
-    : frame.op === 'square' ? 'is-active' : 'is-muted'
-  label(g, midX, matY + 26, opText, opCls)
-  if (frame.op === 'multiply') {
-    label(g, midX, matY + 42, '← mul', 'is-good')
-  } else if (frame.op === 'square') {
-    label(g, midX, matY + 42, 'square →', 'is-bright')
+    const opCls = frame.op === 'multiply' ? 'is-good'
+      : frame.op === 'square' ? 'is-bright' : 'is-muted'
+    label(g, midX, matY + 26, opText, opCls)
+    if (frame.op === 'multiply') {
+      label(g, midX, matY + 42, '← mul', 'is-good')
+    } else if (frame.op === 'square') {
+      label(g, midX, matY + 42, 'square →', 'is-bright')
+    }
   }
 
   drawMatrix2x2(g, 298, matY, frame.base, 'base = M^' + frame.baseExp, {
@@ -8896,13 +9010,13 @@ export function buildEulerPath(preset) {
 
   // Deterministic circular layout on left pane
   const cx = 152
-  const cy = 112
-  const rad = 74
+  const cy = 122
+  const rad = 66
   const pos = Array.from({ length: n }, (_, i) => {
     const ang = -Math.PI / 2 + (2 * Math.PI * i) / n
     return [cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]
   })
-  const view = { n, edges, deg, oddNodes, isCircuit, start, pos }
+  const view = { n, edges, deg, oddNodes, isCircuit, start, pos, cx, cy }
   const frames = new Frames()
 
   const used = new Array(m).fill(false)
@@ -9043,16 +9157,18 @@ export function renderEulerPath(g, frame) {
     g.append(svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 13, class: 'viz-node' + cls }))
     label(g, x, y + 3.5, i, 'is-bright')
     // Push degree badge outward from graph center
-    const dx = x - 152
-    const dy = y - 112
+    const gCx = frame.view.cx ?? 152
+    const gCy = frame.view.cy ?? 122
+    const dx = x - gCx
+    const dy = y - gCy
     const dist = Math.max(1, Math.hypot(dx, dy))
-    const bx = x + (dx / dist) * 23
-    const by = y + (dy / dist) * 21 + 3
+    const bx = x + (dx / dist) * 25
+    const by = y + (dy / dist) * 23 + 3
     label(g, bx, by, 'd=' + deg[i], isOdd ? 'is-bad' : 'is-muted')
   }
 
   // Right pane: DFS stack st[] and popped circuit[]
-  g.append(svg('line', { x1: 304, y1: 10, x2: 304, y2: 206, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  g.append(svg('line', { x1: 304, y1: 10, x2: 304, y2: 214, stroke: '#2f2f2f', 'stroke-width': 1 }))
   const rx = 316
   const drawChipGrid = (items, title, topY, activeLast, clsDefault) => {
     label(g, rx + 76, topY, title, 'is-bright')
@@ -9071,7 +9187,7 @@ export function renderEulerPath(g, frame) {
   drawChipGrid(frame.st, 'DFS stack st[]', 16, true, 'is-window')
   drawChipGrid(frame.revCircuit, 'Popped circuit[]', 112, frame.phase === 'pop', 'is-good')
 
-  const footY = 224
+  const footY = 230
   const foot = frame.phase === 'done'
     ? 'final walk (reversed): ' + frame.walk.join(' → ')
     : 'green solid = consumed edge · dashed = unused · red node = odd degree'
@@ -9274,14 +9390,14 @@ export function renderOfflineDynConn(g, frame) {
   label(g, totalW / 2, 13, 'Time Segment Tree (edge lifetimes [l, r] over t = 0..3)', 'is-muted')
   const nodeLayout = {
     1: { cx: 244, y: 20, w: 142, label: '[0..3]' },
-    2: { cx: 126, y: 66, w: 132, label: '[0..1]' },
-    3: { cx: 362, y: 66, w: 132, label: '[2..3]' },
-    4: { cx: 66, y: 112, w: 108, label: '[0]', leaf: 0 },
-    5: { cx: 184, y: 112, w: 108, label: '[1]', leaf: 1 },
-    6: { cx: 304, y: 112, w: 108, label: '[2]', leaf: 2 },
-    7: { cx: 422, y: 112, w: 108, label: '[3]', leaf: 3 }
+    2: { cx: 126, y: 68, w: 132, label: '[0..1]' },
+    3: { cx: 362, y: 68, w: 132, label: '[2..3]' },
+    4: { cx: 66, y: 116, w: 108, label: '[0]', leaf: 0 },
+    5: { cx: 184, y: 116, w: 108, label: '[1]', leaf: 1 },
+    6: { cx: 304, y: 116, w: 108, label: '[2]', leaf: 2 },
+    7: { cx: 422, y: 116, w: 108, label: '[3]', leaf: 3 }
   }
-  const boxH = 26
+  const boxH = 32
 
   // Tree connectors
   for (const [p, c] of [[1, 2], [1, 3], [2, 4], [2, 5], [3, 6], [3, 7]]) {
@@ -9296,25 +9412,37 @@ export function renderOfflineDynConn(g, frame) {
 
   for (let id = 1; id <= 7; id++) {
     const nd = nodeLayout[id]
-    const tags = buckets[id].map(([u, v]) => u + '-' + v).join(',')
-    const text = tags ? nd.label + ' ' + tags : nd.label + ' ∅'
+    const edgeTags = buckets[id].map(([u, v]) => u + '-' + v)
+    const maxDirect = nd.w >= 132 ? 3 : 2
+    const tagStr = !edgeTags.length
+      ? '∅'
+      : edgeTags.length <= maxDirect
+        ? edgeTags.join(',')
+        : edgeTags.slice(0, maxDirect).join(',') + ' +' + (edgeTags.length - maxDirect)
     const isAct = frame.activeNode === id
-    let cls = tags ? 'is-alt' : 'is-dim'
+    let cls = edgeTags.length ? 'is-alt' : 'is-dim'
     if (isAct) cls = frame.phase === 'rollback' ? 'is-bad' : 'is-active'
     else if (nd.leaf !== undefined && frame.answers[nd.leaf] !== null) cls = 'is-good'
-    cell(g, nd.cx - nd.w / 2, nd.y, nd.w, boxH, text, cls)
+    const boxX = nd.cx - nd.w / 2
+    const group = svg('g', { class: 'viz-cell ' + cls })
+    group.append(
+      svg('rect', { x: boxX, y: nd.y, width: nd.w, height: boxH, class: 'viz-rect' }),
+      svg('text', { x: nd.cx, y: nd.y + 11, class: 'viz-label' + (isAct ? ' is-bright' : ''), 'text-anchor': 'middle' }, nd.label),
+      svg('text', { x: nd.cx, y: nd.y + 23, class: 'viz-text', 'text-anchor': 'middle', 'dominant-baseline': 'central' }, tagStr)
+    )
+    g.append(group)
     if (nd.leaf !== undefined && frame.answers[nd.leaf] !== null) {
       label(g, nd.cx, nd.y + boxH + 11, 'ans=' + frame.answers[nd.leaf], frame.activeNode === id ? 'is-bright' : 'is-good')
     }
   }
 
   // Divider
-  g.append(svg('line', { x1: 12, y1: 156, x2: totalW - 12, y2: 156, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  g.append(svg('line', { x1: 12, y1: 168, x2: totalW - 12, y2: 168, stroke: '#2f2f2f', 'stroke-width': 1 }))
 
   // Bottom-Left: Live Rollback DSU Graph
-  label(g, 126, 170, 'Live Rollback DSU (comps = ' + frame.comps + ')', 'is-bright')
+  label(g, 126, 182, 'Live Rollback DSU (comps = ' + frame.comps + ')', 'is-bright')
   const gCx = 126
-  const gCy = 208
+  const gCy = 220
   const rx = 86
   const ry = 26
   const nodePos = Array.from({ length: n }, (_, i) => {
@@ -9347,10 +9475,10 @@ export function renderOfflineDynConn(g, frame) {
   }
 
   // Bottom-Right: Rollback Stack
-  g.append(svg('line', { x1: 248, y1: 160, x2: 248, y2: 244, stroke: '#2f2f2f', 'stroke-width': 1 }))
-  label(g, 368, 170, 'Rollback Stack (history[])', 'is-bright')
+  g.append(svg('line', { x1: 248, y1: 172, x2: 248, y2: 256, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  label(g, 368, 182, 'Rollback Stack (history[])', 'is-bright')
   if (!frame.history.length && !(frame.undoneNow?.length)) {
-    cell(g, 326, 188, 84, 24, 'empty', 'is-dim')
+    cell(g, 326, 200, 84, 24, 'empty', 'is-dim')
   } else {
     const items = [
       ...frame.history.map(h => ({ txt: h.edge[0] + '–' + h.edge[1], cls: 'is-good' })),
@@ -9359,11 +9487,11 @@ export function renderOfflineDynConn(g, frame) {
     items.slice(0, 6).forEach((it, idx) => {
       const col = idx % 3
       const row = Math.floor(idx / 3)
-      cell(g, 260 + col * 72, 182 + row * 28, 66, 23, it.txt, it.cls)
+      cell(g, 260 + col * 72, 194 + row * 28, 66, 23, it.txt, it.cls)
     })
   }
 
-  const footY = 258
+  const footY = 270
   const ansStr = frame.answers.map((v, i) => 't' + i + ':' + (v === null ? '?' : v)).join(' · ')
   label(g, totalW / 2, footY, ansStr, frame.phase === 'done' || frame.phase === 'answer' ? 'is-bright' : 'is-muted')
   return { width: totalW, height: footY + 14 }
@@ -9505,11 +9633,22 @@ export function renderDivisorBlocks(g, frame) {
   // Summary stat strip
   const boxY = 190
   const stats = act
-    ? [['block', `[${act.l}..${act.r}]`, 'is-active'], ['q = ⌊n/l⌋', act.q, 'is-good'], ['contrib', `${act.width}×${act.q}=${act.contrib}`, 'is-good'], ['sum', frame.runningSum, 'is-bright']]
-    : [['blocks', frame.blocks.length, 'is-good'], ['bound', '≤' + Math.floor(2 * Math.sqrt(n)), 'is-alt'], ['n', n, 'is-alt'], ['total sum', frame.runningSum, frame.phase === 'done' ? 'is-active' : 'is-alt']]
-  stats.forEach(([k, v, cls], idx) => {
-    const sx = 24 + idx * 110
-    cell(g, sx, boxY, 102, 24, k + ': ' + v, cls)
+    ? [
+        ['block', `[${act.l}..${act.r}]`, 'is-active', 108],
+        ['q = ⌊n/l⌋', act.q, 'is-good', 98],
+        ['add', `${act.width}×${act.q}=${act.contrib}`, 'is-good', 124],
+        ['sum', frame.runningSum, 'is-window', 105]
+      ]
+    : [
+        ['blocks', frame.blocks.length, 'is-good', 108],
+        ['bound', '≤' + Math.floor(2 * Math.sqrt(n)), 'is-alt', 98],
+        ['n', n, 'is-alt', 124],
+        ['total sum', frame.runningSum, frame.phase === 'done' ? 'is-active' : 'is-alt', 105]
+      ]
+  let sx = 12
+  stats.forEach(([k, v, cls, w]) => {
+    cell(g, sx, boxY, w, 24, k + ': ' + v, cls)
+    sx += w + 7
   })
 
   const footY = 232
@@ -9780,10 +9919,10 @@ function layoutSmallTree(parent, boxX, boxW) {
   place(0, 0)
   const maxD = Math.max(1, ...depth)
   const xGap = leaves > 1 ? Math.min(46, Math.floor((boxW - 44) / (leaves - 1))) : 0
-  const yGap = Math.min(48, Math.floor(146 / maxD))
+  const yGap = Math.max(40, Math.min(48, Math.floor(146 / maxD)))
   const startX = leaves > 1 ? Math.round(boxX + (boxW - (leaves - 1) * xGap) / 2) : boxX + boxW / 2
   const pos = Array.from({ length: n }, (_, i) => [startX + slot[i] * xGap, 34 + depth[i] * yGap])
-  return { pos, maxY: 34 + maxD * yGap + 30 }
+  return { pos, maxY: 34 + maxD * yGap + 32 }
 }
 
 export function buildTreeHash(preset) {
@@ -9901,6 +10040,1817 @@ export function renderTreeHash(g, frame) {
     ? 'rootA = ' + r1.short[0] + ' · rootB = ' + r2.short[0] + ' → ' + (frame.isomorphic ? 'ISOMORPHIC' : 'NOT ISOMORPHIC')
     : 'green hash = matching canonical subtree digest · red = unmatched'
   label(g, totalW / 2, footY, foot, frame.phase === 'done' ? (frame.isomorphic ? 'is-good' : 'is-bad') : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: binary_search_templates (Binary Search on Predicate F F F T T T) ----
+export function parseBinarySearchTemplate(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const values = splitNumbers(parts[0])
+  const targetNums = splitNumbers(parts[1])
+  if (values.length < 3 || values.length > 10 || targetNums.length !== 1) return undefined
+  if (values.some(v => !Number.isInteger(v) || v < -99 || v > 99)) return undefined
+  const target = targetNums[0]
+  if (!Number.isInteger(target) || target < -99 || target > 99) return undefined
+  for (let i = 1; i < values.length; i++) if (values[i] < values[i - 1]) return undefined
+  return { values, target }
+}
+
+export function buildBinarySearchTemplate(preset) {
+  const values = preset.values.slice()
+  const target = preset.target
+  const n = values.length
+  const predicate = values.map(v => v >= target)
+  const view = { values, target, n, predicate }
+  const frames = new Frames()
+
+  let lo = 0
+  let hi = n
+  frames.push({
+    view,
+    phase: 'init',
+    lo,
+    hi,
+    mid: -1,
+    probed: [],
+    vars: { predicate: 'x ≥ ' + target, lo, hi, searchRange: `[${lo}, ${hi})` },
+    explain: 'Search half-open range [lo, hi) = [0, ' + n + ') for the first index where P(a[i]) = (a[i] ≥ ' + target + ') is True.'
+  })
+
+  const probed = []
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    const ok = predicate[mid]
+    probed.push(mid)
+    const nextLo = ok ? lo : mid + 1
+    const nextHi = ok ? mid : hi
+    frames.push({
+      view,
+      phase: ok ? 'true' : 'false',
+      lo,
+      hi,
+      mid,
+      ok,
+      nextLo,
+      nextHi,
+      probed: probed.slice(),
+      vars: { lo, mid, hi, 'a[mid]': values[mid], 'P(mid)': ok ? 'T' : 'F', next: `[${nextLo}, ${nextHi})` },
+      explain: ok
+        ? 'Probe mid = ' + mid + ': a[' + mid + '] = ' + values[mid] + ' ≥ ' + target + ' → True! Answer ≤ ' + mid + ', so shrink hi ← ' + mid + '.'
+        : 'Probe mid = ' + mid + ': a[' + mid + '] = ' + values[mid] + ' < ' + target + ' → False! Discard [0..' + mid + '], so advance lo ← ' + (mid + 1) + '.'
+    })
+    lo = nextLo
+    hi = nextHi
+  }
+
+  const answer = lo < n ? lo : -1
+  frames.push({
+    view,
+    phase: 'done',
+    lo,
+    hi,
+    mid: -1,
+    answer,
+    probed: probed.slice(),
+    vars: { lo, hi, answer: answer >= 0 ? 'index ' + answer + ' (val ' + values[answer] + ')' : 'none (lo=n)', probes: probed.length },
+    explain: answer >= 0
+      ? 'Converged at lo = hi = ' + lo + ': first True boundary is index ' + answer + ' (a[' + answer + '] = ' + values[answer] + ' ≥ ' + target + ') in ' + probed.length + ' probes.'
+      : 'Converged at lo = hi = ' + n + ': predicate P(x) is False for every element, so no valid index exists.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: answer >= 0 ? 'first True: idx ' + answer + ' (' + values[answer] + ')' : 'no True index (lo=' + n + ')',
+    answer,
+    lo,
+    predicate
+  }
+}
+
+export function renderBinarySearchTemplate(g, frame) {
+  const { values, target, n, predicate } = frame.view
+  const stride = 44
+  const cw = 38
+  const labelW = 64
+  const totalW = Math.max(460, labelW + n * stride + 28)
+  const startX = Math.round((totalW - (labelW + n * stride - 6)) / 2) + labelW
+
+  label(g, totalW / 2, 14, 'Binary Search on Monotone Predicate P(x): x ≥ ' + target, 'is-muted')
+  label(g, startX - 10, 46, 'a[i]', 'is-muted is-right')
+  label(g, startX - 10, 82, 'P(x)', 'is-muted is-right')
+
+  const xOf = i => startX + i * stride
+  const isDone = frame.phase === 'done'
+  const foundIdx = isDone ? frame.answer : -1
+
+  for (let i = 0; i < n; i++) {
+    const x = xOf(i)
+    const inLive = i >= frame.lo && i < frame.hi
+    let valCls = inLive ? 'is-window' : 'is-dim'
+    if (i === frame.mid) valCls = frame.ok ? 'is-active' : 'is-bad'
+    else if (i === foundIdx) valCls = 'is-active'
+    cell(g, x, 28, cw, 28, values[i], valCls)
+
+    const pChar = predicate[i] ? 'T' : 'F'
+    let pCls = predicate[i] ? 'is-good' : 'is-bad'
+    if (!inLive && i !== foundIdx) pCls = 'is-dim'
+    if (i === frame.mid) pCls = frame.ok ? 'is-active' : 'is-bad'
+    cell(g, x, 64, cw, 24, pChar, pCls)
+
+    label(g, x + cw / 2, 102, i, i === frame.mid || i === foundIdx ? 'is-bright' : 'is-muted')
+  }
+
+  // Active search range bracket [lo, hi)
+  const bx1 = xOf(frame.lo)
+  const bx2 = frame.hi > frame.lo ? xOf(frame.hi - 1) + cw : xOf(Math.min(frame.lo, n - 1)) + (frame.lo >= n ? cw : 0)
+  if (frame.lo < frame.hi) {
+    g.append(svg('polyline', {
+      points: `${bx1},108 ${bx1},114 ${bx2},114 ${bx2},108`,
+      fill: 'none', stroke: '#46c94c', 'stroke-width': 1.8
+    }))
+  }
+
+  // Clamped & staggered lo / mid / hi pointer badges
+  const ptrs = [['lo=' + frame.lo, frame.lo, 'is-good'], ['hi=' + frame.hi, frame.hi, 'is-bright']]
+  if (frame.mid >= 0) ptrs.splice(1, 0, ['mid=' + frame.mid, frame.mid, frame.ok ? 'is-good' : 'is-bad'])
+  const placed = []
+  for (const [txt, idx, cls] of ptrs) {
+    const rawX = idx < n ? xOf(idx) + cw / 2 : xOf(n - 1) + cw + 6
+    const px = Math.min(totalW - 26, Math.max(26, rawX))
+    let row = 0
+    while (placed.some(p => p.row === row && Math.abs(p.x - px) < 42)) row++
+    placed.push({ x: px, row })
+    label(g, px, 130 + row * 14, txt, cls)
+  }
+
+  const maxRow = placed.reduce((m, p) => Math.max(m, p.row), 0)
+  const footY = 152 + maxRow * 14
+  const foot = isDone
+    ? (foundIdx >= 0 ? 'first True boundary at index ' + foundIdx + ' (a[' + foundIdx + '] = ' + values[foundIdx] + ')' : 'all False → lo = hi = ' + n + ' (no element ≥ ' + target + ')')
+    : 'invariant: answer lies in [lo, hi) = [' + frame.lo + ', ' + frame.hi + ') · dimmed cells eliminated'
+  label(g, totalW / 2, footY, foot, isDone ? (foundIdx >= 0 ? 'is-good' : 'is-bad') : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: sliding_window_templates (Variable Sliding Window sum <= K) ----
+export function parseSlidingWindowTemplate(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const values = splitNumbers(parts[0])
+  const kNums = splitNumbers(parts[1])
+  if (values.length < 3 || values.length > 10 || kNums.length !== 1) return undefined
+  if (values.some(v => !Number.isInteger(v) || v < 1 || v > 30)) return undefined
+  const budget = kNums[0]
+  if (!Number.isInteger(budget) || budget < 1 || budget > 100) return undefined
+  return { values, budget }
+}
+
+export function buildSlidingWindowTemplate(preset) {
+  const values = preset.values.slice()
+  const budget = preset.budget
+  const n = values.length
+  const view = { values, budget, n }
+  const frames = new Frames()
+
+  let l = 0
+  let sum = 0
+  let bestLen = 0
+  let bestRange = null
+
+  frames.push({
+    view,
+    phase: 'init',
+    l: 0,
+    r: -1,
+    sum: 0,
+    bestLen: 0,
+    bestRange: null,
+    vars: { K: budget, l: 0, r: -1, sum: 0, bestLen: 0 },
+    explain: 'Variable sliding window: expand r++ to add a[r], shrink l++ while sum > ' + budget + ', and track the longest valid [l, r].'
+  })
+
+  for (let r = 0; r < n; r++) {
+    sum += values[r]
+    const over = sum > budget
+    frames.push({
+      view,
+      phase: 'expand',
+      l,
+      r,
+      sum,
+      over,
+      bestLen,
+      bestRange: bestRange ? bestRange.slice() : null,
+      vars: { action: 'expand r', l, r, added: values[r], sum, K: budget, bestLen },
+      explain: 'Expand r = ' + r + ' (+' + values[r] + '): window [' + l + '..' + r + '] has sum = ' + sum + (over ? ' > ' + budget + ' (must shrink l).' : ' ≤ ' + budget + ' (valid).')
+    })
+
+    while (sum > budget && l <= r) {
+      const removedVal = values[l]
+      const droppedIdx = l
+      sum -= removedVal
+      l++
+      frames.push({
+        view,
+        phase: 'shrink',
+        l,
+        r,
+        droppedIdx,
+        sum,
+        over: sum > budget,
+        bestLen,
+        bestRange: bestRange ? bestRange.slice() : null,
+        vars: { action: 'shrink l', dropped: 'a[' + droppedIdx + ']=' + removedVal, l, r, sum, K: budget, bestLen },
+        explain: 'Shrink l → ' + l + ' (−' + removedVal + '): ' + (l > r ? 'window empty (sum = 0).' : 'window [' + l + '..' + r + '] has sum = ' + sum + (sum > budget ? ' > ' + budget + '.' : ' ≤ ' + budget + '.'))
+      })
+    }
+
+    const curLen = r - l + 1
+    if (curLen > bestLen) {
+      bestLen = curLen
+      bestRange = [l, r]
+      frames.push({
+        view,
+        phase: 'record',
+        l,
+        r,
+        sum,
+        over: false,
+        bestLen,
+        bestRange: bestRange.slice(),
+        vars: { window: `[${l}..${r}]`, sum, len: curLen, bestLen },
+        explain: 'New longest valid window [' + l + '..' + r + '] of length ' + curLen + ' with sum = ' + sum + ' ≤ ' + budget + '.'
+      })
+    }
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    l: bestRange ? bestRange[0] : 0,
+    r: bestRange ? bestRange[1] : -1,
+    sum: bestRange ? values.slice(bestRange[0], bestRange[1] + 1).reduce((a, b) => a + b, 0) : 0,
+    over: false,
+    bestLen,
+    bestRange: bestRange ? bestRange.slice() : null,
+    vars: { bestLen, bestWindow: bestRange ? `[${bestRange[0]}..${bestRange[1]}]` : 'none', K: budget },
+    explain: bestRange
+      ? 'Scan complete in O(n) pointer moves: longest subarray with sum ≤ ' + budget + ' is [' + bestRange[0] + '..' + bestRange[1] + '] (length ' + bestLen + ').'
+      : 'Scan complete: every single element exceeds budget ' + budget + ', so best length is 0.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: bestRange ? 'best len ' + bestLen + ' ([' + bestRange[0] + '..' + bestRange[1] + '])' : 'best len 0',
+    bestLen,
+    bestRange
+  }
+}
+
+export function renderSlidingWindowTemplate(g, frame) {
+  const { values, budget, n } = frame.view
+  const stride = 44
+  const cw = 38
+  const totalW = Math.max(468, n * stride + 48)
+  const startX = Math.round((totalW - (n * stride - 6)) / 2)
+  const xOf = i => startX + i * stride
+  const rowY = 56
+  const isDone = frame.phase === 'done'
+  const hasWin = frame.r >= frame.l && frame.r >= 0
+
+  label(g, totalW / 2, 14, 'Variable Sliding Window (longest subarray with sum ≤ ' + budget + ')', 'is-muted')
+
+  // Top bracket over live window [l, r]
+  if (hasWin) {
+    const bx1 = xOf(frame.l)
+    const bx2 = xOf(frame.r) + cw
+    const stroke = frame.over ? '#f26b61' : '#46c94c'
+    g.append(svg('polyline', {
+      points: `${bx1},${rowY - 4} ${bx1},${rowY - 14} ${bx2},${rowY - 14} ${bx2},${rowY - 4}`,
+      fill: 'none', stroke, 'stroke-width': 2
+    }))
+    const tagX = Math.max(54, Math.min(totalW - 54, (bx1 + bx2) / 2))
+    label(g, tagX, rowY - 19, 'sum = ' + frame.sum + (frame.over ? ' > ' : ' ≤ ') + budget, frame.over ? 'is-bad' : 'is-good')
+  }
+
+  for (let i = 0; i < n; i++) {
+    const x = xOf(i)
+    const inWin = hasWin && i >= frame.l && i <= frame.r
+    let cls = 'is-alt'
+    if (isDone && frame.bestRange && i >= frame.bestRange[0] && i <= frame.bestRange[1]) cls = 'is-good'
+    else if (inWin) cls = frame.over ? 'is-bad' : 'is-window'
+    if (frame.phase === 'expand' && i === frame.r) cls = frame.over ? 'is-bad' : 'is-active'
+    if (frame.phase === 'shrink' && i === frame.droppedIdx) cls = 'is-bad'
+    if (frame.phase === 'record' && inWin) cls = 'is-good'
+    cell(g, x, rowY, cw, 30, values[i], cls)
+    label(g, x + cw / 2, rowY + 42, i, inWin ? 'is-bright' : 'is-muted')
+  }
+
+  // L and R pointer badges
+  if (frame.r >= 0) {
+    const lx = xOf(Math.min(frame.l, n - 1)) + (frame.l >= n ? cw : cw / 2)
+    const rx = xOf(frame.r) + cw / 2
+    if (Math.abs(lx - rx) < 22) {
+      label(g, lx, rowY + 57, 'L,R', 'is-bright')
+    } else {
+      label(g, Math.min(totalW - 18, lx), rowY + 57, 'L', 'is-good')
+      label(g, rx, rowY + 57, 'R', 'is-bright')
+    }
+  }
+
+  // Bottom stat strip (3 boxes)
+  const statY = 132
+  const winStr = hasWin ? `[${frame.l}..${frame.r}]` : 'empty'
+  const stats = [
+    ['window', winStr, frame.over ? 'is-bad' : hasWin ? 'is-window' : 'is-dim'],
+    ['sum / K', frame.sum + ' / ' + budget, frame.over ? 'is-bad' : 'is-good'],
+    ['best len', frame.bestLen, frame.phase === 'record' || isDone ? 'is-active' : 'is-alt']
+  ]
+  const bw = 132
+  const bGap = 10
+  const bx0 = Math.round((totalW - (3 * bw + 2 * bGap)) / 2)
+  stats.forEach(([k, v, cls], idx) => {
+    cell(g, bx0 + idx * (bw + bGap), statY, bw, 24, k + ': ' + v, cls)
+  })
+
+  const footY = 176
+  const foot = isDone
+    ? (frame.bestRange ? 'longest valid window [' + frame.bestRange[0] + '..' + frame.bestRange[1] + '] · length = ' + frame.bestLen : 'no valid subarray ≤ ' + budget)
+    : 'both pointers move rightward at most n times → O(n) total'
+  label(g, totalW / 2, footY, foot, isDone ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: sorting_and_custom_keys (Coordinate Compression) ----
+export function parseCoordCompress(text) {
+  const values = splitNumbers(text)
+  if (values.length < 3 || values.length > 7) return undefined
+  if (values.some(v => !Number.isInteger(v) || v < -99999 || v > 99999)) return undefined
+  return { values }
+}
+
+export function buildCoordCompress(preset) {
+  const values = preset.values.slice()
+  const n = values.length
+  const sorted = values.slice().sort((a, b) => a - b)
+  const unique = []
+  const dupFlags = []
+  for (const v of sorted) {
+    if (!unique.length || unique[unique.length - 1] !== v) {
+      unique.push(v)
+      dupFlags.push(false)
+    } else {
+      dupFlags.push(true)
+    }
+  }
+  const view = { values, n, sorted, unique, dupFlags }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    ranks: new Array(n).fill(null),
+    activeIdx: -1,
+    activeRank: -1,
+    vars: { n, raw: values.slice(), min: sorted[0], max: sorted[n - 1] },
+    explain: 'Start with sparse coordinates [' + values.join(', ') + '] spanning [' + sorted[0] + '..' + sorted[n - 1] + ']; compress them to dense 0-based ranks.'
+  })
+
+  frames.push({
+    view,
+    phase: 'sort',
+    ranks: new Array(n).fill(null),
+    activeIdx: -1,
+    activeRank: -1,
+    vars: { step: 'sort copy', sorted: sorted.slice() },
+    explain: 'Step 1 (Sort): copy and sort all values in O(n log n) → [' + sorted.join(', ') + '].'
+  })
+
+  frames.push({
+    view,
+    phase: 'unique',
+    ranks: new Array(n).fill(null),
+    activeIdx: -1,
+    activeRank: -1,
+    vars: { step: 'deduplicate', uniqueCount: unique.length, palette: unique.slice() },
+    explain: 'Step 2 (Deduplicate): remove ' + (n - unique.length) + ' duplicate(s) to get sorted unique palette [' + unique.join(', ') + '] of size ' + unique.length + '.'
+  })
+
+  const ranks = new Array(n).fill(null)
+  for (let i = 0; i < n; i++) {
+    let lo = 0
+    let hi = unique.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (unique[mid] >= values[i]) hi = mid
+      else lo = mid + 1
+    }
+    ranks[i] = lo
+    frames.push({
+      view,
+      phase: 'map',
+      ranks: ranks.slice(),
+      activeIdx: i,
+      activeRank: lo,
+      vars: { i, raw: values[i], rank: lo, lookup: 'lower_bound(' + values[i] + ')=' + lo },
+      explain: 'Step 3 (Map i=' + i + '): binary search ' + values[i] + ' in unique[] → rank ' + lo + ' (unique[' + lo + '] = ' + unique[lo] + ').'
+    })
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    ranks: ranks.slice(),
+    activeIdx: -1,
+    activeRank: -1,
+    vars: { uniqueCount: unique.length, ranks: ranks.slice() },
+    explain: 'Coordinate compression complete: [' + values.join(', ') + '] → dense ranks [' + ranks.join(', ') + '] preserving all <, =, > relations.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'ranks [' + ranks.join(', ') + '] (' + unique.length + ' unique)',
+    unique,
+    ranks
+  }
+}
+
+export function renderCoordCompress(g, frame) {
+  const { values, n, sorted, unique, dupFlags } = frame.view
+  const cw = 56
+  const stride = 62
+  const labelW = 64
+  const totalW = Math.max(476, labelW + n * stride + 24)
+  const startX = Math.round((totalW - (labelW + n * stride - 6)) / 2) + labelW
+  const xOf = i => startX + i * stride
+
+  label(g, totalW / 2, 14, 'Coordinate Compression: Raw → Sorted Unique Palette → Dense Ranks', 'is-muted')
+
+  // Row 1: Raw coordinates
+  const r1Y = 28
+  label(g, startX - 10, r1Y + 17, 'raw a[i]', 'is-muted is-right')
+  for (let i = 0; i < n; i++) {
+    const isAct = frame.phase === 'map' && frame.activeIdx === i
+    const isMapped = frame.ranks[i] !== null
+    const cls = isAct ? 'is-active' : isMapped ? 'is-window' : 'is-alt'
+    cell(g, xOf(i), r1Y, cw, 26, values[i], cls)
+  }
+
+  // Row 2: Sorted or Unique palette
+  const r2Y = 86
+  const showSorted = frame.phase === 'sort'
+  const palette = showSorted ? sorted : unique
+  const pLen = palette.length
+  const pStartX = showSorted ? startX : Math.round((totalW - (pLen * stride - 6)) / 2)
+  const pxOf = j => pStartX + j * stride
+  if (frame.phase === 'init') {
+    label(g, totalW / 2, r2Y + 16, 'next: sort copy and deduplicate into unique[]', 'is-muted')
+  } else {
+    label(g, (showSorted ? startX : Math.max(66, pStartX)) - 10, r2Y + 17, showSorted ? 'sorted' : 'unique', 'is-bright is-right')
+    palette.forEach((v, j) => {
+      const x = pxOf(j)
+      let cls = 'is-alt'
+      if (showSorted) cls = dupFlags[j] ? 'is-bad' : 'is-window'
+      else if (frame.phase === 'unique') cls = 'is-good'
+      else if (frame.phase === 'map' && frame.activeRank === j) cls = 'is-active'
+      else if (frame.phase === 'done') cls = 'is-good'
+      cell(g, x, r2Y, cw, 26, v, cls)
+      label(g, x + cw / 2, r2Y - 6, showSorted ? (dupFlags[j] ? 'dup' : 'keep') : 'rank ' + j, showSorted && dupFlags[j] ? 'is-bad' : 'is-muted')
+    })
+  }
+
+  // Connector arrow during map phase
+  if (frame.phase === 'map' && frame.activeIdx >= 0 && frame.activeRank >= 0) {
+    const sx = xOf(frame.activeIdx) + cw / 2
+    const sy = r1Y + 26
+    const tx = pxOf(frame.activeRank) + cw / 2
+    const ty = r2Y - 14
+    g.append(svg('line', { x1: sx, y1: sy, x2: tx, y2: ty, stroke: '#46c94c', 'stroke-width': 1.8 }))
+  }
+
+  // Row 3: Dense 0-based ranks
+  const r3Y = 142
+  label(g, startX - 10, r3Y + 17, 'rank[i]', 'is-muted is-right')
+  for (let i = 0; i < n; i++) {
+    const r = frame.ranks[i]
+    const isAct = frame.phase === 'map' && frame.activeIdx === i
+    const cls = r === null ? 'is-dim' : isAct ? 'is-active' : 'is-good'
+    cell(g, xOf(i), r3Y, cw, 26, r === null ? '·' : r, cls)
+    label(g, xOf(i) + cw / 2, r3Y + 38, 'i=' + i, isAct ? 'is-bright' : 'is-muted')
+  }
+
+  const footY = 198
+  const foot = frame.phase === 'done'
+    ? 'compressed domain [0..' + (unique.length - 1) + '] ready for Fenwick / Segment Tree indexing'
+    : 'sort + unique + lower_bound maps arbitrary keys to [0..U−1] in O(n log n)'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: greedy_templates (Interval Scheduling — Earliest Finish First) ----
+export function parseGreedyTemplates(text) {
+  const tokens = String(text ?? '').trim().split(/[\s;]+/).filter(Boolean)
+  if (tokens.length < 2 || tokens.length > 7) return undefined
+  const intervals = []
+  for (const tok of tokens) {
+    const m = tok.match(/^(\d+)[-,:](\d+)$/)
+    if (!m) return undefined
+    const l = Number(m[1])
+    const r = Number(m[2])
+    if (l < 0 || r > 12 || l >= r) return undefined
+    intervals.push([l, r])
+  }
+  return { intervals }
+}
+
+export function buildGreedyTemplates(preset) {
+  const raw = preset.intervals.map(([l, r], idx) => ({
+    id: String.fromCharCode(65 + idx),
+    l,
+    r
+  }))
+  const sorted = raw.slice().sort((a, b) => a.r - b.r || a.l - b.l)
+  const minT = Math.min(...raw.map(x => x.l))
+  const maxT = Math.max(...raw.map(x => x.r))
+  const view = { raw, sorted, minT, maxT }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    ordered: raw,
+    activeIdx: -1,
+    accepted: [],
+    rejected: [],
+    lastEnd: -Infinity,
+    vars: { intervals: raw.length, rule: 'sort by finish time r' },
+    explain: 'Given ' + raw.length + ' intervals: greedy interval scheduling sorts by earliest finish time r to leave maximum room for future intervals.'
+  })
+
+  frames.push({
+    view,
+    phase: 'sort',
+    ordered: sorted,
+    activeIdx: -1,
+    accepted: [],
+    rejected: [],
+    lastEnd: -Infinity,
+    vars: { order: sorted.map(iv => iv.id + '[' + iv.l + ',' + iv.r + ']').join(' ') },
+    explain: 'Sort intervals by right endpoint r ascending: ' + sorted.map(iv => iv.id + '([' + iv.l + ',' + iv.r + '])').join(', ') + '.'
+  })
+
+  const accepted = []
+  const rejected = []
+  let lastEnd = -Infinity
+  sorted.forEach((iv, idx) => {
+    if (iv.l >= lastEnd) {
+      accepted.push(iv.id)
+      const prevEnd = lastEnd
+      lastEnd = iv.r
+      frames.push({
+        view,
+        phase: 'accept',
+        ordered: sorted,
+        activeIdx: idx,
+        accepted: accepted.slice(),
+        rejected: rejected.slice(),
+        lastEnd,
+        vars: { check: iv.id + '[' + iv.l + ',' + iv.r + ']', prevEnd: prevEnd === -Infinity ? '−∞' : prevEnd, decision: 'ACCEPT', lastEnd, count: accepted.length },
+        explain: 'Inspect ' + iv.id + ' [' + iv.l + ', ' + iv.r + ']: start ' + iv.l + ' ≥ lastEnd (' + (prevEnd === -Infinity ? '−∞' : prevEnd) + ') → ACCEPT and advance lastEnd ← ' + lastEnd + '.'
+      })
+    } else {
+      rejected.push(iv.id)
+      frames.push({
+        view,
+        phase: 'reject',
+        ordered: sorted,
+        activeIdx: idx,
+        accepted: accepted.slice(),
+        rejected: rejected.slice(),
+        lastEnd,
+        vars: { check: iv.id + '[' + iv.l + ',' + iv.r + ']', lastEnd, decision: 'REJECT (overlap)', count: accepted.length },
+        explain: 'Inspect ' + iv.id + ' [' + iv.l + ', ' + iv.r + ']: start ' + iv.l + ' < lastEnd (' + lastEnd + ') → REJECT due to overlap.'
+      })
+    }
+  })
+
+  const chosen = sorted.filter(iv => accepted.includes(iv.id)).map(iv => [iv.l, iv.r])
+  frames.push({
+    view,
+    phase: 'done',
+    ordered: sorted,
+    activeIdx: -1,
+    accepted: accepted.slice(),
+    rejected: rejected.slice(),
+    lastEnd,
+    vars: { selected: accepted.slice(), maxCount: accepted.length, rejected: rejected.length },
+    explain: 'Optimal schedule picks ' + accepted.length + ' non-overlapping interval(s): ' + accepted.join(', ') + ' (exchange argument guarantees optimality).'
+  })
+
+  return {
+    frames: frames.list,
+    summary: accepted.length + ' interval(s) (' + accepted.join(', ') + ')',
+    chosen,
+    count: accepted.length
+  }
+}
+
+export function renderGreedyTemplates(g, frame) {
+  const { minT, maxT } = frame.view
+  const list = frame.ordered
+  const totalW = 480
+  const x0 = 46
+  const x1 = 446
+  const span = Math.max(1, maxT - minT)
+  const xOf = t => x0 + ((t - minT) / span) * (x1 - x0)
+  const topY = 38
+  const rowH = 22
+  const accSet = new Set(frame.accepted)
+  const rejSet = new Set(frame.rejected)
+
+  label(g, totalW / 2, 14, 'Interval Scheduling (Greedy: Earliest Finish Time First)', 'is-muted')
+
+  const axisY = topY + list.length * rowH + 8
+  // Vertical grid lines & ticks
+  for (let t = minT; t <= maxT; t++) {
+    const x = xOf(t)
+    g.append(svg('line', { x1: x.toFixed(1), y1: topY - 4, x2: x.toFixed(1), y2: axisY, stroke: '#252529', 'stroke-width': 1 }))
+    label(g, x, axisY + 13, t, 'is-muted')
+  }
+  g.append(svg('line', { x1: x0, y1: axisY, x2: x1, y2: axisY, stroke: '#52525b', 'stroke-width': 1.2 }))
+
+  // lastEnd sweep line
+  if (Number.isFinite(frame.lastEnd)) {
+    const lx = xOf(frame.lastEnd)
+    g.append(svg('line', { x1: lx.toFixed(1), y1: topY - 8, x2: lx.toFixed(1), y2: axisY, stroke: '#46c94c', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }))
+    label(g, Math.max(x0 + 30, Math.min(x1 - 30, lx)), topY - 11, 'lastEnd=' + frame.lastEnd, 'is-good')
+  }
+
+  list.forEach((iv, idx) => {
+    const y = topY + idx * rowH
+    const bx = xOf(iv.l)
+    const bw = Math.max(18, xOf(iv.r) - bx)
+    const isAct = frame.activeIdx === idx
+    const isAcc = accSet.has(iv.id)
+    const isRej = rejSet.has(iv.id)
+    let fill = '#242428'
+    let stroke = '#52525b'
+    let txtCls = 'is-muted'
+    if (isAct && isAcc) { fill = '#157a1a'; stroke = '#46c94c'; txtCls = 'is-bright' }
+    else if (isAct && isRej) { fill = '#5c2a24'; stroke = '#f26b61'; txtCls = 'is-bad' }
+    else if (isAcc) { fill = '#1b3320'; stroke = '#46c94c'; txtCls = 'is-good' }
+    else if (isRej) { fill = '#2b1816'; stroke = '#7f352e'; txtCls = 'is-bad' }
+
+    label(g, 24, y + 13, iv.id, isAct ? 'is-bright' : isAcc ? 'is-good' : isRej ? 'is-bad' : 'is-muted')
+    g.append(svg('rect', { x: bx.toFixed(1), y: y + 2, width: bw.toFixed(1), height: 16, fill, stroke, 'stroke-width': isAct ? 2 : 1.2 }))
+    const tag = `[${iv.l},${iv.r}]`
+    if (bw >= 38) {
+      g.append(svg('text', { x: (bx + bw / 2).toFixed(1), y: y + 10, class: 'viz-text', 'text-anchor': 'middle', 'dominant-baseline': 'central' }, tag))
+    } else {
+      const sideX = bx + bw + 20 <= totalW - 8 ? bx + bw + 4 : bx - 4
+      const anchor = bx + bw + 20 <= totalW - 8 ? 'start' : 'end'
+      g.append(svg('text', { x: sideX.toFixed(1), y: y + 13, class: 'viz-label ' + txtCls, 'text-anchor': anchor }, tag))
+    }
+  })
+
+  const footY = axisY + 30
+  const foot = frame.phase === 'done'
+    ? 'selected ' + frame.accepted.length + ' interval(s): ' + frame.accepted.join(', ') + ' (green = accepted, red = rejected)'
+    : 'green = accepted (start ≥ lastEnd) · red = rejected (overlaps lastEnd)'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: ordered_set_python (Order-Statistic Set: order_of_key & find_by_order) ----
+export function parseOrderedSet(text) {
+  const tokens = String(text ?? '').trim().split(/[,;]+/).map(s => s.trim()).filter(Boolean)
+  if (tokens.length < 2 || tokens.length > 10) return undefined
+  const ops = []
+  for (const tok of tokens) {
+    const parts = tok.split(/\s+/).filter(Boolean)
+    if (parts.length !== 2) return undefined
+    const kind = parts[0].toUpperCase()
+    const arg = Number(parts[1])
+    if (!['I', 'E', 'O', 'F'].includes(kind)) return undefined
+    if (!Number.isInteger(arg) || arg < -99 || arg > 99) return undefined
+    if (kind === 'F' && arg < 0) return undefined
+    ops.push([kind, arg])
+  }
+  return { ops }
+}
+
+export function buildOrderedSet(preset) {
+  const ops = preset.ops.map(op => op.slice())
+  const view = { ops }
+  const frames = new Frames()
+  const elems = []
+  const answers = []
+
+  const lowerBound = x => {
+    let lo = 0
+    let hi = elems.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (elems[mid] >= x) hi = mid
+      else lo = mid + 1
+    }
+    return lo
+  }
+
+  frames.push({
+    view,
+    phase: 'init',
+    stepIdx: -1,
+    elems: [],
+    answers: [],
+    vars: { size: 0, ops: ops.length },
+    explain: 'Empty order-statistic set (SortedList / PBDS tree): supports insert, erase, order_of_key(x) = count < x, and find_by_order(k) = k-th smallest.'
+  })
+
+  ops.forEach(([kind, arg], stepIdx) => {
+    if (kind === 'I') {
+      const pos = lowerBound(arg)
+      const exists = pos < elems.length && elems[pos] === arg
+      if (!exists) elems.splice(pos, 0, arg)
+      frames.push({
+        view,
+        phase: 'insert',
+        stepIdx,
+        op: [kind, arg],
+        elems: elems.slice(),
+        activePos: pos,
+        answers: answers.slice(),
+        vars: { op: `insert(${arg})`, pos, status: exists ? 'already present' : 'inserted', size: elems.length },
+        explain: exists
+          ? 'insert(' + arg + '): ' + arg + ' is already at rank ' + pos + ' (set stores unique keys).'
+          : 'insert(' + arg + '): place ' + arg + ' at sorted rank ' + pos + ' → size = ' + elems.length + '.'
+      })
+    } else if (kind === 'E') {
+      const pos = lowerBound(arg)
+      const exists = pos < elems.length && elems[pos] === arg
+      if (exists) elems.splice(pos, 1)
+      frames.push({
+        view,
+        phase: 'erase',
+        stepIdx,
+        op: [kind, arg],
+        elems: elems.slice(),
+        activePos: exists ? pos : -1,
+        answers: answers.slice(),
+        vars: { op: `erase(${arg})`, status: exists ? 'removed' : 'not found', size: elems.length },
+        explain: exists
+          ? 'erase(' + arg + '): remove ' + arg + ' (former rank ' + pos + '), shifting larger elements left by 1.'
+          : 'erase(' + arg + '): key ' + arg + ' not in set, nothing removed.'
+      })
+    } else if (kind === 'O') {
+      const cnt = lowerBound(arg)
+      answers.push({ op: 'O', arg, result: cnt })
+      frames.push({
+        view,
+        phase: 'order_of_key',
+        stepIdx,
+        op: [kind, arg],
+        elems: elems.slice(),
+        cutPos: cnt,
+        queryResult: cnt,
+        answers: answers.slice(),
+        vars: { op: `order_of_key(${arg})`, 'count < x': cnt, size: elems.length },
+        explain: 'order_of_key(' + arg + '): ' + cnt + ' element(s) are strictly less than ' + arg + ' (ranks 0..' + (cnt - 1) + ').'
+      })
+    } else if (kind === 'F') {
+      const valid = arg >= 0 && arg < elems.length
+      const val = valid ? elems[arg] : null
+      answers.push({ op: 'F', arg, result: val })
+      frames.push({
+        view,
+        phase: 'find_by_order',
+        stepIdx,
+        op: [kind, arg],
+        elems: elems.slice(),
+        activePos: valid ? arg : -1,
+        queryResult: val,
+        answers: answers.slice(),
+        vars: { op: `find_by_order(${arg})`, result: valid ? val : 'out of range', size: elems.length },
+        explain: valid
+          ? 'find_by_order(' + arg + '): 0-indexed rank ' + arg + ' holds value ' + val + ' in O(log n) subtree-size descent.'
+          : 'find_by_order(' + arg + '): rank ' + arg + ' is out of range (set size = ' + elems.length + ').'
+      })
+    }
+  })
+
+  frames.push({
+    view,
+    phase: 'done',
+    stepIdx: ops.length,
+    elems: elems.slice(),
+    answers: answers.slice(),
+    vars: { finalSet: elems.slice(), queriesAnswered: answers.length },
+    explain: 'Finished all ' + ops.length + ' operations: final sorted set = {' + elems.join(', ') + '}, answered ' + answers.length + ' rank query/queries.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: '{' + elems.join(', ') + '} · ' + answers.length + ' queries',
+    finalSet: elems.slice(),
+    answers
+  }
+}
+
+export function renderOrderedSet(g, frame) {
+  const { ops } = frame.view
+  const totalW = 488
+
+  label(g, totalW / 2, 14, 'Order-Statistic Set: order_of_key(x) & find_by_order(k)', 'is-muted')
+
+  // Top operation strip (show up to 7 ops centered around stepIdx)
+  const maxShow = 7
+  const curIdx = Math.max(0, Math.min(ops.length - 1, frame.stepIdx))
+  const winStart = ops.length <= maxShow ? 0 : Math.max(0, Math.min(ops.length - maxShow, curIdx - 3))
+  const shownOps = ops.slice(winStart, winStart + maxShow)
+  const opW = 60
+  const opGap = 6
+  const opStartX = Math.round((totalW - (shownOps.length * (opW + opGap) - opGap)) / 2)
+  shownOps.forEach(([k, a], j) => {
+    const idx = winStart + j
+    const x = opStartX + j * (opW + opGap)
+    const isCur = idx === frame.stepIdx
+    const isPast = idx < frame.stepIdx
+    let cls = isPast ? 'is-dim' : 'is-alt'
+    if (isCur) cls = k === 'E' ? 'is-bad' : 'is-active'
+    cell(g, x, 24, opW, 22, k + '(' + a + ')', cls)
+  })
+
+  // Middle: Sorted rank array
+  const elems = frame.elems
+  const arrY = 78
+  label(g, totalW / 2, 60, 'Sorted Elements (0-indexed ranks)', 'is-bright')
+  if (!elems.length) {
+    cell(g, totalW / 2 - 60, arrY, 120, 28, 'empty set ∅', 'is-dim')
+  } else {
+    const stride = Math.min(54, Math.floor((totalW - 44) / elems.length))
+    const cw = stride - 6
+    const startX = Math.round((totalW - (elems.length * stride - 6)) / 2)
+    elems.forEach((v, idx) => {
+      const x = startX + idx * stride
+      let cls = 'is-alt'
+      if (frame.phase === 'insert' && idx === frame.activePos) cls = 'is-active'
+      else if (frame.phase === 'find_by_order' && idx === frame.activePos) cls = 'is-active'
+      else if (frame.phase === 'order_of_key') cls = idx < frame.cutPos ? 'is-good' : 'is-dim'
+      else if (frame.phase === 'done') cls = 'is-window'
+      label(g, x + cw / 2, arrY - 6, 'k=' + idx, idx === frame.activePos ? 'is-bright' : 'is-muted')
+      cell(g, x, arrY, cw, 28, v, cls)
+    })
+
+    if (frame.phase === 'order_of_key') {
+      const cutX = frame.cutPos === 0
+        ? startX - 4
+        : frame.cutPos >= elems.length
+          ? startX + (elems.length - 1) * stride + cw + 4
+          : startX + frame.cutPos * stride - 3
+      g.append(svg('line', { x1: cutX, y1: arrY - 12, x2: cutX, y2: arrY + 34, stroke: '#46c94c', 'stroke-width': 2, 'stroke-dasharray': '3 2' }))
+      label(g, Math.max(58, Math.min(totalW - 58, cutX)), arrY + 46, '< ' + frame.op[1] + ' → ' + frame.cutPos, 'is-good')
+    } else if (frame.phase === 'find_by_order') {
+      const resStr = frame.queryResult === null ? 'out of range' : 'rank ' + frame.op[1] + ' = ' + frame.queryResult
+      label(g, totalW / 2, arrY + 46, resStr, frame.queryResult === null ? 'is-bad' : 'is-good')
+    }
+  }
+
+  // Bottom: Query log strip
+  const logY = 148
+  const recent = frame.answers.slice(-4)
+  if (recent.length) {
+    const bw = 108
+    const bGap = 8
+    const bx0 = Math.round((totalW - (recent.length * (bw + bGap) - bGap)) / 2)
+    recent.forEach((ans, idx) => {
+      const txt = (ans.op === 'O' ? 'ord(' : 'kth(') + ans.arg + ')=' + (ans.result === null ? '∅' : ans.result)
+      const isLatest = idx === recent.length - 1 && (frame.phase === 'order_of_key' || frame.phase === 'find_by_order')
+      cell(g, bx0 + idx * (bw + bGap), logY, bw, 22, txt, isLatest ? 'is-good' : 'is-alt')
+    })
+  } else {
+    label(g, totalW / 2, logY + 14, 'I = insert · E = erase · O = order_of_key · F = find_by_order', 'is-muted')
+  }
+
+  const footY = 190
+  const foot = frame.phase === 'done'
+    ? 'final set {' + elems.join(', ') + '} · all rank operations run in O(log n)'
+    : 'order_of_key(x) counts elements < x · find_by_order(k) returns rank k'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: 01_knapsack_and_subsets (0/1 Knapsack 1D Backward Sweep) ----
+export function parseKnapsackLesson(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const capMatch = parts[0].match(/(\d+)/)
+  if (!capMatch) return undefined
+  const capacity = Number(capMatch[1])
+  if (!Number.isInteger(capacity) || capacity < 3 || capacity > 10) return undefined
+  const tokens = parts[1].split(/[\s;]+/).filter(Boolean)
+  if (tokens.length < 2 || tokens.length > 5) return undefined
+  const items = []
+  for (const tok of tokens) {
+    const m = tok.match(/^(\d+)[:,](\d+)$/)
+    if (!m) return undefined
+    const wt = Number(m[1])
+    const val = Number(m[2])
+    if (wt < 1 || wt > capacity || val < 1 || val > 30) return undefined
+    items.push([wt, val])
+  }
+  return { capacity, items }
+}
+
+export function buildKnapsackLesson(preset) {
+  const capacity = preset.capacity
+  const items = preset.items.map(([wt, val]) => [wt, val])
+  const dp = new Array(capacity + 1).fill(0)
+  const view = { capacity, items }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    itemIdx: -1,
+    w: -1,
+    src: -1,
+    dp: dp.slice(),
+    vars: { W: capacity, items: items.length, 'dp[0..W]': 0 },
+    explain: 'Initialize 1D dp[0..' + capacity + '] = 0. For each item, sweep w BACKWARD from ' + capacity + ' down to wt so dp[w − wt] holds the previous row.'
+  })
+
+  items.forEach(([wt, val], itemIdx) => {
+    frames.push({
+      view,
+      phase: 'item',
+      itemIdx,
+      w: -1,
+      src: -1,
+      dp: dp.slice(),
+      vars: { item: '#' + (itemIdx + 1), wt, val, sweep: capacity + ' → ' + wt },
+      explain: 'Item #' + (itemIdx + 1) + ' (wt=' + wt + ', val=' + val + '): sweep w = ' + capacity + ' down to ' + wt + ' (backward prevents taking this item twice).'
+    })
+
+    for (let w = capacity; w >= wt; w--) {
+      const src = w - wt
+      const prev = dp[w]
+      const cand = dp[src] + val
+      const improved = cand > prev
+      if (improved) dp[w] = cand
+      frames.push({
+        view,
+        phase: improved ? 'update' : 'keep',
+        itemIdx,
+        w,
+        src,
+        prev,
+        cand,
+        dp: dp.slice(),
+        vars: { item: '#' + (itemIdx + 1), w, 'dp[w-wt]+v': dp[src] + '+' + val + '=' + cand, 'dp[w]': dp[w], result: improved ? 'update' : 'keep' },
+        explain: improved
+          ? 'w = ' + w + ': dp[' + src + '] + ' + val + ' = ' + cand + ' > ' + prev + ' → update dp[' + w + '] ← ' + cand + '.'
+          : 'w = ' + w + ': dp[' + src + '] + ' + val + ' = ' + cand + ' ≤ ' + prev + ' → keep dp[' + w + '] = ' + prev + '.'
+      })
+    }
+  })
+
+  const best = dp[capacity]
+  frames.push({
+    view,
+    phase: 'done',
+    itemIdx: items.length,
+    w: capacity,
+    src: -1,
+    dp: dp.slice(),
+    vars: { capacity, bestValue: best, dp: dp.slice() },
+    explain: 'Backward 1D 0/1 Knapsack complete: optimal value for capacity ' + capacity + ' is dp[' + capacity + '] = ' + best + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'best value ' + best + ' (W=' + capacity + ')',
+    best,
+    dp: dp.slice()
+  }
+}
+
+export function renderKnapsackLesson(g, frame) {
+  const { capacity, items } = frame.view
+  const cols = capacity + 1
+  const stride = Math.min(42, Math.floor(428 / cols))
+  const cw = stride - 4
+  const totalW = Math.max(472, cols * stride + 56)
+  const startX = Math.round((totalW - (cols * stride - 4)) / 2)
+  const xOf = w => startX + w * stride
+
+  label(g, totalW / 2, 14, '0/1 Knapsack 1D DP: Backward Sweep w = ' + capacity + ' ↓ wt[i]', 'is-muted')
+
+  // Item strip
+  const iW = Math.min(96, Math.floor((totalW - 24 - (items.length - 1) * 6) / items.length))
+  const iStartX = Math.round((totalW - (items.length * iW + (items.length - 1) * 6)) / 2)
+  items.forEach(([wt, val], idx) => {
+    const cls = idx === frame.itemIdx ? 'is-active' : idx < frame.itemIdx ? 'is-good' : 'is-alt'
+    cell(g, iStartX + idx * (iW + 6), 24, iW, 22, 'I' + (idx + 1) + ' w' + wt + ':v' + val, cls)
+  })
+
+  // Jump arc from dp[w - wt] -> dp[w]
+  const dpY = 98
+  if (frame.src >= 0 && frame.w >= 0) {
+    const sx = xOf(frame.src) + cw / 2
+    const tx = xOf(frame.w) + cw / 2
+    const mx = (sx + tx) / 2
+    const lift = 28
+    const stroke = frame.phase === 'update' ? '#46c94c' : '#71717a'
+    g.append(svg('path', {
+      d: `M ${sx.toFixed(1)} ${dpY} Q ${mx.toFixed(1)} ${(dpY - lift).toFixed(1)} ${tx.toFixed(1)} ${dpY}`,
+      fill: 'none', stroke, 'stroke-width': 2
+    }))
+    label(g, mx, dpY - lift + 2, '+' + items[frame.itemIdx][1], frame.phase === 'update' ? 'is-good' : 'is-muted')
+  } else if (frame.phase === 'item') {
+    label(g, totalW / 2, dpY - 14, '← sweep w = ' + capacity + ' down to ' + items[frame.itemIdx][0] + ' (each item used ≤ 1 time)', 'is-bright')
+  }
+
+  for (let w = 0; w <= capacity; w++) {
+    const x = xOf(w)
+    let cls = frame.dp[w] > 0 ? 'is-window' : 'is-alt'
+    if (frame.phase === 'done' && w === capacity) cls = 'is-active'
+    else if (w === frame.w) cls = frame.phase === 'update' ? 'is-active' : 'is-bad'
+    else if (w === frame.src) cls = 'is-good'
+    cell(g, x, dpY, cw, 28, frame.dp[w], cls)
+    label(g, x + cw / 2, dpY + 40, 'w=' + w, w === frame.w || w === frame.src ? 'is-bright' : 'is-muted')
+  }
+
+  const footY = 164
+  const foot = frame.phase === 'done'
+    ? 'optimal 0/1 value dp[' + capacity + '] = ' + frame.dp[capacity] + ' in O(N·W) time, O(W) space'
+    : 'green cell = untouched prev-row dp[w−wt] · scanning right→left prevents item reuse'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: grid_and_paths_dp (Grid Paths DP with Obstacles) ----
+export function parseGridPathsLesson(text) {
+  const rows = String(text ?? '').trim().split(/[/;\n]+/).map(r => r.trim().replace(/\s+/g, '')).filter(Boolean)
+  if (rows.length < 2 || rows.length > 5) return undefined
+  const cols = rows[0].length
+  if (cols < 2 || cols > 6) return undefined
+  const grid = []
+  for (const row of rows) {
+    if (row.length !== cols || /[^.#01]/.test(row)) return undefined
+    grid.push([...row].map(ch => (ch === '#' || ch === '1' ? 1 : 0)))
+  }
+  return { grid }
+}
+
+export function buildGridPathsLesson(preset) {
+  const grid = preset.grid.map(row => row.slice())
+  const R = grid.length
+  const C = grid[0].length
+  const dp = Array.from({ length: R }, () => new Array(C).fill(null))
+  const view = { grid, R, C }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    r: -1,
+    c: -1,
+    dp: dp.map(row => row.slice()),
+    vars: { grid: R + '×' + C, moves: 'Right / Down' },
+    explain: 'Count paths from (0, 0) to (' + (R - 1) + ', ' + (C - 1) + ') moving only Right or Down: dp[r][c] = dp[r−1][c] + dp[r][c−1], with blocked walls forced to 0.'
+  })
+
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      if (grid[r][c] === 1) {
+        dp[r][c] = 0
+        frames.push({
+          view,
+          phase: 'wall',
+          r,
+          c,
+          up: 0,
+          left: 0,
+          dp: dp.map(row => row.slice()),
+          vars: { cell: `(${r},${c})`, type: 'wall', 'dp[r][c]': 0 },
+          explain: 'Cell (' + r + ', ' + c + ') is blocked by a wall: force dp[' + r + '][' + c + '] = 0 paths.'
+        })
+      } else if (r === 0 && c === 0) {
+        dp[0][0] = 1
+        frames.push({
+          view,
+          phase: 'base',
+          r: 0,
+          c: 0,
+          up: 0,
+          left: 0,
+          dp: dp.map(row => row.slice()),
+          vars: { cell: '(0,0)', 'dp[0][0]': 1 },
+          explain: 'Base case: start cell (0, 0) is open, so dp[0][0] = 1 way to stand at the origin.'
+        })
+      } else {
+        const up = r > 0 ? dp[r - 1][c] : 0
+        const left = c > 0 ? dp[r][c - 1] : 0
+        dp[r][c] = up + left
+        frames.push({
+          view,
+          phase: 'fill',
+          r,
+          c,
+          up,
+          left,
+          fromUp: r > 0,
+          fromLeft: c > 0,
+          dp: dp.map(row => row.slice()),
+          vars: { cell: `(${r},${c})`, up, left, 'dp[r][c]': dp[r][c] },
+          explain: 'Cell (' + r + ', ' + c + '): dp[' + r + '][' + c + '] = ' + up + ' (up) + ' + left + ' (left) = ' + dp[r][c] + '.'
+        })
+      }
+    }
+  }
+
+  const answer = dp[R - 1][C - 1]
+  frames.push({
+    view,
+    phase: 'done',
+    r: R - 1,
+    c: C - 1,
+    dp: dp.map(row => row.slice()),
+    vars: { target: `(${R - 1},${C - 1})`, paths: answer },
+    explain: 'Grid DP complete: there are ' + answer + ' valid Right/Down path(s) from (0, 0) to (' + (R - 1) + ', ' + (C - 1) + ').'
+  })
+
+  return {
+    frames: frames.list,
+    summary: answer + ' path(s)',
+    answer,
+    dp: dp.map(row => row.slice())
+  }
+}
+
+export function renderGridPathsLesson(g, frame) {
+  const { grid, R, C } = frame.view
+  const cw = 48
+  const ch = 32
+  const gap = 6
+  const gridW = C * (cw + gap) - gap
+  const totalW = Math.max(468, gridW + 96)
+  const startX = Math.round((totalW - gridW) / 2)
+  const startY = 38
+
+  label(g, totalW / 2, 14, 'Grid Paths DP: dp[r][c] = dp[r−1][c] + dp[r][c−1] (walls = 0)', 'is-muted')
+
+  for (let c = 0; c < C; c++) {
+    label(g, startX + c * (cw + gap) + cw / 2, startY - 8, 'c=' + c, c === frame.c ? 'is-bright' : 'is-muted')
+  }
+  for (let r = 0; r < R; r++) {
+    label(g, startX - 14, startY + r * (ch + gap) + ch / 2 + 3, 'r' + r, r === frame.r ? 'is-bright' : 'is-muted')
+  }
+
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      const x = startX + c * (cw + gap)
+      const y = startY + r * (ch + gap)
+      const isWall = grid[r][c] === 1
+      const val = frame.dp[r][c]
+      const isAct = frame.r === r && frame.c === c
+      const isUpSrc = frame.phase === 'fill' && frame.fromUp && r === frame.r - 1 && c === frame.c
+      const isLeftSrc = frame.phase === 'fill' && frame.fromLeft && r === frame.r && c === frame.c - 1
+
+      let cls = val === null ? 'is-dim' : val === 0 ? 'is-zero' : 'is-good'
+      if (isWall) cls = isAct ? 'is-bad' : 'is-wall'
+      else if (isAct) cls = 'is-active'
+      else if (isUpSrc || isLeftSrc) cls = 'is-window'
+      cell(g, x, y, cw, ch, isWall ? 'WALL' : val === null ? '·' : val, cls)
+    }
+  }
+
+  // Draw incoming arrows into active cell during fill
+  if (frame.phase === 'fill') {
+    const tx = startX + frame.c * (cw + gap)
+    const ty = startY + frame.r * (ch + gap)
+    if (frame.fromUp) {
+      g.append(svg('line', { x1: tx + cw / 2, y1: ty - gap, x2: tx + cw / 2, y2: ty, stroke: '#46c94c', 'stroke-width': 2.2 }))
+    }
+    if (frame.fromLeft) {
+      g.append(svg('line', { x1: tx - gap, y1: ty + ch / 2, x2: tx, y2: ty + ch / 2, stroke: '#46c94c', 'stroke-width': 2.2 }))
+    }
+  }
+
+  const footY = startY + R * (ch + gap) + 18
+  const foot = frame.phase === 'done'
+    ? 'total paths to (' + (R - 1) + ', ' + (C - 1) + ') = ' + frame.dp[R - 1][C - 1]
+    : frame.phase === 'fill'
+      ? 'dp[' + frame.r + '][' + frame.c + '] = ' + frame.up + ' (above) + ' + frame.left + ' (left) = ' + frame.dp[frame.r][frame.c]
+      : 'row-by-row transition adds paths from above and left · WALL cells hold 0'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: tree_dp (Max Weight Independent Set dp[u][0/1]) ----
+export function parseTreeDp(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 2) return undefined
+  const parent = splitNumbers(parts[0])
+  const weights = splitNumbers(parts[1])
+  if (!validateRootedTree(parent)) return undefined
+  if (weights.length !== parent.length || weights.some(v => !Number.isInteger(v) || v < 1 || v > 30)) return undefined
+  return { parent, weights }
+}
+
+export function buildTreeDp(preset) {
+  const parent = preset.parent.slice()
+  const weights = preset.weights.slice()
+  const n = parent.length
+  const children = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) children[parent[i]].push(i)
+
+  const depth = new Array(n).fill(0)
+  const slot = new Array(n).fill(0)
+  let leaves = 0
+  const place = (u, d) => {
+    depth[u] = d
+    if (!children[u].length) {
+      slot[u] = leaves++
+      return slot[u]
+    }
+    const cs = children[u].map(c => place(c, d + 1))
+    slot[u] = (cs[0] + cs[cs.length - 1]) / 2
+    return slot[u]
+  }
+  place(0, 0)
+  const maxDepth = Math.max(1, ...depth)
+  const leftW = Math.max(296, leaves > 1 ? (leaves - 1) * 58 + 76 : 296)
+  const xGap = leaves > 1 ? Math.min(64, Math.floor((leftW - 76) / (leaves - 1))) : 0
+  const yGap = Math.max(46, Math.min(54, Math.floor(168 / maxDepth)))
+  const startX = leaves > 1 ? Math.round((leftW - (leaves - 1) * xGap) / 2) : leftW / 2 - 22
+  const pos = Array.from({ length: n }, (_, i) => [startX + slot[i] * xGap, 34 + depth[i] * yGap])
+  const treeH = 34 + maxDepth * yGap + 34
+  const rightW = 176
+  const totalW = leftW + 12 + rightW + 12
+  const view = { n, parent, weights, children, pos, leaves, leftW, rightW, totalW, treeH }
+
+  const dp0 = new Array(n).fill(null)
+  const dp1 = new Array(n).fill(null)
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    active: -1,
+    activeChildren: [],
+    dp0: dp0.slice(),
+    dp1: dp1.slice(),
+    chosen: [],
+    vars: { n, recurrence: 'skip=Σmax, take=w+Σskip' },
+    explain: 'Tree DP (Max Weight Independent Set): compute (skip, take) = (dp[u][0], dp[u][1]) bottom-up in post-order so no two adjacent nodes are both taken.'
+  })
+
+  const dfs = u => {
+    for (const c of children[u]) dfs(c)
+    let skip = 0
+    let take = weights[u]
+    for (const c of children[u]) {
+      skip += Math.max(dp0[c], dp1[c])
+      take += dp0[c]
+    }
+    dp0[u] = skip
+    dp1[u] = take
+    frames.push({
+      view,
+      phase: children[u].length ? 'combine' : 'leaf',
+      active: u,
+      activeChildren: children[u].slice(),
+      dp0: dp0.slice(),
+      dp1: dp1.slice(),
+      chosen: [],
+      vars: { node: u, w: weights[u], 'dp[u][0] skip': skip, 'dp[u][1] take': take },
+      explain: children[u].length
+        ? 'Post-order node ' + u + ' (w=' + weights[u] + '): skip = Σmax(children) = ' + skip + ', take = ' + weights[u] + ' + Σskip(children) = ' + take + '.'
+        : 'Leaf node ' + u + ' (w=' + weights[u] + '): skip = 0, take = ' + weights[u] + '.'
+    })
+  }
+  dfs(0)
+
+  // Reconstruct optimal independent set
+  const chosen = []
+  const recon = (u, parentTaken) => {
+    const takeU = !parentTaken && dp1[u] > dp0[u]
+    if (takeU) chosen.push(u)
+    for (const c of children[u]) recon(c, takeU)
+  }
+  recon(0, false)
+  chosen.sort((a, b) => a - b)
+  const best = Math.max(dp0[0], dp1[0])
+
+  frames.push({
+    view,
+    phase: 'done',
+    active: 0,
+    activeChildren: [],
+    dp0: dp0.slice(),
+    dp1: dp1.slice(),
+    chosen: chosen.slice(),
+    vars: { bestWeight: best, chosenSet: chosen.slice(), 'root (skip,take)': `${dp0[0]}/${dp1[0]}` },
+    explain: 'Optimal Max Weight Independent Set = {' + chosen.join(', ') + '} with total weight max(dp[0][0]=' + dp0[0] + ', dp[0][1]=' + dp1[0] + ') = ' + best + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'MWIS = ' + best + ' ({' + chosen.join(',') + '})',
+    best,
+    dp0: dp0.slice(),
+    dp1: dp1.slice(),
+    chosen
+  }
+}
+
+export function renderTreeDp(g, frame) {
+  const { n, parent, weights, pos, leaves, leftW, rightW, totalW, treeH } = frame.view
+  const actChildSet = new Set(frame.activeChildren ?? [])
+  const chosenSet = new Set(frame.chosen ?? [])
+  const radius = 13
+
+  label(g, leftW / 2, 14, 'Weighted Tree · (skip / take)', 'is-muted')
+
+  // Edges
+  for (let i = 1; i < n; i++) {
+    const p = parent[i]
+    const isActEdge = frame.active === p && actChildSet.has(i)
+    g.append(svg('line', {
+      x1: pos[p][0].toFixed(1), y1: pos[p][1].toFixed(1),
+      x2: pos[i][0].toFixed(1), y2: pos[i][1].toFixed(1),
+      stroke: isActEdge ? '#46c94c' : '#52525b', 'stroke-width': isActEdge ? 2.4 : 1.3
+    }))
+  }
+
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const computed = frame.dp0[i] !== null
+    const isAct = frame.active === i && frame.phase !== 'done'
+    const isChosen = frame.phase === 'done' && chosenSet.has(i)
+    const cls = isAct || isChosen ? ' is-active' : actChildSet.has(i) || computed ? ' is-good' : ''
+    g.append(svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: radius, class: 'viz-node' + cls }))
+    label(g, x, y + 3.5, i, 'is-bright')
+
+    const tag = computed ? 'w' + weights[i] + ' ' + frame.dp0[i] + '/' + frame.dp1[i] : 'w=' + weights[i]
+    const tagCls = isAct || isChosen ? 'is-good' : computed ? 'is-bright' : 'is-muted'
+    if (leaves <= 2) {
+      g.append(svg('text', { x: (x + 18).toFixed(1), y: (y + 3.5).toFixed(1), class: 'viz-label ' + tagCls + ' is-left', 'text-anchor': 'start' }, tag))
+    } else {
+      label(g, x, y + 24, tag, tagCls)
+    }
+  }
+
+  // Right pane: DP state table
+  const rightX = leftW + 12
+  const contentH = Math.max(treeH, 48 + n * 24 + 14)
+  g.append(svg('line', { x1: leftW + 4, y1: 10, x2: leftW + 4, y2: contentH, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  label(g, rightX + rightW / 2, 14, 'DP Table (skip | take)', 'is-bright')
+  label(g, rightX + 20, 32, 'u(w)', 'is-muted')
+  label(g, rightX + 78, 32, 'dp[0]', 'is-muted')
+  label(g, rightX + 136, 32, 'dp[1]', 'is-muted')
+
+  for (let i = 0; i < n; i++) {
+    const ry = 40 + i * 24
+    const isAct = frame.active === i && frame.phase !== 'done'
+    const isChosen = frame.phase === 'done' && chosenSet.has(i)
+    label(g, rightX + 20, ry + 13, i + '(' + weights[i] + ')', isAct || isChosen ? 'is-bright' : 'is-muted')
+    const s0 = frame.dp0[i] === null ? '·' : frame.dp0[i]
+    const s1 = frame.dp1[i] === null ? '·' : frame.dp1[i]
+    const c0 = frame.dp0[i] === null ? 'is-dim' : isAct ? 'is-window' : frame.phase === 'done' && !isChosen ? 'is-good' : 'is-alt'
+    const c1 = frame.dp1[i] === null ? 'is-dim' : isAct || isChosen ? 'is-active' : 'is-alt'
+    cell(g, rightX + 52, ry, 52, 20, s0, c0)
+    cell(g, rightX + 110, ry, 52, 20, s1, c1)
+  }
+
+  const footY = contentH + 14
+  const foot = frame.phase === 'done'
+    ? 'chosen MWIS = {' + frame.chosen.join(', ') + '} · total weight = ' + Math.max(frame.dp0[0], frame.dp1[0])
+    : 'dp[u][0] = Σ max(child) · dp[u][1] = w[u] + Σ dp[child][0]'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: graph_traversal_bfs_dfs (BFS Shortest-Hop Layers) ----
+export function parseBfsLesson(text) {
+  const trimmed = String(text ?? '').trim()
+  const colon = trimmed.indexOf(':')
+  if (colon < 0) return undefined
+  const n = Number(trimmed.slice(0, colon).trim())
+  if (!Number.isInteger(n) || n < 3 || n > 8) return undefined
+  const tokens = trimmed.slice(colon + 1).trim().split(/[\s,;]+/).filter(Boolean)
+  if (!tokens.length || tokens.length > 14) return undefined
+  const seen = new Set()
+  const edges = []
+  for (const tok of tokens) {
+    const m = tok.match(/^(\d+)[-,](\d+)$/)
+    if (!m) return undefined
+    const u = Number(m[1])
+    const v = Number(m[2])
+    if (u < 0 || u >= n || v < 0 || v >= n || u === v) return undefined
+    const k = Math.min(u, v) + '-' + Math.max(u, v)
+    if (!seen.has(k)) {
+      seen.add(k)
+      edges.push([u, v])
+    }
+  }
+  return { n, start: 0, edges }
+}
+
+export function buildBfsLesson(preset) {
+  const n = preset.n
+  const start = preset.start ?? 0
+  const edges = preset.edges.map(([u, v]) => [u, v])
+  const adj = Array.from({ length: n }, () => [])
+  for (const [u, v] of edges) {
+    adj[u].push(v)
+    adj[v].push(u)
+  }
+  for (let i = 0; i < n; i++) adj[i].sort((a, b) => a - b)
+
+  const cx = 152
+  const cy = 122
+  const rad = 66
+  const pos = Array.from({ length: n }, (_, i) => {
+    const ang = -Math.PI / 2 + (2 * Math.PI * i) / n
+    return [cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]
+  })
+  const view = { n, start, edges, pos, cx, cy }
+  const frames = new Frames()
+
+  const dist = new Array(n).fill(-1)
+  const parent = new Array(n).fill(-1)
+  const queue = [start]
+  const order = []
+  dist[start] = 0
+
+  frames.push({
+    view,
+    phase: 'init',
+    active: start,
+    activeEdge: null,
+    dist: dist.slice(),
+    parent: parent.slice(),
+    queue: queue.slice(),
+    order: [],
+    vars: { source: start, 'dist[0]': 0, queue: queue.slice() },
+    explain: 'Start BFS from source ' + start + ': set dist[' + start + '] = 0 and push ' + start + ' onto the FIFO queue.'
+  })
+
+  while (queue.length > 0) {
+    const u = queue.shift()
+    order.push(u)
+    frames.push({
+      view,
+      phase: 'pop',
+      active: u,
+      activeEdge: null,
+      dist: dist.slice(),
+      parent: parent.slice(),
+      queue: queue.slice(),
+      order: order.slice(),
+      vars: { pop: u, layer: dist[u], queue: queue.slice() },
+      explain: 'Pop front vertex ' + u + ' (layer d = ' + dist[u] + ') from FIFO queue and scan its neighbors.'
+    })
+
+    for (const v of adj[u]) {
+      if (dist[v] === -1) {
+        dist[v] = dist[u] + 1
+        parent[v] = u
+        queue.push(v)
+        frames.push({
+          view,
+          phase: 'discover',
+          active: u,
+          discovered: v,
+          activeEdge: [u, v],
+          dist: dist.slice(),
+          parent: parent.slice(),
+          queue: queue.slice(),
+          order: order.slice(),
+          vars: { from: u, discover: v, ['dist[' + v + ']']: dist[v], queue: queue.slice() },
+          explain: 'Discover unvisited neighbor ' + v + ' via ' + u + '–' + v + ': set dist[' + v + '] = ' + dist[v] + ', parent[' + v + '] = ' + u + ', enqueue ' + v + '.'
+        })
+      } else {
+        frames.push({
+          view,
+          phase: 'skip',
+          active: u,
+          discovered: -1,
+          activeEdge: [u, v],
+          dist: dist.slice(),
+          parent: parent.slice(),
+          queue: queue.slice(),
+          order: order.slice(),
+          vars: { from: u, neighbor: v, status: 'already visited (d=' + dist[v] + ')' },
+          explain: 'Skip edge ' + u + '–' + v + ': vertex ' + v + ' was already discovered at layer d = ' + dist[v] + '.'
+        })
+      }
+    }
+  }
+
+  const reachable = dist.filter(d => d >= 0).length
+  frames.push({
+    view,
+    phase: 'done',
+    active: -1,
+    activeEdge: null,
+    dist: dist.slice(),
+    parent: parent.slice(),
+    queue: [],
+    order: order.slice(),
+    vars: { visited: reachable + '/' + n, dist: dist.map(d => (d < 0 ? '∞' : d)) },
+    explain: 'BFS complete: discovered ' + reachable + '/' + n + ' vertices in exact non-decreasing shortest-hop layer order [' + order.join(' → ') + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: reachable + '/' + n + ' reached · max d=' + Math.max(0, ...dist),
+    dist: dist.slice(),
+    parent: parent.slice(),
+    order: order.slice()
+  }
+}
+
+export function renderBfsLesson(g, frame) {
+  const { n, edges, pos, cx, cy } = frame.view
+  const totalW = 488
+  const eKey = (a, b) => Math.min(a, b) + '-' + Math.max(a, b)
+  const actKey = frame.activeEdge ? eKey(frame.activeEdge[0], frame.activeEdge[1]) : ''
+  const treeKeys = new Set()
+  for (let i = 0; i < n; i++) if (frame.parent[i] >= 0) treeKeys.add(eKey(i, frame.parent[i]))
+
+  label(g, cx, 14, 'Unweighted Graph (BFS Layers)', 'is-muted')
+
+  for (const [u, v] of edges) {
+    const k = eKey(u, v)
+    const isAct = k === actKey
+    const isTree = treeKeys.has(k)
+    const stroke = isAct ? (frame.phase === 'skip' ? '#f26b61' : '#f3ede0') : isTree ? '#46c94c' : '#3f3f46'
+    const sw = isAct ? 2.8 : isTree ? 2.1 : 1.3
+    const attrs = { x1: pos[u][0].toFixed(1), y1: pos[u][1].toFixed(1), x2: pos[v][0].toFixed(1), y2: pos[v][1].toFixed(1), stroke, 'stroke-width': sw }
+    if (isAct && frame.phase === 'skip') attrs['stroke-dasharray'] = '4 3'
+    g.append(svg('line', attrs))
+  }
+
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const visited = frame.dist[i] >= 0
+    const isAct = frame.active === i || (frame.phase === 'discover' && frame.discovered === i)
+    const cls = isAct ? ' is-active' : visited ? ' is-good' : ''
+    g.append(svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 13, class: 'viz-node' + cls }))
+    label(g, x, y + 3.5, i, 'is-bright')
+
+    const dx = x - cx
+    const dy = y - cy
+    const len = Math.max(1, Math.hypot(dx, dy))
+    const bx = x + (dx / len) * 25
+    const by = y + (dy / len) * 23 + 3
+    const dTag = visited ? 'd=' + frame.dist[i] : 'd=∞'
+    label(g, bx, by, dTag, isAct ? 'is-bright' : visited ? 'is-good' : 'is-muted')
+  }
+
+  // Right pane: FIFO Queue & BFS Discovery Order
+  g.append(svg('line', { x1: 304, y1: 10, x2: 304, y2: 214, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  const rx = 316
+  label(g, rx + 80, 16, 'FIFO Queue Q[] (front → back)', 'is-bright')
+  if (!frame.queue.length) {
+    cell(g, rx + 50, 26, 60, 22, 'empty', 'is-dim')
+  } else {
+    frame.queue.slice(0, 8).forEach((v, idx) => {
+      const col = idx % 4
+      const row = Math.floor(idx / 4)
+      cell(g, rx + col * 40, 26 + row * 28, 34, 22, v + '(d' + frame.dist[v] + ')', idx === 0 ? 'is-active' : 'is-window')
+    })
+  }
+
+  label(g, rx + 80, 108, 'Expanded Order', 'is-bright')
+  if (!frame.order.length) {
+    cell(g, rx + 50, 118, 60, 22, 'none', 'is-dim')
+  } else {
+    frame.order.slice(0, 8).forEach((v, idx) => {
+      const col = idx % 4
+      const row = Math.floor(idx / 4)
+      cell(g, rx + col * 40, 118 + row * 28, 34, 22, v + '(d' + frame.dist[v] + ')', idx === frame.order.length - 1 && frame.phase === 'pop' ? 'is-active' : 'is-good')
+    })
+  }
+
+  const footY = 230
+  const foot = frame.phase === 'done'
+    ? 'BFS tree edges (green) give exact shortest-hop paths from source 0'
+    : 'green edge = BFS parent tree · red dashed = already visited · FIFO preserves layer order'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: shortest_path_bellman_floyd (Bellman-Ford & Negative Cycle Check) ----
+export function parseBellmanFord(text) {
+  const trimmed = String(text ?? '').trim()
+  const colon = trimmed.indexOf(':')
+  if (colon < 0) return undefined
+  const n = Number(trimmed.slice(0, colon).trim())
+  if (!Number.isInteger(n) || n < 3 || n > 6) return undefined
+  const tokens = trimmed.slice(colon + 1).trim().split(/[\s,;]+/).filter(Boolean)
+  if (tokens.length < 2 || tokens.length > 10) return undefined
+  const edges = []
+  for (const tok of tokens) {
+    const m = tok.match(/^(\d+)->(\d+):(-?\d+)$/)
+    if (!m) return undefined
+    const u = Number(m[1])
+    const v = Number(m[2])
+    const w = Number(m[3])
+    if (u < 0 || u >= n || v < 0 || v >= n || u === v || w < -20 || w > 20) return undefined
+    edges.push([u, v, w])
+  }
+  return { n, start: 0, edges }
+}
+
+export function buildBellmanFord(preset) {
+  const n = preset.n
+  const start = preset.start ?? 0
+  const edges = preset.edges.map(([u, v, w]) => [u, v, w])
+  const INF = 1e9
+  const cx = 160
+  const cy = 118
+  const rad = 64
+  const pos = Array.from({ length: n }, (_, i) => {
+    const ang = -Math.PI / 2 + (2 * Math.PI * i) / n
+    return [cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]
+  })
+  const view = { n, start, edges, pos, cx, cy, INF }
+  const frames = new Frames()
+
+  const dist = new Array(n).fill(INF)
+  dist[start] = 0
+  const fmtD = d => (d >= INF ? '∞' : d)
+
+  frames.push({
+    view,
+    phase: 'init',
+    pass: 0,
+    activeEdge: -1,
+    activeNode: start,
+    dist: dist.slice(),
+    hasNegativeCycle: false,
+    vars: { V: n, E: edges.length, maxPasses: n - 1, 'dist[0]': 0 },
+    explain: 'Bellman-Ford on ' + n + ' vertices with signed edge weights: set dist[' + start + '] = 0 and relax all ' + edges.length + ' edges for up to V−1 = ' + (n - 1) + ' passes.'
+  })
+
+  let ranAllPasses = true
+  for (let pass = 1; pass <= n - 1; pass++) {
+    let changed = false
+    edges.forEach(([u, v, w], eid) => {
+      if (dist[u] < INF && dist[u] + w < dist[v]) {
+        const old = dist[v]
+        dist[v] = dist[u] + w
+        changed = true
+        frames.push({
+          view,
+          phase: 'relax',
+          pass,
+          activeEdge: eid,
+          activeNode: v,
+          dist: dist.slice(),
+          hasNegativeCycle: false,
+          vars: { pass: pass + '/' + (n - 1), edge: `${u}→${v} (${w})`, old: fmtD(old), newDist: dist[v] },
+          explain: 'Pass ' + pass + ': relax ' + u + ' → ' + v + ' (w=' + w + '): dist[' + u + ']+' + w + ' = ' + dist[v] + ' < ' + fmtD(old) + ' → update dist[' + v + '] ← ' + dist[v] + '.'
+        })
+      }
+    })
+    frames.push({
+      view,
+      phase: 'pass_end',
+      pass,
+      activeEdge: -1,
+      activeNode: -1,
+      changed,
+      dist: dist.slice(),
+      hasNegativeCycle: false,
+      vars: { pass: pass + '/' + (n - 1), updated: changed ? 'yes' : 'none (early stop)', dist: dist.map(fmtD) },
+      explain: changed
+        ? 'End of pass ' + pass + '/' + (n - 1) + ': at least one shortest path improved; continue to next pass.'
+        : 'End of pass ' + pass + '/' + (n - 1) + ': zero edges relaxed — all shortest paths have converged early (no negative cycle reachable).'
+    })
+    if (!changed) {
+      ranAllPasses = false
+      break
+    }
+  }
+
+  let hasNegativeCycle = false
+  let negEdge = -1
+  if (ranAllPasses) {
+    for (let eid = 0; eid < edges.length; eid++) {
+      const [u, v, w] = edges[eid]
+      if (dist[u] < INF && dist[u] + w < dist[v]) {
+        hasNegativeCycle = true
+        negEdge = eid
+        frames.push({
+          view,
+          phase: 'neg_cycle',
+          pass: n,
+          activeEdge: eid,
+          activeNode: v,
+          dist: dist.slice(),
+          hasNegativeCycle: true,
+          vars: { pass: 'V=' + n, triggerEdge: `${u}→${v} (${w})`, verdict: 'NEGATIVE CYCLE' },
+          explain: 'Pass V = ' + n + ' check: edge ' + u + ' → ' + v + ' (w=' + w + ') STILL relaxes (' + (dist[u] + w) + ' < ' + dist[v] + ') → reachable negative-weight cycle detected!'
+        })
+        break
+      }
+    }
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    pass: hasNegativeCycle ? n : n - 1,
+    activeEdge: negEdge,
+    activeNode: -1,
+    dist: dist.slice(),
+    hasNegativeCycle,
+    vars: { hasNegativeCycle: hasNegativeCycle ? 'YES' : 'NO', dist: dist.map(fmtD) },
+    explain: hasNegativeCycle
+      ? 'Bellman-Ford halted: reachable negative cycle makes shortest paths unbounded (−∞).'
+      : 'Pass V verified zero further relaxations: final shortest distances from 0 are [' + dist.map(fmtD).join(', ') + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: hasNegativeCycle ? 'negative cycle detected' : 'dist [' + dist.map(fmtD).join(', ') + ']',
+    dist: dist.map(d => (d >= INF ? null : d)),
+    hasNegativeCycle
+  }
+}
+
+export function renderBellmanFord(g, frame) {
+  const { n, edges, pos, cx, cy, INF } = frame.view
+  const totalW = 488
+  const fmtD = d => (d >= INF ? '∞' : String(d))
+
+  label(g, cx, 14, 'Directed Weighted Graph (Bellman-Ford)', 'is-muted')
+
+  // Directed edges with subtle curve so opposite edges never collide
+  edges.forEach(([u, v, w], eid) => {
+    const [x1, y1] = pos[u]
+    const [x2, y2] = pos[v]
+    const isAct = frame.activeEdge === eid
+    const isNegTrigger = frame.hasNegativeCycle && isAct
+    const stroke = isNegTrigger ? '#f26b61' : isAct ? '#46c94c' : w < 0 ? '#a8554f' : '#52525b'
+    const textCls = isNegTrigger ? 'is-bad' : isAct ? 'is-bright' : w < 0 ? 'is-bad' : 'is-muted'
+    drawJumpArc(g, x1, y1, x2, y2, 16, {
+      stroke,
+      width: isAct ? 2.4 : 1.3,
+      trimStart: 14,
+      trimEnd: 15,
+      text: String(w),
+      textCls
+    })
+  })
+
+  // Vertices
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const finite = frame.dist[i] < INF
+    const isAct = frame.activeNode === i
+    const isNegNode = frame.hasNegativeCycle && isAct
+    const attrs = { cx: x.toFixed(1), cy: y.toFixed(1), r: 13, class: 'viz-node' + (isNegNode ? '' : isAct ? ' is-active' : finite ? ' is-good' : '') }
+    if (isNegNode) {
+      attrs.fill = '#5c2a24'
+      attrs.stroke = '#f26b61'
+      attrs['stroke-width'] = 2
+    }
+    g.append(svg('circle', attrs))
+    label(g, x, y + 3.5, i, 'is-bright')
+  }
+
+  // Right pane: dist[] table + pass badge
+  g.append(svg('line', { x1: 312, y1: 10, x2: 312, y2: 210, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  const rx = 324
+  const passTitle = frame.phase === 'neg_cycle' || (frame.phase === 'done' && frame.hasNegativeCycle)
+    ? 'Pass V=' + n + ' (CYCLE!)'
+    : 'Pass ' + frame.pass + ' / ' + (n - 1) + ' · dist[]'
+  label(g, rx + 76, 16, passTitle, frame.hasNegativeCycle ? 'is-bad' : 'is-bright')
+
+  for (let i = 0; i < n; i++) {
+    const ry = 28 + i * 28
+    const finite = frame.dist[i] < INF
+    const isAct = frame.activeNode === i
+    let cls = finite ? 'is-window' : 'is-dim'
+    if (frame.hasNegativeCycle && isAct) cls = 'is-bad'
+    else if (isAct) cls = 'is-active'
+    else if (frame.phase === 'done' && !frame.hasNegativeCycle && finite) cls = 'is-good'
+    cell(g, rx + 8, ry, 54, 22, 'v = ' + i, 'is-alt')
+    cell(g, rx + 68, ry, 76, 22, 'd = ' + fmtD(frame.dist[i]), cls)
+  }
+
+  const footY = 226
+  const foot = frame.phase === 'done'
+    ? (frame.hasNegativeCycle ? 'negative-weight cycle detected on Pass V — no finite shortest paths' : 'all shortest paths optimal after ≤ V−1 passes: [' + frame.dist.map(fmtD).join(', ') + ']')
+    : 'relax all edges V−1 times; any relaxation on Pass V proves a negative cycle'
+  label(g, totalW / 2, footY, foot, frame.hasNegativeCycle ? 'is-bad' : frame.phase === 'done' ? 'is-good' : 'is-muted')
   return { width: totalW, height: footY + 14 }
 }
 
@@ -10291,7 +12241,111 @@ export const LESSON_VISUALIZERS = {
     parse: parseTreeHash,
     inputLabel: 'parentA | parentB (e.g. -1 0 0 1 1 2 | -1 0 0 1 2 2)',
     render: renderTreeHash
+  },
+  binary_search_templates: {
+    title: 'Binary search on predicate: F F F T T T boundary',
+    summary: 'Shrink the half-open invariant [lo, hi) by probing mid against a monotone predicate P(x) until landing on the first True index.',
+    presets: PRESETS.binary_search_templates,
+    labels: presetLabels.binary_search_templates,
+    build: buildBinarySearchTemplate,
+    parse: parseBinarySearchTemplate,
+    inputLabel: 'sorted array | target (e.g. 2 4 7 9 12 15 | 10)',
+    render: renderBinarySearchTemplate
+  },
+  sliding_window_templates: {
+    title: 'Variable sliding window: longest subarray with sum ≤ K',
+    summary: 'Expand r to include the next element, shrink l while sum exceeds budget K, and record the longest valid window in O(n).',
+    presets: PRESETS.sliding_window_templates,
+    labels: presetLabels.sliding_window_templates,
+    build: buildSlidingWindowTemplate,
+    parse: parseSlidingWindowTemplate,
+    inputLabel: 'positive array | budget K (e.g. 2 1 5 1 3 2 1 | 7)',
+    render: renderSlidingWindowTemplate
+  },
+  sorting_and_custom_keys: {
+    title: 'Coordinate compression: sparse keys to dense 0-based ranks',
+    summary: 'Copy, sort, and deduplicate large coordinates, then binary-search each value into dense ranks [0..U−1] while preserving order.',
+    presets: PRESETS.sorting_and_custom_keys,
+    labels: presetLabels.sorting_and_custom_keys,
+    build: buildCoordCompress,
+    parse: parseCoordCompress,
+    inputLabel: '3–7 integers (e.g. 1000 42 1000 99999 42)',
+    render: renderCoordCompress
+  },
+  greedy_templates: {
+    title: 'Interval scheduling: greedy earliest finish time first',
+    summary: 'Sort intervals by right endpoint r, greedily accept each non-overlapping interval starting at or after lastEnd, and reject conflicts.',
+    presets: PRESETS.greedy_templates,
+    labels: presetLabels.greedy_templates,
+    build: buildGreedyTemplates,
+    parse: parseGreedyTemplates,
+    inputLabel: 'intervals l-r (e.g. 1-4 2-3 3-6 5-7 6-9)',
+    render: renderGreedyTemplates
+  },
+  ordered_set_python: {
+    title: 'Order-statistic set: order_of_key and find_by_order',
+    summary: 'Maintain a sorted set supporting O(log n) insert, erase, order_of_key(x) count strictly less than x, and find_by_order(k) rank lookup.',
+    presets: PRESETS.ordered_set_python,
+    labels: presetLabels.ordered_set_python,
+    build: buildOrderedSet,
+    parse: parseOrderedSet,
+    inputLabel: 'ops I x, E x, O x, F k (e.g. I 30, I 10, O 25, F 1)',
+    render: renderOrderedSet
+  },
+  '01_knapsack_and_subsets': {
+    title: '0/1 Knapsack: 1D backward DP sweep',
+    summary: 'Update dp[w] from capacity W down to wt[i] so dp[w − wt] always reflects the previous item row and prevents reusing an item.',
+    presets: PRESETS['01_knapsack_and_subsets'],
+    labels: presetLabels['01_knapsack_and_subsets'],
+    build: buildKnapsackLesson,
+    parse: parseKnapsackLesson,
+    inputLabel: 'W | wt:val pairs (e.g. 7 | 3:4 4:5 2:3 5:7)',
+    render: renderKnapsackLesson
+  },
+  grid_and_paths_dp: {
+    title: 'Grid paths DP: counting Right/Down routes around walls',
+    summary: 'Fill an R×C table row-by-row using dp[r][c] = dp[r−1][c] + dp[r][c−1] while forcing every blocked obstacle cell to zero.',
+    presets: PRESETS.grid_and_paths_dp,
+    labels: presetLabels.grid_and_paths_dp,
+    build: buildGridPathsLesson,
+    parse: parseGridPathsLesson,
+    inputLabel: 'rows of . and # separated by / (e.g. .... / .#.. / ..#. / ....)',
+    render: renderGridPathsLesson
+  },
+  tree_dp: {
+    title: 'Tree DP: max weight independent set dp[u][0/1]',
+    summary: 'Traverse a weighted rooted tree in post-order to compute (skip, take) subtree states and reconstruct the optimal independent set.',
+    presets: PRESETS.tree_dp,
+    labels: presetLabels.tree_dp,
+    build: buildTreeDp,
+    parse: parseTreeDp,
+    inputLabel: 'parent[] | weights[] (e.g. -1 0 0 1 1 2 | 5 10 4 3 4 6)',
+    render: renderTreeDp
+  },
+  graph_traversal_bfs_dfs: {
+    title: 'BFS shortest-hop layers: FIFO queue and parent tree',
+    summary: 'Expand an unweighted graph wave-by-wave from a FIFO queue to assign exact shortest-hop distances and build the BFS parent tree.',
+    presets: PRESETS.graph_traversal_bfs_dfs,
+    labels: presetLabels.graph_traversal_bfs_dfs,
+    build: buildBfsLesson,
+    parse: parseBfsLesson,
+    inputLabel: 'n: u-v edges (e.g. 6: 0-1 0-2 1-3 2-4 3-5 4-5)',
+    render: renderBfsLesson
+  },
+  shortest_path_bellman_floyd: {
+    title: 'Bellman-Ford: signed edge relaxations & negative cycle check',
+    summary: 'Relax every directed edge across V−1 passes to compute shortest paths with negative weights, then check pass V for a negative cycle.',
+    presets: PRESETS.shortest_path_bellman_floyd,
+    labels: presetLabels.shortest_path_bellman_floyd,
+    build: buildBellmanFord,
+    parse: parseBellmanFord,
+    inputLabel: 'n: u->v:w edges (e.g. 4: 0->1:5 0->2:4 2->1:-3 1->3:2)',
+    render: renderBellmanFord
   }
+}
+
+export const LESSON_ALIASES = {
+  ordered_set_pbds: 'ordered_set_python'
 }
 
 export const lessonVisualizerIds = Object.keys(LESSON_VISUALIZERS)
@@ -10600,7 +12654,8 @@ export function lessonStem(id) {
 // Chapter ids are folder names ("03_Two_Pointers…"), and lesson ids may be stems or ".md" filenames.
 export function createVisualizer(moduleId, extraId) {
   const key = String(moduleId ?? '')
-  const stem = lessonStem(key)
+  const rawStem = lessonStem(key)
+  const stem = LESSON_ALIASES[rawStem] ?? rawStem
   const chapterKey = /^(?:\d{2}|\d{2}_[A-Z][^/\\]*)$/.test(key) && !/\.md$/i.test(key) ? key.slice(0, 2) : undefined
   const hit = VISUALIZERS[key] ?? LESSON_VISUALIZERS[stem] ?? (chapterKey ? VISUALIZERS[chapterKey] : undefined)
   if (!hit) return undefined
