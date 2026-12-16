@@ -520,7 +520,8 @@ progress::-webkit-progress-value {
 .sidebar > summary::after,
 .sidebar .chapter-group summary::after,
 .film-notes > summary::after,
-.plan-stage > summary::after {
+.plan-stage > summary::after,
+.lesson-toc-summary::after {
   content: '';
   flex: none;
   width: 0.45rem;
@@ -539,7 +540,8 @@ progress::-webkit-progress-value {
 .sidebar[open] > summary::after,
 .sidebar .chapter-group[open] summary::after,
 .film-notes[open] > summary::after,
-.plan-stage[open] > summary::after {
+.plan-stage[open] > summary::after,
+.lesson-toc-details[open] > .lesson-toc-summary::after {
   transform: translateY(-0.12rem) rotate(45deg);
 }
 
@@ -877,6 +879,16 @@ p {
   font-size: 0.9375rem;
 }
 
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: 1rem 0 1.25rem;
+  border-radius: 0;
+}
+
 .reading table {
   width: 100%;
   max-width: 100%;
@@ -886,6 +898,15 @@ p {
   margin: 1rem 0;
   font-size: 0.92rem;
   overflow-wrap: break-word;
+}
+
+.reading .table-wrap > table {
+  display: table;
+  width: 100%;
+  max-width: none;
+  overflow-x: visible;
+  margin: 0;
+  border-collapse: collapse;
 }
 
 .reading :is(td, th) {
@@ -2758,6 +2779,172 @@ Codeforces Training Arena — UPsolve Hermes Theme
   margin-bottom: 0.6rem;
 }
 
+.drill-head .bookmark-btn {
+  margin-left: auto;
+}
+
+/* Lesson Reading Meta Bar, Bookmark Toggle & On-This-Page TOC */
+.lesson-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: -0.35rem 0 1.15rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--surface-panel-solid-line);
+}
+
+.lesson-meta-stats {
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--surface-panel-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bookmark-btn {
+  min-height: 32px;
+  padding: 0.28rem 0.65rem;
+  gap: 0.42rem;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: transparent;
+  color: var(--surface-panel-ink);
+  border: 1px solid var(--surface-panel-control);
+  border-radius: 0;
+}
+
+.bookmark-btn:hover {
+  background: var(--surface-panel-ink);
+  color: var(--surface-panel-bg);
+  border-color: var(--surface-panel-ink);
+}
+
+.bookmark-btn.is-saved {
+  background: var(--brand-green-soft);
+  border-color: var(--brand-green);
+  color: var(--brand-green);
+}
+
+.bookmark-btn.is-saved:hover {
+  background: var(--brand-green);
+  border-color: var(--brand-green);
+  color: #ffffff;
+}
+
+.bookmark-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-inline: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.bookmark-icon.is-filled {
+  fill: currentColor;
+}
+
+.lesson-toc {
+  margin: 0 0 1.5rem;
+  background: var(--surface-panel-card);
+  border: 1px solid var(--surface-panel-line);
+  border-left: 2px solid var(--brand-green);
+  border-radius: 0;
+}
+
+.lesson-toc-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.875rem;
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--surface-panel-ink);
+}
+
+.lesson-toc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.lesson-toc-summary:hover {
+  background: var(--surface-panel-well);
+}
+
+.lesson-toc-title {
+  color: var(--surface-panel-ink);
+}
+
+.lesson-toc-count {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--surface-panel-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-toc-list {
+  margin: 0;
+  padding: 0.5rem 0.875rem 0.75rem;
+  list-style: none;
+  border-top: 1px dotted var(--surface-panel-line);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.2rem 1.25rem;
+}
+
+.lesson-toc-list li {
+  min-width: 0;
+  margin: 0;
+}
+
+.reading .lesson-toc-link {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0.3rem;
+  color: var(--surface-panel-ink);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.reading .lesson-toc-link:hover {
+  background: var(--brand-green-soft);
+  color: var(--brand-green);
+}
+
+.lesson-toc-num {
+  flex: none;
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.6875rem;
+  color: var(--surface-panel-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.reading .lesson-toc-link:hover .lesson-toc-num {
+  color: var(--brand-green);
+}
+
+.lesson-toc-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .drill-case-count {
   font-size: 0.875rem;
   font-weight: 400;
@@ -3432,6 +3619,13 @@ Plan Page Progress Summary & Filter Toolbar
   color: var(--surface-panel-bg);
 }
 
+.plan-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .plan-hide-toggle {
   min-height: 34px;
   padding: 0.25rem 0.75rem;
@@ -3442,6 +3636,21 @@ Plan Page Progress Summary & Filter Toolbar
   background: transparent;
   color: var(--surface-panel-ink);
   border: 1px solid var(--surface-panel-control);
+  border-radius: 0;
+}
+
+.plan-bookmark-toggle .bookmark-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.reading .plan-part.is-saved {
+  font-family: var(--hpv2-font-meta);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand-green);
 }
 
 .plan-hide-toggle:hover {
@@ -3510,6 +3719,9 @@ Plan Page Progress Summary & Filter Toolbar
   }
   .plan-filter-btn {
     padding: 0.25rem 0.5rem;
+  }
+  .plan-toggles {
+    width: 100%;
   }
   .plan-hide-toggle {
     width: 100%;
@@ -3751,6 +3963,12 @@ body.search-open {
 .search-badge.is-done {
   border-color: var(--brand-green-border);
   background: var(--brand-green-soft);
+  color: var(--brand-green-bright);
+}
+
+.search-badge.is-saved {
+  border-color: var(--brand-green-border);
+  background: rgba(70, 201, 76, 0.14);
   color: var(--brand-green-bright);
 }
 
