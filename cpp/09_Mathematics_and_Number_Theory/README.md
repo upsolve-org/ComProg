@@ -1,168 +1,56 @@
----
-tags:
-  - cpp/math
-  - cpp/number-theory
----
+# C++ Module 09: Mathematics, Number Theory, and Geometry
 
-[[Home|🏠 Dashboard]] ❯ **C++ Module 09: Mathematics and Number Theory**
+Unlike Python, C++20 uses fixed-width integer types, so arithmetic discipline is essential: products of two $10^9$ values require `long long` (64-bit), and products of two $10^{18}$ values (in 64-bit Miller-Rabin, general CRT, or large-coordinate geometry) require `__int128`. In exchange, C++20 gives native machine-speed sieves up to $10^7$, `<bit>` hardware intrinsics (`popcount`, `countr_zero`, `bit_width`), 80-bit `long double` on x86-64, and `mt19937_64` for fast, unhackable randomness.
 
 ---
 
-# C++ Module 09: Mathematics and Number Theory
+## Core Topics in This Module
 
-C++ has no big integers, so every sum, product and modulus must fit in a fixed type. $a \cdot b \bmod m$ with both factors near $10^9$ and $m$ near $10^9$ needs `long long`; with factors near $10^{18}$ it needs `__int128`. Everything in this module assumes **unsigned** arithmetic for bit tricks and stays modular for combinatorics.
+### 1. GCD and Extended Euclidean Algorithm
+- **Lame's Bound:** Euclid runs in $O(\log \min(a, b))$ ($\le 87$ steps up to $10^{18}$); C++17+ also provides `std::gcd` and `std::lcm`.
+- **Bezout's Identity & Linear Diophantine Equations:** Iterative `extgcd(a, b)` finds $ax + by = g$, solving $ax + by = c$ (full solution family) and general modular inverses modulo any composite $m$ when $\gcd(a, m) = 1$.
 
----
+### 2. Primes, Sieves, and Deterministic Miller-Rabin
+- **Sieve of Eratosthenes ($O(N \log \log N)$):** Starts crossing at `1LL * p * p` to avoid 32-bit overflow.
+- **Linear Sieve & SPF Table ($O(N)$):** Marks every composite once by its smallest prime factor, enabling $O(\log N)$ prime factorization per query.
+- **Segmented Sieve:** Sieves arbitrary windows $[L, R]$ up to $R = 10^{12}$ ($R - L \le 10^6$).
+- **Deterministic 64-Bit Miller-Rabin:** Uses `__int128` modular multiplication (`(__int128)a * b % mod`) with 7 deterministic bases to test any `uint64_t` in microseconds.
 
-## 🔎 Sieve of Eratosthenes
+### 3. Modular Arithmetic and Combinatorics
+- **Binary Exponentiation & Fermat's Little Theorem:** $a^e \bmod m$ in $O(\log e)$ and $a^{-1} \equiv a^{P-2} \bmod P$ for prime $P$.
+- **$O(N)$ `fact` / `invFact` Tables:** One Fermat inverse at $N$ followed by a backward loop gives $O(1)$ $\binom{n}{r} \bmod P$.
+- **Counting Frameworks:** Stars and Bars, Catalan numbers, Inclusion-Exclusion Principle (PIE), and Derangements ($D_n$).
 
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
+### 4. Bitwise Operations and Gaussian Linear XOR Basis
+- **C++20 `<bit>` & Bitmasks:** `popcount`, `countr_zero`, `bit_width`, Kernighan `x & (x - 1)`, lowest set bit `x & -x`, and $O(3^n)$ submask iteration (always using unsigned types `uint64_t` for 64-bit shifts!).
+- **Gaussian Linear XOR Basis:** Fixed-size `array<uint64_t, 60>` supporting insert, rank, representability, maximum subset XOR, and RREF $k$-th smallest subset XOR in $O(B)$.
 
-int main() {
-    int n;
-    cin >> n;
-    vector<bool> composite(n + 1, false);
-    vector<int> primes;
-    for (int i = 2; i <= n; i++) {
-        if (composite[i]) continue;
-        primes.push_back(i);
-        if (1LL * i * i <= n)
-            for (int multiple = i * i; multiple <= n; multiple += i) composite[multiple] = true;
-    }
-    cout << primes.size() << '\n';
-}
-```
+### 5. Divisor Block Sums and Dirichlet Hyperbola
+- **Harmonic Lemma:** At most $2\sqrt{n}$ distinct values of $\lfloor n / i \rfloor$, evaluating $\sum_{i=1}^n \lfloor n / i \rfloor$ and $\sum_{i=1}^n i \lfloor n / i \rfloor$ up to $n = 10^{12}$ in $O(\sqrt{n})$.
+- **Dirichlet Hyperbola Method:** Splits $xy \le n$ at $\lfloor \sqrt{n} \rfloor$ for exact divisor sums in half as many steps.
 
-`i * i` is written as `1LL * i * i` so $n$ up to $10^{9}$ cannot overflow the start point.
+### 6. Chinese Remainder Theorem and Lucas's Theorem
+- **General Non-Coprime CRT:** Merges $x \equiv r_1 \pmod{m_1}$ and $x \equiv r_2 \pmod{m_2}$ with Extended Euclid and `__int128` overflow protection.
+- **Lucas's Theorem:** Evaluates $\binom{n}{r} \bmod p$ for $n, r \le 10^{18}$ and small prime $p$ via base-$p$ digits.
 
----
+### 7. Computational Geometry Basics
+- **Exact Integer 2D Vectors:** `Point` struct with `dot`, `cross`, CCW/CW/collinear orientation, exact segment intersection, Shoelace $2A$, Pick's theorem ($2I = 2A - B + 2$), Andrew's Monotone Chain Convex Hull, and exact integer Point-in-Polygon.
 
-## 🧮 Binary Exponentiation
-
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
-
-long long power(long long base, long long exponent, long long mod) {
-    long long result = 1 % mod;
-    for (base %= mod; exponent; exponent >>= 1, base = (__int128)base * base % mod)
-        if (exponent & 1) result = (__int128)result * base % mod;
-    return result;
-}
-
-int main() {
-    long long a, b, m;
-    cin >> a >> b >> m;
-    cout << power(a, b, m) << '\n';
-}
-```
-
-`1 % mod` covers `m = 1`; the loop is $O(\log b)$.
+### 8. Floating Point Precision and Randomized Algorithms
+- **IEEE-754 `double` vs. `long double`:** Avoiding epsilon infinite loops with fixed-iteration real binary search.
+- **`mt19937_64` + `chrono` Seeding:** Never use `rand()`! Covers Freivalds' $O(N^2)$ matrix verification, 3-way randomized Quickselect, and salted SplitMix64 hashing (`custom_hash` for `unordered_map` and multiset hashing).
 
 ---
 
-## 🧱 Extended Euclid and the Modular Inverse
+## Quick Reference Map
 
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
-
-long long extended(long long a, long long b, long long &x, long long &y) {
-    if (!b) { x = 1, y = 0; return a; }
-    long long x1, y1;
-    long long g = extended(b, a % b, x1, y1);
-    x = y1;
-    y = x1 - (a / b) * y1;
-    return g;
-}
-
-int main() {
-    long long a, m;
-    cin >> a >> m;
-    long long x, y;
-    long long g = extended(a, m, x, y);
-    if (g != 1) { cout << "no inverse\n"; return 0; }
-    cout << ((x % m) + m) % m << '\n';
-}
-```
-
-The inverse exists exactly when $\gcd(a, m) = 1$; for a prime modulus `power(a, m - 2, m)` is shorter.
-
----
-
-## 🎲 Combinatorics Modulo a Prime
-
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
-
-int main() {
-    constexpr long long MOD = 1'000'000'007;
-    int n;
-    cin >> n;
-    vector<long long> factorial(n + 1, 1), inverseFactorial(n + 1, 1);
-    for (int i = 1; i <= n; i++) factorial[i] = factorial[i - 1] * i % MOD;
-    auto power = [&](long long base, long long exponent) {
-        long long result = 1;
-        for (base %= MOD; exponent; exponent >>= 1, base = (__int128)base * base % MOD)
-            if (exponent & 1) result = (__int128)result * base % MOD;
-        return result;
-    };
-    inverseFactorial[n] = power(factorial[n], MOD - 2);
-    for (int i = n; i > 1; i--) inverseFactorial[i - 1] = inverseFactorial[i] * i % MOD;
-    auto choose = [&](int a, int b) {
-        return a < b ? 0LL : factorial[a] * inverseFactorial[b] % MOD * inverseFactorial[a - b] % MOD;
-    };
-    cout << choose(n, n / 2) << '\n';
-}
-```
-
-Fermat's inverse needs $n < \text{MOD}$; beyond that, use Lucas' theorem.
-
----
-
-## 🔢 Bitwise Operations
-
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
-
-int main() {
-    unsigned long long x;
-    cin >> x;
-    cout << popcount(x) << ' ' << (63 - countl_zero(x)) << ' ';   // countl_zero is 64 for x = 0
-    x &= x - 1;                                   // clear the least set bit
-    cout << bit_width(x) << '\n';
-}
-```
-
-- `popcount`, `countl_zero`, `countr_zero`, `bit_width` are C++20 `<bit>`.
-- `x & (x - 1)` clears the lowest set bit; `x & -x` isolates it.
-- Shifts of 64 or more on `uint64_t` are $2^{64}$ wraparound, not saturation.
-
----
-
-## ⏱️ Complexity Notes
-
-- Sieve $O(n \log \log n)$; segmented sieve $O(\sqrt{n} + \text{range})$.
-- Binary exponentiation $O(\log e)$.
-- Extended Euclid $O(\log \min(a, b))$.
-- Factorial tables $O(n)$ time and memory; each `choose` is $O(1)$.
-
----
-
-## ✅ Checklist
-
-- Every product goes through `long long` or `__int128` before the modulus.
-- Modulus can be 1 — start with `1 % mod`.
-- Bit loops over 64 bits use `unsigned long long`, not `int`.
-- Fermat inverse used only with a prime modulus and $n < p$.
-
----
-
-## Included Source Files
-
-- `gcd_extended_euclidean.md`, `primes_and_sieve.md`
-- `modular_arithmetic_and_combinatorics.md`, `bitwise_operations.md`
+| Problem Pattern | C++20 Tool | Complexity |
+|---|---|---|
+| $ax + by = c$ or $a^{-1} \bmod m$ (composite $m$) | Iterative `extgcd` | $O(\log \min(a, b))$ |
+| Factor $Q$ numbers $\le 10^7$ / Test $N < 2^{64}$ | Linear Sieve SPF / `__int128` Miller-Rabin | $O(\log N)$ / $O(7 \log^3 N)$ |
+| Multisets, parentheses, forbidden events | `fact`/`invFact`, Catalan, PIE, Derangements | $O(N)$ precomp, $O(1)$ query |
+| Subset XOR max / rank / $k$-th XOR | `XorBasis` (`array<uint64_t, 60>`) | $O(B)$ |
+| $\sum_{i=1}^n \lfloor n / i \rfloor$ for $n \le 10^{12}$ | Divisor Block Sums / Hyperbola | $O(\sqrt{n})$ |
+| Non-coprime congruences / $\binom{10^{18}}{r} \bmod p$ | `__int128` CRT / Lucas's Theorem | $O(k \log L)$ / $O(p + \log_p n)$ |
+| Segments, area, lattice points, hull, PIP | Integer `Point` (`cross`/`dot`), Monotone Chain | $O(N \log N)$ |
+| Real search / matrix check / anti-hack hash | Fixed-iter search / Freivalds / `mt19937_64` | $O(80 \cdot f)$ / $O(N^2)$ / $O(1)$ |

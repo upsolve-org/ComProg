@@ -1,137 +1,50 @@
----
-tags:
-  - cpp/trees
----
-
-[[Home|🏠 Dashboard]] ❯ **C++ Module 08: Trees and Lowest Common Ancestors**
-
----
-
 # C++ Module 08: Trees and Lowest Common Ancestors
 
-A tree is a connected graph with $n - 1$ edges. `vector<vector<int>>` is fine for small $n$; a CSR layout (`head`, `to`, `next`) is the safe choice for $2 \times 10^5$. Depth, subtree size, and Euler intervals are all one traversal away, and binary lifting then answers LCA in $O(\log n)$.
+A tree on $N$ vertices is a connected acyclic graph with $N - 1$ edges. In C++20 competitive programming, trees are typically stored in `vector<vector<int>> adj(n)` (or flat CSR arrays for tight memory limits at $N = 10^6$). Because trees contain no cycles, tracking the `parent` vertex replaces a `visited` array, and iterative traversals eliminate stack-overflow hazards on $N = 2 \times 10^5$ path graphs (especially on judges with small default stack limits).
 
 ---
 
-## 🌲 The Single-Traversal Facts
+## Core Tree Techniques in C++20
 
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
+### 1. Tree Basics and Euler Tour Flattening
+- **Subtree Flattening (`[tin[u], tout[u]]`):** A single iterative DFS assigns contiguous preorder intervals to every subtree so that subtree sums and updates become $O(\log N)$ Fenwick or Segment Tree queries.
+- **2-BFS Diameter Proof:** Two linear BFS passes find a tree diameter $(x, y)$ and its center(s) for any tree with non-negative weights.
+- **Centers and Centroids:** Centers minimize maximum distance (at the midpoint of any diameter); centroids minimize the largest remaining component ($\le \lfloor N / 2 \rfloor$) and minimize the sum of distances.
 
-int main() {
-    int n;
-    cin >> n;
-    vector<vector<int>> adj(n);
-    for (int i = 0; i < n - 1; i++) {
-        int u, v;
-        cin >> u >> v;
-        adj[u - 1].push_back(v - 1);
-        adj[v - 1].push_back(u - 1);
-    }
-    vector<int> parent(n, -1), depth(n, 0), order{0};
-    for (size_t i = 0; i < order.size(); i++) {
-        int u = order[i];
-        for (int v : adj[u]) if (v != parent[u]) { parent[v] = u; depth[v] = depth[u] + 1; order.push_back(v); }
-    }
-    int best = 0;
-    for (int d : depth) best = max(best, d);
-    cout << best << '\n';
-}
-```
+### 2. Binary Lifting and LCA
+- **Power-of-2 Table `up[k][u]`:** Storing `k` as the outer dimension keeps every level contiguous in memory, speeding up cache access during the `up[k][u] = up[k - 1][up[k - 1][u]]` build.
+- **$O(\log N)$ Queries:** $k$-th ancestor, $\text{LCA}(u, v)$, weighted tree distance, and static path aggregates (`max`, `min`, `gcd`).
+- **Tree Difference Arrays:** Apply $Q$ offline path additions in $O(N + Q \log N)$ via four point updates (`+w` at $u, v$; `-w` at `lca`, `-w` at `parent[lca]` for vertices, or `-2w` at `lca` for edges) followed by one reverse-BFS accumulation pass.
+- **Euler-Tour + Sparse Table RMQ LCA:** Trades slightly more memory ($2N \log_2(2N)$) for $O(1)$ pure LCA queries using C++20 `std::bit_width`.
 
-The `parent` check replaces a visited array because a tree has no cross edges.
+### 3. Heavy-Light Decomposition (HLD)
+- **Light-Edge Bound:** Choosing the largest child subtree as the heavy child guarantees at most $\lfloor \log_2 N \rfloor$ light edges on any root-to-node path.
+- **Heavy-Child-First Numbering:** Putting heavy chains first in DFS preorder makes every heavy chain AND every subtree contiguous in the same flat array.
+- **Vertex vs. Edge Path Queries:** Pair HLD with an iterative Segment Tree for $O(\log^2 N)$ dynamic path queries; for edge weights stored at the lower endpoint, query `[pos[u] + 1, pos[v]]` on the final chain to exclude the LCA's parent edge.
+
+### 4. Centroid Decomposition
+- **Balanced Divide-and-Conquer:** Repeatedly removing a centroid bounds the centroid tree height by $\lfloor \log_2 N \rfloor$ and total work across all levels by $O(N \log N)$.
+- **Exact-Length Path Counting:** Query each child subtree against a frequency array before inserting it, then reset only touched indices `0..maxDepth` to avoid $O(NK)$ blowup.
+- **Dynamic Closest Marked Node:** Store at most $\lfloor \log_2 N \rfloor + 1$ `(centroid, dist)` pairs per vertex to answer mark and closest-distance queries in $O(\log N)$ time.
 
 ---
 
-## 🔁 Euler Tour for Subtree Intervals
+## Choosing the Right Tree Structure
 
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
-
-int main() {
-    int n;
-    cin >> n;
-    vector<vector<int>> adj(n);
-    for (int i = 0; i < n - 1; i++) {
-        int u, v;
-        cin >> u >> v;
-        adj[u - 1].push_back(v - 1);
-        adj[v - 1].push_back(u - 1);
-    }
-    vector<int> tin(n), tout(n), order{0}, parent(n, -1);
-    int timer = 0;
-    for (size_t i = 0; i < order.size(); i++) {
-        int u = order[i];
-        tin[u] = timer++;
-        for (int v : adj[u]) if (v != parent[u]) { parent[v] = u; order.push_back(v); }
-    }
-    for (int i = n - 1; i >= 0; i--) tout[order[i]] = timer;   // BFS order reversed is post-order enough for sizes
-    cout << tin[0] << ' ' << tout[0] << '\n';
-}
-```
-
-`[tin[u], tout[u])` is a contiguous interval containing exactly `u`'s subtree, so subtree queries become range queries.
+| Task | Best Structure | Build | Query |
+|---|---|---|---|
+| Dynamic subtree sum / point update | Euler Tour + Fenwick Tree | $O(N)$ | $O(\log N)$ |
+| Offline path additions | LCA + Tree Difference Array | $O(N \log N)$ | $O(\log N)$ |
+| Static path max / min / $k$-th ancestor | Binary Lifting (`up` + `mx`) | $O(N \log N)$ | $O(\log N)$ |
+| $Q \ge 10^6$ pure LCA queries | Euler Tour + Sparse Table RMQ | $O(N \log N)$ | $O(1)$ |
+| Dynamic path max / sum / range update | HLD + Segment Tree | $O(N)$ | $O(\log^2 N)$ |
+| Path count by length / closest marked node | Centroid Decomposition | $O(N \log N)$ | $O(\log N)$ |
 
 ---
 
-## 🪜 Binary Lifting LCA
+## Lesson Roadmap
 
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
-
-int main() {
-    int n, q;
-    cin >> n >> q;
-    vector<vector<int>> adj(n);
-    for (int i = 0; i < n - 1; i++) { int u, v; cin >> u >> v; adj[u - 1].push_back(v - 1); adj[v - 1].push_back(u - 1); }
-
-    const int LOG = 32 - __builtin_clz(n);
-    vector<vector<int>> up(LOG, vector<int>(n, 0));
-    vector<int> depth(n, 0), order{0};
-    for (size_t i = 0; i < order.size(); i++) {
-        int u = order[i];
-        for (int v : adj[u]) if (v != up[0][u]) { up[0][v] = u; depth[v] = depth[u] + 1; order.push_back(v); }
-    }
-    for (int k = 1; k < LOG; k++) for (int v = 0; v < n; v++) up[k][v] = up[k - 1][up[k - 1][v]];
-
-    while (q--) {
-        int a, b;
-        cin >> a >> b;
-        --a, --b;
-        if (depth[a] < depth[b]) swap(a, b);
-        for (int k = LOG; k--;) if (depth[a] - (1 << k) >= depth[b]) a = up[k][a];
-        if (a != b) {
-            for (int k = LOG; k--;) if (up[k][a] != up[k][b]) { a = up[k][a]; b = up[k][b]; }
-            a = up[0][a];
-        }
-        cout << a + 1 << '\n';
-    }
-}
-```
-
----
-
-## ⏱️ Complexity Notes
-
-- One traversal $O(n)$; each LCA query $O(\log n)$; table $O(n \log n)$ memory.
-- The lift loop must go upward (`k--`) so the largest jump is tried first.
-- DFS ordering by depth is what makes the depth equalisation correct.
-
----
-
-## ✅ Checklist
-
-- Tree input has exactly $n - 1$ edges; a cycle means it is not a tree.
-- 0-based conversion happens at read time.
-- `LOG` covers $\lfloor \log_2 \max n \rfloor + 1$.
-- Root parent is 0 and `up[k][0] == 0` at every level.
-
----
-
-## Included Source Files
-
-- `tree_basics_and_euler_tour.md` — diameter, centres, Euler intervals.
-- `binary_lifting_lca.md` — the full construction and query set.
+1. **Tree Basics and Euler Tour** — Iterative DFS without stack overflow, subtree flattening + Fenwick tree, 2-BFS diameter proof, centers, and centroids.
+2. **Binary Lifting and LCA** — `up[k][u]` recurrence, $k$-th ancestor, path max edge, tree difference arrays, and $O(1)$ RMQ LCA comparison.
+3. **Heavy-Light Decomposition** — $\log_2 N$ proof, heavy-child-first Euler numbering, vertex vs. edge queries, and iterative Segment Tree integration.
+4. **Centroid Decomposition** — Centroid existence proof, $O(\log N)$ centroid tree height, length-$K$ path counting, and dynamic closest-marked-node queries.
