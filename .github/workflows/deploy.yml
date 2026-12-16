@@ -4,13 +4,15 @@ on:
   push:
     branches:
       - main
-      - feat/course-site
   workflow_dispatch:
     inputs:
       ref:
         description: 'Branch or commit SHA to deploy (defaults to current branch)'
         required: false
         default: ''
+
+permissions:
+  contents: read
 
 concurrency:
   group: deploy-comprog-prod
@@ -47,6 +49,7 @@ jobs:
       - name: Configure SSH deploy key
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
@@ -54,10 +57,15 @@ jobs:
           chmod 700 ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          touch ~/.ssh/known_hosts
-          ssh-keygen -R "$DEPLOY_HOST" -f ~/.ssh/known_hosts >/dev/null 2>&1 || true
-          ssh-keygen -R "[$DEPLOY_HOST]:${DEPLOY_PORT:-22}" -f ~/.ssh/known_hosts >/dev/null 2>&1 || true
-          ssh-keyscan -p "${DEPLOY_PORT:-22}" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          if [ -n "$DEPLOY_SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+            chmod 644 ~/.ssh/known_hosts
+          else
+            touch ~/.ssh/known_hosts
+            ssh-keygen -R "$DEPLOY_HOST" -f ~/.ssh/known_hosts >/dev/null 2>&1 || true
+            ssh-keygen -R "[$DEPLOY_HOST]:${DEPLOY_PORT:-22}" -f ~/.ssh/known_hosts >/dev/null 2>&1 || true
+            ssh-keyscan -p "${DEPLOY_PORT:-22}" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          fi
 
       - name: Run fast incremental server deploy
         env:
@@ -66,12 +74,23 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
+          if [ -z "$TARGET_REF" ] || [[ ! "$TARGET_REF" =~ ^[A-Za-z0-9._/-]+$ ]] || [[ "$TARGET_REF" == -* ]] || [[ "$TARGET_REF" == *..* ]]; then
+            echo "ERROR: invalid TARGET_REF: $TARGET_REF" >&2
+            exit 1
+          fi
           ssh -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}" -o BatchMode=yes \
             "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "git -C /srv/comprog fetch origin && git -C /srv/comprog checkout -f '${TARGET_REF}' && bash /srv/comprog/scripts/deploy.sh '${TARGET_REF}'"
+            "PREV_SHA=\$(git -C /srv/comprog rev-parse HEAD 2>/dev/null || true) && git -C /srv/comprog fetch origin && git -C /srv/comprog checkout -f '${TARGET_REF}' && PREV_SHA=\"\${PREV_SHA}\" bash /srv/comprog/scripts/deploy.sh '${TARGET_REF}'"
 
       - name: Public smoke check
         run: |
-          curl -fsSI https://comprog.upsolve.study/ | head -n 5
-          curl -fsS https://comprog.upsolve.study/api/codeforces/leaderboard | head -c 200
-          echo ""
+          headers="$(curl -fsSI https://comprog.upsolve.study/)"
+          printf '%s\n' "$headers" | sed -n '1,5p'
+          health="$(curl -fsS https://comprog.upsolve.study/api/health)"
+          printf 'Health: %s\n' "${health:0:200}"
+          leaderboard="$(curl -fsS https://comprog.upsolve.study/api/codeforces/leaderboard)"
+          printf 'Leaderboard: %s\n' "${leaderboard:0:200}"
+
+      - name: Clean up SSH deploy key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

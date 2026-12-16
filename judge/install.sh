@@ -1,7 +1,20 @@
 #!/usr/bin/env bash
 # Runs on the judge server. Use scripts/deploy-judge.sh to copy and start it.
 set -euo pipefail
-JUDGE_IP="$1"; WEB_IP="$2"; SRC=/root/judge-src; CONF=/etc/comprog-judge
+JUDGE_IP="${1:?usage: install.sh JUDGE_IP WEB_IP}"
+WEB_IP="${2:?usage: install.sh JUDGE_IP WEB_IP}"
+SRC=/root/judge-src
+CONF=/etc/comprog-judge
+
+if [[ ! "${JUDGE_IP}" =~ ^[0-9A-Fa-f:.]+$ ]] || [[ "${JUDGE_IP}" != *.* && "${JUDGE_IP}" != *:* ]]; then
+  echo "ERROR: invalid JUDGE_IP (expected IPv4 or IPv6 address): ${JUDGE_IP}" >&2
+  exit 1
+fi
+if [[ ! "${WEB_IP}" =~ ^[0-9A-Fa-f:.]+$ ]] || [[ "${WEB_IP}" != *.* && "${WEB_IP}" != *:* ]]; then
+  echo "ERROR: invalid WEB_IP (expected IPv4 or IPv6 address): ${WEB_IP}" >&2
+  exit 1
+fi
+
 export DEBIAN_FRONTEND=noninteractive
 
 if ! swapon --show=NAME --noheadings | grep -qx /swapfile; then
