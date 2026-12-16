@@ -389,7 +389,15 @@ const EXPECTED_LESSONS = [
   'bitmask_dp',
   'trie_prefix_tree',
   'z_algorithm',
-  'max_flow_and_matching'
+  'max_flow_and_matching',
+  'prefix_sums_and_diff_arrays',
+  'complete_search_and_backtracking',
+  'ternary_search',
+  'two_pointers_templates',
+  'lis_and_lcs',
+  'interval_and_range_dp',
+  'heavy_light_decomposition',
+  'mo_algorithm_and_sqrt_decomp'
 ]
 
 test('lesson visualizers resolve by stem, .md filename, and folder path without altering chapter visualizers', () => {
@@ -821,6 +829,307 @@ test('max_flow_and_matching visualizer satisfies flow invariants and equals inde
   assert.equal(viz.parse('2: 0->1/5'), undefined)
   assert.equal(viz.parse('4: 0->1/0 1->3/5'), undefined)
   assert.deepEqual(parsePreset(viz, 'bad network'), viz.presets[0])
+})
+
+test('prefix_sums_and_diff_arrays visualizer matches brute-force loop range updates and range sum query', () => {
+  const viz = createVisualizer('prefix_sums_and_diff_arrays.md')
+  const bruteDiff = preset => {
+    const arr = preset.values.slice()
+    for (const [l, r, v] of preset.updates) {
+      for (let i = l; i <= r; i++) arr[i] += v
+    }
+    const [ql, qr] = preset.query
+    const sum = arr.slice(ql, qr + 1).reduce((a, b) => a + b, 0)
+    return { arr, sum }
+  }
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    const expected = bruteDiff(preset)
+    assert.deepEqual(result.final, expected.arr)
+    assert.equal(result.answer, expected.sum)
+    assert.equal(result.pref[preset.query[1] + 1] - result.pref[preset.query[0]], expected.sum)
+  }
+  const custom = viz.parse('1 2 3 4 5 | 0 2 5, 2 4 -3 | 1 3')
+  assert.deepEqual(custom, { values: [1, 2, 3, 4, 5], updates: [[0, 2, 5], [2, 4, -3]], query: [1, 3] })
+  const customRes = viz.build(custom)
+  assert.deepEqual(customRes.final, [6, 7, 5, 1, 2])
+  assert.equal(customRes.answer, 13)
+  assert.equal(viz.parse('1 2 3 | 2 1 5 | 0 2'), undefined)
+  assert.equal(viz.parse('1 2 3 | 0 2 0 | 0 2'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad input'), viz.presets[0])
+})
+
+test('complete_search_and_backtracking visualizer produces conflict-free N-Queens placements for N=4 and N=5', () => {
+  const viz = createVisualizer('complete_search_and_backtracking.md')
+  const verifyQueens = (solution, n) => {
+    assert.equal(solution.length, n)
+    const cols = new Set()
+    const d1 = new Set()
+    const d2 = new Set()
+    for (let r = 0; r < n; r++) {
+      const c = solution[r]
+      assert.ok(Number.isInteger(c) && c >= 0 && c < n, `invalid column ${c} at row ${r}`)
+      assert.ok(!cols.has(c), `column conflict at col ${c}`)
+      assert.ok(!d1.has(r - c), `main diagonal conflict at (${r}, ${c})`)
+      assert.ok(!d2.has(r + c), `anti-diagonal conflict at (${r}, ${c})`)
+      cols.add(c)
+      d1.add(r - c)
+      d2.add(r + c)
+    }
+  }
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    assert.equal(result.solved, true)
+    verifyQueens(result.solution, preset.n)
+  }
+  // N=4 must exercise backtracking before reaching [1, 3, 0, 2]
+  const res4 = viz.build({ n: 4 })
+  assert.ok(res4.backtracks > 0)
+  assert.ok(res4.pruned > 0)
+  assert.deepEqual(viz.parse('n=4'), { n: 4 })
+  assert.deepEqual(viz.parse('5'), { n: 5 })
+  assert.equal(viz.parse('n=3'), undefined)
+  assert.equal(viz.parse('n=8'), undefined)
+  assert.deepEqual(parsePreset(viz, 'invalid'), viz.presets[0])
+})
+
+test('ternary_search visualizer locates exact brute-force minimum across unimodal arrays', () => {
+  const viz = createVisualizer('ternary_search.md')
+  const verifyMin = preset => {
+    const result = viz.build(preset)
+    const bruteVal = Math.min(...preset.values)
+    const bruteIdx = preset.values.indexOf(bruteVal)
+    assert.equal(result.minValue, bruteVal)
+    assert.equal(result.minIndex, bruteIdx)
+    assert.equal(preset.values[result.minIndex], result.minValue)
+  }
+  for (const preset of viz.presets) verifyMin(preset)
+  for (const text of [
+    '20 12 7 2 5 9 14',
+    '1 3 6 10 15 21',
+    '30 22 15 9 4 1',
+    '16 9 4 1 0 1 4 9 16'
+  ]) {
+    const parsed = viz.parse(text)
+    assert.ok(parsed, 'failed to parse unimodal input: ' + text)
+    verifyMin(parsed)
+  }
+  // Reject non-unimodal and flat plateau inputs
+  assert.equal(viz.parse('10 4 8 2 9'), undefined)
+  assert.equal(viz.parse('5 3 3 4 6'), undefined)
+  assert.equal(viz.parse('1 2 3'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad curve'), viz.presets[0])
+})
+
+test('two_pointers_templates visualizer matches brute-force 2-Sum for both match and no-match cases', () => {
+  const viz = createVisualizer('two_pointers_templates.md')
+  const bruteHasPair = (values, target) => {
+    for (let i = 0; i < values.length; i++) {
+      for (let j = i + 1; j < values.length; j++) {
+        if (values[i] + values[j] === target) return true
+      }
+    }
+    return false
+  }
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    const exists = bruteHasPair(preset.values, preset.target)
+    assert.equal(result.found, exists)
+    if (exists) {
+      const [l, r] = result.pair
+      assert.ok(l < r)
+      assert.equal(preset.values[l] + preset.values[r], preset.target)
+    } else {
+      assert.equal(result.pair, null)
+    }
+  }
+  assert.equal(viz.build(viz.presets[0]).found, true)
+  assert.equal(viz.build(viz.presets[1]).found, false)
+
+  const customHit = viz.parse('9 1 5 3 7 | 12')
+  assert.deepEqual(customHit, { values: [1, 3, 5, 7, 9], target: 12 })
+  const hitRes = viz.build(customHit)
+  assert.equal(hitRes.found, true)
+  assert.equal(customHit.values[hitRes.pair[0]] + customHit.values[hitRes.pair[1]], 12)
+
+  const customMiss = viz.parse('1 4 8 15 | 10')
+  assert.equal(viz.build(customMiss).found, false)
+  assert.equal(viz.parse('1 2 3'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad'), viz.presets[0])
+})
+
+test('lis_and_lcs visualizer computes exact O(N^2) LIS length and strictly increasing reconstruction', () => {
+  const viz = createVisualizer('lis_and_lcs.md')
+  const bruteLisLen = arr => {
+    const dp = new Array(arr.length).fill(1)
+    for (let i = 0; i < arr.length; i++) {
+      for (let j = 0; j < i; j++) {
+        if (arr[j] < arr[i]) dp[i] = Math.max(dp[i], dp[j] + 1)
+      }
+    }
+    return Math.max(...dp)
+  }
+  const verifyLis = preset => {
+    const result = viz.build(preset)
+    const expectedLen = bruteLisLen(preset.values)
+    assert.equal(result.length, expectedLen)
+    assert.equal(result.lisIndices.length, expectedLen)
+    assert.equal(result.lisValues.length, expectedLen)
+    for (let k = 0; k < result.lisIndices.length; k++) {
+      assert.equal(preset.values[result.lisIndices[k]], result.lisValues[k])
+      if (k > 0) {
+        assert.ok(result.lisIndices[k - 1] < result.lisIndices[k], 'LIS indices must strictly increase')
+        assert.ok(result.lisValues[k - 1] < result.lisValues[k], 'LIS values must strictly increase')
+      }
+    }
+  }
+  for (const preset of viz.presets) verifyLis(preset)
+  for (const text of ['7 7 7 7', '9 7 5 3 1', '1 2 3 4 5', '0 8 4 12 2 10 6 14 1 9']) {
+    verifyLis(viz.parse(text))
+  }
+  assert.equal(viz.parse('1 2'), undefined)
+  assert.deepEqual(parsePreset(viz, 'not numbers'), viz.presets[0])
+})
+
+test('interval_and_range_dp visualizer matches independent memoized recursive stone-merging optimum', () => {
+  const viz = createVisualizer('interval_and_range_dp.md')
+  const memoStoneMerge = piles => {
+    const n = piles.length
+    const pref = new Array(n + 1).fill(0)
+    for (let i = 0; i < n; i++) pref[i + 1] = pref[i] + piles[i]
+    const cache = new Map()
+    const solve = (l, r) => {
+      if (l === r) return 0
+      const key = l + ':' + r
+      if (cache.has(key)) return cache.get(key)
+      let best = Infinity
+      const w = pref[r + 1] - pref[l]
+      for (let k = l; k < r; k++) {
+        best = Math.min(best, solve(l, k) + solve(k + 1, r) + w)
+      }
+      cache.set(key, best)
+      return best
+    }
+    return solve(0, n - 1)
+  }
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    const expected = memoStoneMerge(preset.piles)
+    assert.equal(result.answer, expected)
+    assert.equal(result.dp[0][preset.piles.length - 1], expected)
+  }
+  for (const text of ['2 5 3', '6 2 1 4 3 5', '1 1 1 1 1']) {
+    const parsed = viz.parse(text)
+    assert.equal(viz.build(parsed).answer, memoStoneMerge(parsed.piles))
+  }
+  assert.equal(viz.parse('4 0 2'), undefined)
+  assert.equal(viz.parse('4 2'), undefined)
+  assert.deepEqual(parsePreset(viz, 'invalid'), viz.presets[0])
+})
+
+test('heavy_light_decomposition visualizer makes every subtree contiguous in pos[] and matches brute-force tree path sum', () => {
+  const viz = createVisualizer('heavy_light_decomposition.md')
+  const brutePathSum = (parent, values, u, v) => {
+    const ancU = []
+    for (let x = u; x !== -1; x = parent[x]) ancU.push(x)
+    const setU = new Set(ancU)
+    let lca = v
+    while (!setU.has(lca)) lca = parent[lca]
+    let sum = values[lca]
+    for (let x = u; x !== lca; x = parent[x]) sum += values[x]
+    for (let x = v; x !== lca; x = parent[x]) sum += values[x]
+    return { sum, lca }
+  }
+  const verifySubtreeContiguity = (parent, result) => {
+    const n = parent.length
+    const children = Array.from({ length: n }, () => [])
+    for (let i = 1; i < n; i++) children[parent[i]].push(i)
+    const subtreeNodes = u => {
+      const out = [u]
+      for (const c of children[u]) out.push(...subtreeNodes(c))
+      return out
+    }
+    // pos[] must be a permutation of 0..n-1
+    assert.deepEqual([...result.pos].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i))
+    for (let u = 0; u < n; u++) {
+      const nodes = subtreeNodes(u).sort((a, b) => a - b)
+      assert.equal(result.endPos[u] - result.pos[u] + 1, nodes.length, `subtree size mismatch at node ${u}`)
+      const flatSlice = result.invPos.slice(result.pos[u], result.endPos[u] + 1).sort((a, b) => a - b)
+      assert.deepEqual(flatSlice, nodes, `subtree of ${u} is not contiguous in pos[]`)
+    }
+  }
+
+  for (const preset of viz.presets) {
+    const result = viz.build(preset)
+    verifySubtreeContiguity(preset.parent, result)
+    const expected = brutePathSum(preset.parent, preset.values, preset.query[0], preset.query[1])
+    assert.equal(result.answer, expected.sum)
+    assert.equal(result.lca, expected.lca)
+  }
+
+  // Exhaustively verify every (u, v) pair on preset 0's 7-node tree
+  const base = viz.presets[0]
+  for (let u = 0; u < base.parent.length; u++) {
+    for (let v = 0; v < base.parent.length; v++) {
+      const r = viz.build({ parent: base.parent, values: base.values, query: [u, v] })
+      const expected = brutePathSum(base.parent, base.values, u, v)
+      assert.equal(r.answer, expected.sum, `path(${u}, ${v}) sum mismatch`)
+      assert.equal(r.lca, expected.lca, `lca(${u}, ${v}) mismatch`)
+    }
+  }
+
+  const custom = viz.parse('-1 0 0 1 2 | 10 20 30 40 50 | 3 4')
+  assert.equal(viz.build(custom).answer, 150)
+  const defaultVals = viz.parse('-1 0 1 1 | 2 3')
+  assert.deepEqual(defaultVals.values, [1, 2, 3, 4])
+  assert.equal(viz.parse('-1 2 1 | 0 1'), undefined)
+  assert.equal(viz.parse('0 0 1 | 0 1'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad tree'), viz.presets[0])
+})
+
+test('mo_algorithm_and_sqrt_decomp visualizer matches Set distinct counts on every query and sorts by Mo blocks', () => {
+  const viz = createVisualizer('mo_algorithm_and_sqrt_decomp.md')
+  const verifyMo = preset => {
+    const result = viz.build(preset)
+    const expected = preset.queries.map(([l, r]) => new Set(preset.values.slice(l, r + 1)).size)
+    assert.deepEqual(result.answers, expected)
+    // Verify block-serpentine sorting order
+    const B = result.blockSize
+    const ordered = result.order.map(id => ({ id, l: preset.queries[id][0], r: preset.queries[id][1], b: Math.floor(preset.queries[id][0] / B) }))
+    for (let i = 1; i < ordered.length; i++) {
+      const prev = ordered[i - 1]
+      const cur = ordered[i]
+      assert.ok(prev.b <= cur.b, 'Mo order must be non-decreasing by block')
+      if (prev.b === cur.b) {
+        if (prev.b % 2 === 0) assert.ok(prev.r <= cur.r, 'even block must sort r ascending')
+        else assert.ok(prev.r >= cur.r, 'odd block must sort r descending')
+      }
+    }
+  }
+  for (const preset of viz.presets) verifyMo(preset)
+  const custom = viz.parse('4 1 4 2 3 1 5 2 | 0 3, 2 7, 1 5, 0 7')
+  verifyMo(custom)
+  assert.equal(viz.parse('1 2 3 | 0 2, 1 2'), undefined)
+  assert.equal(viz.parse('1 2 3 4 | 0 2'), undefined)
+  assert.equal(viz.parse('1 2 3 4 | 3 1, 0 2'), undefined)
+  assert.deepEqual(parsePreset(viz, 'bad mo'), viz.presets[0])
+})
+
+test('total visualizer count reaches 33 with zero emoji across all titles, summaries, and frames', () => {
+  assert.equal(Object.keys(VISUALIZERS).length, 12)
+  assert.equal(lessonVisualizerIds.length, 21)
+  assert.equal(Object.keys(VISUALIZERS).length + lessonVisualizerIds.length, 33)
+  const emojiRe = /\p{Extended_Pictographic}/u
+  for (const stem of lessonVisualizerIds) {
+    const hit = LESSON_VISUALIZERS[stem]
+    assert.ok(!emojiRe.test(hit.title), 'emoji found in title for ' + stem)
+    assert.ok(!emojiRe.test(hit.summary), 'emoji found in summary for ' + stem)
+    for (const preset of hit.presets) {
+      for (const frame of hit.build(preset).frames) {
+        assert.ok(!emojiRe.test(frame.explain), 'emoji found in explain for ' + stem)
+      }
+    }
+  }
 })
 
 test('every frame of every lesson visualizer renders into an SVG and mounts cleanly', () => {
