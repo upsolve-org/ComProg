@@ -71,11 +71,12 @@ test('every lesson is matched with a NOI.PH module, and every module with a less
   }
 })
 
-test('every taught lesson has >= 3 (>= 4 in chapters 05-11) verified, globally unique Codeforces problems in both courses', async () => {
+test('every taught lesson across chapters 00-11 has >= 4 verified, globally unique Codeforces problems in both courses', async () => {
   const cfPacked = JSON.parse(await readFile(new URL('./public/codeforces-problems.json', import.meta.url), 'utf8'))
   const cfById = new Map(unpackProblems(cfPacked).problems.map(p => [p.id, p]))
   const validTiers = new Set(['Foundation', 'Core', 'Challenge'])
   const emojiRe = /[\u{1F300}-\u{1FAFF}]/u
+  const minRequired = 4
 
   for (const [index, course] of built.entries()) {
     const lang = index === 0 ? 'python' : 'cpp'
@@ -84,12 +85,10 @@ test('every taught lesson has >= 3 (>= 4 in chapters 05-11) verified, globally u
 
     const seenIds = new Set()
     let lessonCount = 0
-    let advancedLessonCount = 0
 
     for (const chapter of taughtChapters) {
       const chapterNum = Number(chapter.id.slice(0, 2))
-      const isAdvanced = chapterNum >= 5 && chapterNum <= 11
-      const minRequired = isAdvanced ? 4 : 3
+      assert.ok(chapterNum >= 0 && chapterNum <= 11, `${lang}: unexpected taught chapter ${chapter.id}`)
 
       assert.ok(chapter.recommended?.problems?.length, `${lang}:${chapter.id} has no recommended problems`)
 
@@ -108,7 +107,6 @@ test('every taught lesson has >= 3 (>= 4 in chapters 05-11) verified, globally u
 
       for (const note of chapter.notes.filter(n => n.taught)) {
         lessonCount++
-        if (isAdvanced) advancedLessonCount++
         const count = chapter.recommended.problems.filter(p => p.note === note.name).length
         assert.ok(
           count >= minRequired,
@@ -118,7 +116,6 @@ test('every taught lesson has >= 3 (>= 4 in chapters 05-11) verified, globally u
     }
 
     assert.equal(lessonCount, 61, `${lang}: expected 61 taught lessons across chapters 00-11`)
-    assert.equal(advancedLessonCount, 49, `${lang}: expected 49 taught lessons across chapters 05-11`)
-    assert.ok(seenIds.size >= 255, `${lang}: expected >= 255 unique recommended problems, got ${seenIds.size}`)
+    assert.ok(seenIds.size >= 263, `${lang}: expected >= 263 unique recommended problems, got ${seenIds.size}`)
   }
 })
