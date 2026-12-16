@@ -71,10 +71,11 @@ test('every lesson is matched with a NOI.PH module, and every module with a less
   }
 })
 
-test('every taught lesson in chapters 00-11 has >= 3 verified, globally unique Codeforces problems in both courses', async () => {
+test('every taught lesson has >= 3 (>= 4 in chapters 05-11) verified, globally unique Codeforces problems in both courses', async () => {
   const cfPacked = JSON.parse(await readFile(new URL('./public/codeforces-problems.json', import.meta.url), 'utf8'))
   const cfById = new Map(unpackProblems(cfPacked).problems.map(p => [p.id, p]))
   const validTiers = new Set(['Foundation', 'Core', 'Challenge'])
+  const emojiRe = /[\u{1F300}-\u{1FAFF}]/u
 
   for (const [index, course] of built.entries()) {
     const lang = index === 0 ? 'python' : 'cpp'
@@ -83,8 +84,13 @@ test('every taught lesson in chapters 00-11 has >= 3 verified, globally unique C
 
     const seenIds = new Set()
     let lessonCount = 0
+    let advancedLessonCount = 0
 
     for (const chapter of taughtChapters) {
+      const chapterNum = Number(chapter.id.slice(0, 2))
+      const isAdvanced = chapterNum >= 5 && chapterNum <= 11
+      const minRequired = isAdvanced ? 4 : 3
+
       assert.ok(chapter.recommended?.problems?.length, `${lang}:${chapter.id} has no recommended problems`)
 
       for (const problem of chapter.recommended.problems) {
@@ -96,15 +102,23 @@ test('every taught lesson in chapters 00-11 has >= 3 verified, globally unique C
         assert.ok(problem.name && problem.name !== problem.id, `${lang}:${chapter.id} problem ${problem.id} lacks real title`)
         assert.ok(cf.solvedCount > 0, `${lang}:${chapter.id} problem ${problem.id} has 0 solves`)
         assert.ok(validTiers.has(problem.tier), `${lang}:${chapter.id} problem ${problem.id} has invalid tier ${problem.tier}`)
+        assert.ok(problem.topic?.trim() && !emojiRe.test(problem.topic), `${lang}:${chapter.id} problem ${problem.id} has invalid topic`)
+        assert.ok(problem.why?.trim() && !emojiRe.test(problem.why), `${lang}:${chapter.id} problem ${problem.id} has invalid why hint`)
       }
 
       for (const note of chapter.notes.filter(n => n.taught)) {
         lessonCount++
+        if (isAdvanced) advancedLessonCount++
         const count = chapter.recommended.problems.filter(p => p.note === note.name).length
-        assert.ok(count >= 3, `${lang}:${chapter.id}/${note.name} has only ${count} recommended problems (expected >= 3)`)
+        assert.ok(
+          count >= minRequired,
+          `${lang}:${chapter.id}/${note.name} has only ${count} recommended problems (expected >= ${minRequired})`
+        )
       }
     }
 
     assert.equal(lessonCount, 61, `${lang}: expected 61 taught lessons across chapters 00-11`)
+    assert.equal(advancedLessonCount, 49, `${lang}: expected 49 taught lessons across chapters 05-11`)
+    assert.ok(seenIds.size >= 255, `${lang}: expected >= 255 unique recommended problems, got ${seenIds.size}`)
   }
 })
