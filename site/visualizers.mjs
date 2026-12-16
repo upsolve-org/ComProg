@@ -10580,12 +10580,12 @@ export function renderCoordCompress(g, frame) {
   const showSorted = frame.phase === 'sort'
   const palette = showSorted ? sorted : unique
   const pLen = palette.length
-  const pStartX = showSorted ? startX : Math.round((totalW - (pLen * stride - 6)) / 2)
+  const pStartX = showSorted ? startX : Math.round((totalW - (labelW + pLen * stride - 6)) / 2) + labelW
   const pxOf = j => pStartX + j * stride
   if (frame.phase === 'init') {
     label(g, totalW / 2, r2Y + 16, 'next: sort copy and deduplicate into unique[]', 'is-muted')
   } else {
-    label(g, (showSorted ? startX : Math.max(66, pStartX)) - 10, r2Y + 17, showSorted ? 'sorted' : 'unique', 'is-bright is-right')
+    label(g, pStartX - 10, r2Y + 17, showSorted ? 'sorted' : 'unique', 'is-bright is-right')
     palette.forEach((v, j) => {
       const x = pxOf(j)
       let cls = 'is-alt'
@@ -10786,15 +10786,16 @@ export function renderGreedyTemplates(g, frame) {
     if (bw >= 38) {
       g.append(svg('text', { x: (bx + bw / 2).toFixed(1), y: y + 10, class: 'viz-text', 'text-anchor': 'middle', 'dominant-baseline': 'central' }, tag))
     } else {
-      const sideX = bx + bw + 20 <= totalW - 8 ? bx + bw + 4 : bx - 4
-      const anchor = bx + bw + 20 <= totalW - 8 ? 'start' : 'end'
+      const fitsRight = bx + bw + 48 <= totalW - 8
+      const sideX = fitsRight ? bx + bw + 4 : bx - 4
+      const anchor = fitsRight ? 'start' : 'end'
       g.append(svg('text', { x: sideX.toFixed(1), y: y + 13, class: 'viz-label ' + txtCls, 'text-anchor': anchor }, tag))
     }
   })
 
   const footY = axisY + 30
   const foot = frame.phase === 'done'
-    ? 'selected ' + frame.accepted.length + ' interval(s): ' + frame.accepted.join(', ') + ' (green = accepted, red = rejected)'
+    ? 'selected ' + frame.accepted.length + ' interval(s): ' + frame.accepted.join(', ')
     : 'green = accepted (start ≥ lastEnd) · red = rejected (overlaps lastEnd)'
   label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
   return { width: totalW, height: footY + 14 }
@@ -10894,7 +10895,7 @@ export function buildOrderedSet(preset) {
         queryResult: cnt,
         answers: answers.slice(),
         vars: { op: `order_of_key(${arg})`, 'count < x': cnt, size: elems.length },
-        explain: 'order_of_key(' + arg + '): ' + cnt + ' element(s) are strictly less than ' + arg + ' (ranks 0..' + (cnt - 1) + ').'
+        explain: 'order_of_key(' + arg + '): ' + cnt + ' element(s) are strictly less than ' + arg + (cnt > 0 ? ' (ranks 0..' + (cnt - 1) + ')' : '') + '.'
       })
     } else if (kind === 'F') {
       const valid = arg >= 0 && arg < elems.length
@@ -11011,8 +11012,11 @@ export function renderOrderedSet(g, frame) {
   }
 
   const footY = 190
+  const setText = elems.length > 5
+    ? '{' + elems.slice(0, 4).join(', ') + ', …, ' + elems[elems.length - 1] + '} (' + elems.length + ')'
+    : '{' + elems.join(', ') + '}'
   const foot = frame.phase === 'done'
-    ? 'final set {' + elems.join(', ') + '} · all rank operations run in O(log n)'
+    ? 'final set ' + setText + ' · rank ops in O(log n)'
     : 'order_of_key(x) counts elements < x · find_by_order(k) returns rank k'
   label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
   return { width: totalW, height: footY + 14 }
@@ -11162,7 +11166,7 @@ export function renderKnapsackLesson(g, frame) {
   const footY = 164
   const foot = frame.phase === 'done'
     ? 'optimal 0/1 value dp[' + capacity + '] = ' + frame.dp[capacity] + ' in O(N·W) time, O(W) space'
-    : 'green cell = untouched prev-row dp[w−wt] · scanning right→left prevents item reuse'
+    : 'green = prev-row dp[w−wt] · backward sweep prevents item reuse'
   label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
   return { width: totalW, height: footY + 14 }
 }
@@ -11359,12 +11363,14 @@ export function buildTreeDp(preset) {
   }
   place(0, 0)
   const maxDepth = Math.max(1, ...depth)
-  const leftW = Math.max(296, leaves > 1 ? (leaves - 1) * 58 + 76 : 296)
-  const xGap = leaves > 1 ? Math.min(64, Math.floor((leftW - 76) / (leaves - 1))) : 0
-  const yGap = Math.max(46, Math.min(54, Math.floor(168 / maxDepth)))
+  const leftW = Math.max(296, leaves > 1 ? (leaves - 1) * 64 + 80 : 296)
+  const xGap = leaves > 1 ? Math.min(64, Math.floor((leftW - 80) / (leaves - 1))) : 0
+  const yGap = leaves === 1
+    ? Math.max(46, Math.min(54, Math.floor(168 / maxDepth)))
+    : Math.max(52, Math.min(56, Math.floor(176 / maxDepth)))
   const startX = leaves > 1 ? Math.round((leftW - (leaves - 1) * xGap) / 2) : leftW / 2 - 22
   const pos = Array.from({ length: n }, (_, i) => [startX + slot[i] * xGap, 34 + depth[i] * yGap])
-  const treeH = 34 + maxDepth * yGap + 34
+  const treeH = 34 + maxDepth * yGap + 38
   const rightW = 176
   const totalW = leftW + 12 + rightW + 12
   const view = { n, parent, weights, children, pos, leaves, leftW, rightW, totalW, treeH }
@@ -11474,7 +11480,7 @@ export function renderTreeDp(g, frame) {
 
     const tag = computed ? 'w' + weights[i] + ' ' + frame.dp0[i] + '/' + frame.dp1[i] : 'w=' + weights[i]
     const tagCls = isAct || isChosen ? 'is-good' : computed ? 'is-bright' : 'is-muted'
-    if (leaves <= 2) {
+    if (leaves === 1) {
       g.append(svg('text', { x: (x + 18).toFixed(1), y: (y + 3.5).toFixed(1), class: 'viz-label ' + tagCls + ' is-left', 'text-anchor': 'start' }, tag))
     } else {
       label(g, x, y + 24, tag, tagCls)
@@ -11654,7 +11660,7 @@ export function buildBfsLesson(preset) {
 
 export function renderBfsLesson(g, frame) {
   const { n, edges, pos, cx, cy } = frame.view
-  const totalW = 488
+  const totalW = 516
   const eKey = (a, b) => Math.min(a, b) + '-' + Math.max(a, b)
   const actKey = frame.activeEdge ? eKey(frame.activeEdge[0], frame.activeEdge[1]) : ''
   const treeKeys = new Set()
@@ -11693,32 +11699,32 @@ export function renderBfsLesson(g, frame) {
   // Right pane: FIFO Queue & BFS Discovery Order
   g.append(svg('line', { x1: 304, y1: 10, x2: 304, y2: 214, stroke: '#2f2f2f', 'stroke-width': 1 }))
   const rx = 316
-  label(g, rx + 80, 16, 'FIFO Queue Q[] (front → back)', 'is-bright')
+  label(g, rx + 90, 16, 'FIFO Queue Q[]', 'is-bright')
   if (!frame.queue.length) {
-    cell(g, rx + 50, 26, 60, 22, 'empty', 'is-dim')
+    cell(g, rx + 60, 26, 60, 22, 'empty', 'is-dim')
   } else {
     frame.queue.slice(0, 8).forEach((v, idx) => {
       const col = idx % 4
       const row = Math.floor(idx / 4)
-      cell(g, rx + col * 40, 26 + row * 28, 34, 22, v + '(d' + frame.dist[v] + ')', idx === 0 ? 'is-active' : 'is-window')
+      cell(g, rx + col * 46, 26 + row * 28, 42, 22, v + '(d' + frame.dist[v] + ')', idx === 0 ? 'is-active' : 'is-window')
     })
   }
 
-  label(g, rx + 80, 108, 'Expanded Order', 'is-bright')
+  label(g, rx + 90, 108, 'Expanded Order', 'is-bright')
   if (!frame.order.length) {
-    cell(g, rx + 50, 118, 60, 22, 'none', 'is-dim')
+    cell(g, rx + 60, 118, 60, 22, 'none', 'is-dim')
   } else {
     frame.order.slice(0, 8).forEach((v, idx) => {
       const col = idx % 4
       const row = Math.floor(idx / 4)
-      cell(g, rx + col * 40, 118 + row * 28, 34, 22, v + '(d' + frame.dist[v] + ')', idx === frame.order.length - 1 && frame.phase === 'pop' ? 'is-active' : 'is-good')
+      cell(g, rx + col * 46, 118 + row * 28, 42, 22, v + '(d' + frame.dist[v] + ')', idx === frame.order.length - 1 && frame.phase === 'pop' ? 'is-active' : 'is-good')
     })
   }
 
   const footY = 230
   const foot = frame.phase === 'done'
     ? 'BFS tree edges (green) give exact shortest-hop paths from source 0'
-    : 'green edge = BFS parent tree · red dashed = already visited · FIFO preserves layer order'
+    : 'green = BFS parent tree · red dashed = already visited · FIFO order'
   label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
   return { width: totalW, height: footY + 14 }
 }
@@ -11732,7 +11738,7 @@ export function parseBellmanFord(text) {
   if (!Number.isInteger(n) || n < 3 || n > 6) return undefined
   const tokens = trimmed.slice(colon + 1).trim().split(/[\s,;]+/).filter(Boolean)
   if (tokens.length < 2 || tokens.length > 10) return undefined
-  const edges = []
+  const edgeMap = new Map()
   for (const tok of tokens) {
     const m = tok.match(/^(\d+)->(\d+):(-?\d+)$/)
     if (!m) return undefined
@@ -11740,8 +11746,11 @@ export function parseBellmanFord(text) {
     const v = Number(m[2])
     const w = Number(m[3])
     if (u < 0 || u >= n || v < 0 || v >= n || u === v || w < -20 || w > 20) return undefined
-    edges.push([u, v, w])
+    const key = u + '->' + v
+    if (!edgeMap.has(key)) edgeMap.set(key, [u, v, w])
+    else if (w < edgeMap.get(key)[2]) edgeMap.get(key)[2] = w
   }
+  const edges = [...edgeMap.values()]
   return { n, start: 0, edges }
 }
 
@@ -11777,6 +11786,7 @@ export function buildBellmanFord(preset) {
   })
 
   let ranAllPasses = true
+  let convergedPass = n - 1
   for (let pass = 1; pass <= n - 1; pass++) {
     let changed = false
     edges.forEach(([u, v, w], eid) => {
@@ -11813,6 +11823,7 @@ export function buildBellmanFord(preset) {
     })
     if (!changed) {
       ranAllPasses = false
+      convergedPass = pass
       break
     }
   }
@@ -11844,7 +11855,7 @@ export function buildBellmanFord(preset) {
   frames.push({
     view,
     phase: 'done',
-    pass: hasNegativeCycle ? n : n - 1,
+    pass: hasNegativeCycle ? n : convergedPass,
     activeEdge: negEdge,
     activeNode: -1,
     dist: dist.slice(),
@@ -11852,7 +11863,9 @@ export function buildBellmanFord(preset) {
     vars: { hasNegativeCycle: hasNegativeCycle ? 'YES' : 'NO', dist: dist.map(fmtD) },
     explain: hasNegativeCycle
       ? 'Bellman-Ford halted: reachable negative cycle makes shortest paths unbounded (−∞).'
-      : 'Pass V verified zero further relaxations: final shortest distances from 0 are [' + dist.map(fmtD).join(', ') + '].'
+      : !ranAllPasses
+        ? 'Converged early on pass ' + convergedPass + ' — no negative cycle reachable. Final shortest distances from ' + start + ' are [' + dist.map(fmtD).join(', ') + '].'
+        : 'Pass V verified zero further relaxations: final shortest distances from ' + start + ' are [' + dist.map(fmtD).join(', ') + '].'
   })
 
   return {
@@ -12112,7 +12125,13 @@ export function renderEulerTourLesson(g, frame) {
     const tag = '[' + inStr + ',' + outStr + ']'
     const tagCls = isAct ? 'is-bright' : isSub ? 'is-good' : visited ? 'is-good' : 'is-muted'
     if (leafCount <= 2) {
-      g.append(svg('text', { x: (x + 18).toFixed(1), y: (y + 3.5).toFixed(1), class: 'viz-label ' + tagCls + ' is-left', 'text-anchor': 'start' }, tag))
+      const flipLeft = x > totalW - 72
+      g.append(svg('text', {
+        x: (flipLeft ? x - 18 : x + 18).toFixed(1),
+        y: (y + 3.5).toFixed(1),
+        class: 'viz-label ' + tagCls + (flipLeft ? ' is-right' : ' is-left'),
+        'text-anchor': flipLeft ? 'end' : 'start'
+      }, tag))
     } else {
       label(g, x, y + 24, tag, tagCls)
     }
@@ -12462,10 +12481,11 @@ export function renderSieveLesson(g, frame) {
   label(g, totalW / 2, 14, 'Sieve of Eratosthenes: 2..' + n + ' (Start Crossing at p²)', 'is-muted')
 
   // Status banner
-  const pTxt = frame.p === null ? 'p = done' : 'p = ' + frame.p
-  const sqTxt = frame.p === null ? 'all p > √N prime' : 'start p² = ' + (frame.p * frame.p)
+  const pTxt = frame.phase === 'init' ? 'p = ready' : frame.phase === 'done' ? 'p = done' : 'p = ' + frame.p
+  const sqTxt = frame.phase === 'init' ? 'next: p = 2' : frame.phase === 'done' ? 'all p > √N prime' : 'start p² = ' + (frame.p * frame.p)
   const limTxt = 'loop p ≤ ⌊√' + n + '⌋ = ' + limit
-  cell(g, 24, 24, 136, 22, pTxt, frame.phase === 'prime' || frame.phase === 'mark' ? 'is-active' : frame.phase === 'skip' ? 'is-bad' : 'is-good')
+  const pCls = frame.phase === 'init' ? 'is-alt' : frame.phase === 'prime' || frame.phase === 'mark' ? 'is-active' : frame.phase === 'skip' ? 'is-bad' : 'is-good'
+  cell(g, 24, 24, 136, 22, pTxt, pCls)
   cell(g, 170, 24, 152, 22, sqTxt, frame.phase === 'mark' ? 'is-bad' : frame.phase === 'prime' ? 'is-window' : 'is-alt')
   cell(g, 332, 24, 136, 22, limTxt, 'is-alt')
 
@@ -12691,14 +12711,22 @@ export function renderBinPow(g, frame) {
   const eqCls = frame.phase === 'done' ? 'is-active' : frame.phase === 'multiply' || frame.phase === 'square' ? 'is-good' : frame.phase === 'skip' ? 'is-bad' : 'is-alt'
   cell(g, 22, eqY, 452, 24, frame.eqText, eqCls)
 
-  // Contributed powers strip
+  // Contributed powers strip (wrapped across lines so 10 set bits never clip)
   const facY = 194
-  const facStr = frame.usedFactors.length
-    ? 'multiplied powers: ' + frame.usedFactors.map(f => a + '^(2^' + f.k + ')≡' + f.val).join(' × ')
-    : 'no 1-bits multiplied yet (res starts at 1)'
-  label(g, totalW / 2, facY, facStr, frame.usedFactors.length ? 'is-good' : 'is-muted')
+  const facLines = []
+  if (frame.usedFactors.length) {
+    const items = frame.usedFactors.map(f => '2^' + f.k + ':' + f.val)
+    const perLine = 4
+    for (let i = 0; i < items.length; i += perLine) {
+      facLines.push((i === 0 ? 'used: ' : '') + items.slice(i, i + perLine).join(' × '))
+    }
+    facLines.forEach((line, idx) => label(g, totalW / 2, facY + idx * 16, line, 'is-good'))
+  } else {
+    facLines.push('no 1-bits multiplied yet (res starts at 1)')
+    label(g, totalW / 2, facY, facLines[0], 'is-muted')
+  }
 
-  const footY = 216
+  const footY = facY + facLines.length * 16 + 6
   const foot = frame.phase === 'done'
     ? 'final answer: ' + a + '^' + b + ' mod ' + m + ' = ' + frame.res + ' in O(log b) multiplications'
     : 'bit = 1 multiplies res by base · every step squares base = base² mod m'
@@ -13427,7 +13455,7 @@ export function renderRollingHash(g, frame) {
   const cols = n + 1
   const cw = Math.min(36, Math.floor(446 / cols) - 4)
   const stride = cw + 4
-  const totalW = Math.max(504, cols * stride + 56)
+  const totalW = Math.max(516, cols * stride + 56)
   const startX = Math.round((totalW - (cols * stride - 4) + 22) / 2)
 
   label(g, totalW / 2, 14, 'Polynomial Rolling Hash (B=' + B + ', M=' + M + ')', 'is-muted')
@@ -13481,11 +13509,12 @@ export function renderRollingHash(g, frame) {
 
   // O(1) Comparison cards
   const cmpY = 156
-  const cardW = 210
-  const leftCardX = Math.round(totalW / 2 - cardW - 22)
-  const rightCardX = Math.round(totalW / 2 + 22)
-  const sub1 = s.slice(q1[0], q1[1] + 1)
-  const sub2 = s.slice(q2[0], q2[1] + 1)
+  const cardW = 228
+  const leftCardX = Math.round(totalW / 2 - cardW - 18)
+  const rightCardX = Math.round(totalW / 2 + 18)
+  const compactSub = str => (str.length > 8 ? str.slice(0, 5) + '…' + str.slice(-2) : str)
+  const sub1 = compactSub(s.slice(q1[0], q1[1] + 1))
+  const sub2 = compactSub(s.slice(q2[0], q2[1] + 1))
   const eq = frame.h1 !== null && frame.h2 !== null && frame.h1 === frame.h2
 
   const c1Cls = frame.phase === 'query1' ? 'is-active' : frame.phase === 'done' ? (eq ? 'is-good' : 'is-bad') : frame.h1 !== null ? 'is-window' : 'is-dim'
@@ -13849,7 +13878,7 @@ export function renderNimLesson(g, frame) {
     cell(g, colX[c], xorY, 42, 24, show ? bVal : '?', cls)
   }
   const xorDecShow = frame.xorSum !== null
-  cell(g, 282, xorY, 54, 24, xorDecShow ? curXor : '?', !xorDecShow ? 'is-dim' : curXor === 0 ? 'is-good' : 'is-bad')
+  cell(g, 282, xorY, 54, 24, xorDecShow ? frame.xorSum : '?', !xorDecShow ? 'is-dim' : frame.xorSum === 0 ? 'is-good' : 'is-bad')
 
   // Right status panel
   const panelEndY = xorY + 28
@@ -13858,7 +13887,7 @@ export function renderNimLesson(g, frame) {
   const rw = 128
   label(g, rx + rw / 2, 36, 'Nim-Sum Verdict', 'is-bright')
   const showAll = frame.phase === 'find_move' || frame.phase === 'done'
-  cell(g, rx, 46, rw, 24, 'XOR = ' + (xorDecShow ? curXor : '?'), !xorDecShow ? 'is-dim' : curXor === 0 ? 'is-good' : 'is-bad')
+  cell(g, rx, 46, rw, 24, 'XOR = ' + (xorDecShow ? frame.xorSum : '?'), !xorDecShow ? 'is-dim' : frame.xorSum === 0 ? 'is-good' : 'is-bad')
   cell(g, rx, 78, rw, 24, showAll ? (winning ? 'MSB = ' + (1 << msb) + ' (2^' + msb + ')' : 'all cols even') : 'scanning bits...', showAll ? (winning ? 'is-window' : 'is-good') : 'is-dim')
   const moveTxt = !showAll
     ? 'move: pending'
