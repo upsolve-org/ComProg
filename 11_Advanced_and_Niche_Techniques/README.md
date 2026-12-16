@@ -1,107 +1,33 @@
----
-tags:
-  - cp/advanced
-  - cp/algorithms
----
+# Module 11: Advanced and Niche Techniques (Python)
 
-[[Home|🏠 Dashboard]] ❯ **Module 11: Advanced and Niche Techniques**
+Once standard data structures, DP, and graph algorithms are automatic, contest ratings above 1800 and NOI.PH medal cuts depend on three specialized pillars: **constructive problem solving**, **square-root tradeoffs (Mo's algorithm & heavy-light degree splitting)**, and **combinatorial game theory (Nim & Sprague-Grundy)**. None of these rely on heavy libraries—instead, they reward sharp invariants, clean proofs, and disciplined implementation details.
 
----
+## Chapter Roadmap
 
-# Module 11: Advanced and Niche Techniques
+| Lesson | Core Idea | Primary Use Cases | Typical Complexity |
+| :--- | :--- | :--- | :--- |
+| [Constructive Algorithms](constructive_algorithms.md) | Necessary invariants, zigzag interleaving, binary/Gray decomposition, induction, brute-force pattern discovery | Building arrays, permutations, graphs, or grids satisfying structural constraints | $O(N)$ or $O(N \log N)$ |
+| [Mo's Algorithm and Sqrt Decomposition](mo_algorithm_and_sqrt_decomp.md) | Block partitioning ($B = \lfloor N/\sqrt{Q} \rfloor$), serpentine offline ordering, block lazy updates, heavy-light degree splitting | Offline range distinct/frequency queries, $O(\sqrt{N})$ range updates, $O(M\sqrt{M})$ triangle counting | $O(N\sqrt{Q})$ / $O(M\sqrt{M})$ |
+| [Game Theory and Nim](game_theory_nim.md) | Impartial DAG backward induction, Bouton's XOR theorem, Misère Nim endgame, Staircase Nim pairing | Two-player optimal-play winner determination and winning move extraction | $O(N)$ or $O(V + E)$ |
+| [Sprague-Grundy Theorem](sprague_grundy.md) | `mex` nimbers, composite game XOR decomposition, splitting moves, empirical period discovery | Multi-game combinations, take-away/splitting games, huge-limit pattern games | $O(H \cdot M)$ or $O(1)$ closed form |
 
-*References from [[12_Reference_and_Catalog/codeforces_catalog_full.md|Codeforces Catalog]]:*
-- [Constructive Algorithms category](https://codeforces.com/catalog)
-- [Square Root Techniques category](https://codeforces.com/catalog)
-- [Sweeping Line category](https://codeforces.com/catalog)
-- [Games (Game Theory) category](https://codeforces.com/catalog)
+## Choosing the Right Tool
 
-This module covers specialized, higher-tier contest techniques frequently seen in Codeforces Div 2 (C/D/E) and Div 1 rounds.
+- **Output asks for *any* valid object (array, permutation, matrix, graph) or `-1` if impossible:** Enter the **Constructive Playbook**. First prove necessary impossibility invariants (parity, sum, degree bounds), test $N = 1, 2, 3, 4$ with a quick brute-force checker, then look for zigzag interleaving, binary decomposition, or induction on $N$.
+- **Static array with $Q \le 2 \times 10^5$ offline range queries on frequencies/modes where merging two halves is hard (so Segment Tree fails), OR graph queries sensitive to high-degree hubs:** Reach for **Mo's Algorithm** (with serpentine sorting and expand-before-shrink pointers) or **Heavy-Light Degree Splitting** ($\sqrt{2M}$ threshold).
+- **Single two-player impartial game with normal or misère play:** Check whether it reduces directly to **Normal Nim**, **Misère Nim**, or **Staircase Nim**; otherwise run **N/P backward induction** on small states.
+- **Multiple independent impartial games played in parallel (or a move splits one game into subgames):** Apply the **Sprague-Grundy Theorem**. Compute small Grundy values via `mex`, combine independent subgames with XOR, and inspect for periodicity when constraints reach $10^9$.
 
----
+## Core Invariants to Remember
 
-## 🧩 1. Constructive Algorithms
-*Reference: [Tips on Constructive Algorithms by vmaksimovski](https://codeforces.com/blog/entry/75765)*
-- Instead of finding a value, you are asked to construct an array, matrix, permutation, or sequence satisfying specific properties.
-- **Mental Framework:**
-  - Test $N = 1, 2, 3, 4, 5$ by hand.
-  - Look for invariants (parity of sum, alternating patterns $1, -1, 1, -1$, binary representation).
-  - Solve backwards from the target configuration.
+1. **Always write a checker for constructive problems.** A 15-line brute-force checker validates your constructive formula on every small $(N, K)$ and catches edge cases like $N = 1, 2, 3$ before you submit.
+2. **In Mo's algorithm, ALWAYS expand before shrinking.** Running `add(--l)` and `add(++r)` before `remove(l++)` and `remove(r--)` guarantees the active window $[l, r]$ never inverts past empty and frequency counters never dip negative.
+3. **Never apply Sprague-Grundy blindly to Misère play.** The XOR composition theorem $G(A + B) = G(A) \oplus G(B)$ relies on Normal Play (last move wins). Misère Nim works only because of its explicit all-ones endgame exception—general Misère games do **not** decompose by XOR.
+4. **Watch Python constant factors in $O(N\sqrt{N})$ algorithms.** For Mo's algorithm or heavy-light graph algorithms in Python, avoid `dict` lookups inside the inner `add`/`remove` loop; coordinate-compress values to `[0, N)` so `freq` is a plain `list[int]`, and run on PyPy3 when available.
 
----
+## Contest Checklist
 
-## 📦 2. Square Root Decomposition & Mo's Algorithm
-- **Sqrt Decomposition:** Divides an array of length $N$ into blocks of size $B \approx \sqrt{N}$. Point updates take $O(1)$ and range queries take $O(\sqrt{N})$.
-- **Mo's Algorithm:** Offline algorithm to answer $Q$ range queries on an array in $O((N + Q)\sqrt{N})$ time.
-  - Sorts queries by block of left endpoint, then right endpoint (Hilbert order or alternating left-right).
-
-### Worked Example: Binary Search on Time
-A piece that takes `e` cycles is done by minute `t` exactly `t // e` times, and there are only 3 real pieces, so each detector stops counting after 3. With detectives of speed 4 and 6 minutes per piece, the claim "two pieces are done by minute `t`" flips once and stays true:
-
-```python
-import bisect
-
-agents = [4, 6]
-evidence = [5, 3]
-b = len(agents)
-
-
-def pieces_done(t):
-    return sum(min(t // evidence[i % len(evidence)], len(evidence)) for _ in agents for i in range(len(evidence)))
-
-
-def finish():
-    lo, hi = 0, 100
-    while lo < hi:
-        mid = (lo + hi) // 2
-        if pieces_done(mid) >= b:              # feasible: binary search left
-            hi = mid
-        else:
-            lo = mid + 1
-    return lo
-
-
-print(finish(), pieces_done(2), pieces_done(3))   # 3 0 2
-print(bisect.bisect_left(range(100), True, key=lambda t: pieces_done(t) >= b))
-```
-
-`pieces_done` is monotone in `t` (nothing later drops below 2, then 4, and so on). One `mid` per halving of the 100-minute range finishes the job in 7 probes, and `bisect` answers the same 3 without the hand-written loop.
-
----
-
-## 🎮 3. Game Theory & Nim
-- **Impartial Games under Normal Play Convention:**
-  - Games where available moves depend only on the current state (not on which player's turn it is).
-  - Last player to move wins.
-- **Bouton's Theorem for Nim:**
-  - A position with pile sizes $(x_1, x_2, \dots, x_k)$ is a winning position if and only if the **XOR sum** is non-zero:
-    $$x_1 \oplus x_2 \oplus \dots \oplus x_k \ne 0$$
-
-Piles `2 3 5` XOR to `0b010 ^ 0b011 ^ 0b101 = 0b100 = 4`, so column 3 has an odd number of set bits (`1, 2, 2`) and the first player wins. The reply `p ^ x` makes every column even:
-
-```python
-piles = [2, 3, 5]
-x = 0
-for p in piles:
-    x ^= p
-print(x, x != 0)                         # 4 True
-
-reply = [p ^ x for p in piles]
-print(reply)                             # [6, 7, 1]: reducing pile 5 to 1 zeroes the XOR
-print([p - r for p, r in zip(piles, reply) if r <= p])   # [4]: take 4 from pile 5
-```
-
-Check the reply: `2 ^ 3 ^ 1 = 0`. With piles `3 3 5 5` the XOR is `0` before any move, so the second player wins by mirroring every move: the two odd columns `0` and `2` already balance.
-- **Sprague-Grundy Theorem:**
-  - Any composite impartial game decomposes into independent games whose values equal their **Grundy value (mex of reachable states)**.
-
----
-
-## 📂 Included Source Files & Templates
-- 🧩 [[11_Advanced_and_Niche_Techniques/constructive_algorithms.py|constructive_algorithms.py]] — Gray code generator & parity permutations
-- 📦 [[11_Advanced_and_Niche_Techniques/mo_algorithm_and_sqrt_decomp.py|mo_algorithm_and_sqrt_decomp.py]] — Sqrt decomposition & Mo's algorithm
-- 🎮 [[11_Advanced_and_Niche_Techniques/game_theory_nim.py|game_theory_nim.py]] — Nim XOR sum & Sprague-Grundy theorem with `mex`
-
----
-
-⏮️ Previous: [[10_String_Algorithms/README|10 String Algorithms]] | 🏠 [[Home|Dashboard]] | ⏭️ Next: [[12_Reference_and_Catalog/README|12 Reference & Catalog]]
+- Constructive: did you verify the boundary cases ($N = 1, 2, 3$, $K = 0$, $K = \max$) and test with a local checker?
+- Mo's algorithm: did you set `block = max(1, int(n / math.sqrt(q)))`, use serpentine even/odd sorting, and expand pointers before shrinking?
+- Heavy-light graph splitting: did you break degree ties deterministically (`(deg[u], u) < (deg[v], v)`) so the oriented graph is a strict DAG?
+- Nim / Grundy: did you check whether the problem uses Normal Play or Misère Play, and verify any conjectured Grundy period against brute force for at least $5\times$ the period length?
