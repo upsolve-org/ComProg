@@ -7,10 +7,11 @@ import { cleanup, judge } from './sandbox.mjs'
 
 const digest = text => createHash('sha256').update(text).digest()
 const secret = digest('Bearer ' + readFileSync(process.env.TOKEN_FILE, 'utf8').trim())
-const MAX_BODY = 48 * 1024 * 1024
+const MAX_BODY = 24 * 1024 * 1024
 const MAX_WAITING = 4
 let waiting = 0
 let last = Promise.resolve()
+let shuttingDown = false
 
 function reply(res, status, data) {
   res.writeHead(status, { 'content-type': 'application/json' })
@@ -36,6 +37,7 @@ const server = createServer({
     res.setHeader('connection', 'close')
     return reply(res, 401, { error: 'unauthorized' })
   }
+  if (shuttingDown) return reply(res, 503, { error: 'shutting down' })
   if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { ok: true, waiting })
   if (req.method !== 'POST' || req.url !== '/judge') return reply(res, 404, { error: 'not found' })
   if (waiting >= MAX_WAITING) return reply(res, 429, { error: 'busy' })
@@ -51,20 +53,47 @@ const server = createServer({
     let job
     try { job = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { /* rejected below */ }
     if (!valid(job)) return reply(res, 400, { error: 'invalid job' })
+    const disconnected = () =>
+      shuttingDown || res.destroyed || res.writableEnded || req.socket?.destroyed || (!req.complete && req.destroyed)
     // One at a time: two programs sharing this CPU would distort each other's timing.
-    const turn = last.then(() => judge(job))
+    const turn = last.then(() => {
+      if (disconnected()) return null
+      return judge(job)
+    })
     last = turn.catch(() => {})
     const started = Date.now()
     const result = await turn
+    if (result === null || res.destroyed || res.writableEnded) return
     console.log(job.language, job.tests ? 'submit' : 'run', result.status, Date.now() - started + 'ms')
     reply(res, 200, result)
   } catch (error) {
     console.error('judge failed:', error.message)
-    if (!res.headersSent) reply(res, 500, { error: 'judge failed' })
+    if (!res.headersSent && !res.destroyed) reply(res, 500, { error: 'judge failed' })
   } finally {
     waiting--
   }
 })
+
+async function shutdown(signal) {
+  if (shuttingDown) return
+  shuttingDown = true
+  console.log('judge shutting down on', signal)
+  server.close(() => {})
+  server.closeIdleConnections?.()
+  await Promise.race([
+    last.catch(() => {}),
+    new Promise(resolve => setTimeout(resolve, 10_000).unref())
+  ])
+  try {
+    await cleanup()
+  } catch (error) {
+    console.error('cleanup failed:', error.message)
+  }
+  process.exit(0)
+}
+
+process.on('SIGTERM', () => { void shutdown('SIGTERM') })
+process.on('SIGINT', () => { void shutdown('SIGINT') })
 
 await cleanup()
 server.listen(Number(process.env.PORT || 8443), () => console.log('judge ready'))

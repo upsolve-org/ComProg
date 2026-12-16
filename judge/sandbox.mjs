@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 
 // One throwaway container per submission: compile once, then run every test in it.
 // Expected outputs are compared here and never enter the container. Time and memory
@@ -7,6 +7,9 @@ import { readFile } from 'node:fs/promises'
 
 const IMAGE = process.env.SANDBOX_IMAGE || 'comprog-sandbox'
 const LABEL = 'comprog-judge=1'
+const CGROUP_ROOT = '/sys/fs/cgroup'
+const PROG_DIR = '/tmp/.prog'
+const WORK_DIR = '/tmp/work'
 const MB = 1024 * 1024
 const COMPILE = { memory: 512, cpu: 15, wall: 30, output: MB }
 const LIMITS = {
@@ -14,9 +17,25 @@ const LIMITS = {
   cpp: { memory: 256, cpu: 2 }
 }
 const PROGRAM = {
-  python: { file: '/tmp/main.py', command: ['python3', '-I', '-B', '/tmp/main.py'] },
-  cpp: { file: '/tmp/main.cpp', command: ['/tmp/main'] }
+  python: { file: PROG_DIR + '/main.py', command: ['python3', '-I', '-B', PROG_DIR + '/main.py'] },
+  cpp: { file: PROG_DIR + '/main.cpp', command: [PROG_DIR + '/main'] }
 }
+const RESET_SCRIPT = [
+  'for _ in 1 2; do',
+  '  for p in /proc/[0-9]*; do',
+  '    pid=${p#/proc/}',
+  '    case "$pid" in 1|"$$") continue ;; esac',
+  '    kill -9 "$pid" 2>/dev/null || true',
+  '  done',
+  'done',
+  'for f in /tmp/* /tmp/.[!.]* /tmp/..?*; do',
+  '  [ -e "$f" ] || [ -L "$f" ] || continue',
+  '  [ "$f" = /tmp/.prog ] && continue',
+  '  if [ -d "$f" ] && [ ! -L "$f" ]; then chmod -R u+rwx "$f" 2>/dev/null || true; fi',
+  '  rm -rf "$f"',
+  'done',
+  'mkdir -p ' + WORK_DIR
+].join('\n')
 
 function docker(args, { input, output = MB, onData } = {}) {
   return new Promise(resolve => {
@@ -49,43 +68,79 @@ async function must(args, options) {
 
 const field = (text, name) => Number(new RegExp('^' + name + ' (\\d+)', 'm').exec(text)?.[1] ?? 0)
 
-async function usage(id) {
-  const dir = '/sys/fs/cgroup/system.slice/docker-' + id + '.scope/'
+export function cgroupCandidates(id, root = CGROUP_ROOT) {
+  return [
+    `${root}/system.slice/docker-${id}.scope/`,
+    `${root}/docker/${id}/`
+  ]
+}
+
+export async function resolveCgroupDir(id, {
+  root = CGROUP_ROOT,
+  exists = async path => { await access(path); return true }
+} = {}) {
+  for (const dir of cgroupCandidates(id, root)) {
+    try {
+      if (await exists(dir + 'cpu.stat')) return dir
+    } catch { /* Try the next Docker cgroup driver layout. */ }
+  }
+  throw new Error('cgroup directory not found for container ' + id)
+}
+
+async function usage(id, dir) {
+  const base = dir ?? await resolveCgroupDir(id)
   const [cpu, memory] = await Promise.all([
-    readFile(dir + 'cpu.stat', 'utf8'), readFile(dir + 'memory.events', 'utf8')
+    readFile(base + 'cpu.stat', 'utf8'), readFile(base + 'memory.events', 'utf8')
   ])
   return { cpu: field(cpu, 'usage_usec') / 1e6, oom: field(memory, 'oom_kill') }
 }
 
 // Runs one command in the sandbox under a CPU budget, with a wall clock for idle programs.
-async function execute(id, command, { cpu, wall = cpu * 2 + 10, input, output }) {
-  const before = await usage(id)
+export async function execute(id, command, {
+  cpu, wall = cpu * 2 + 10, input, output, workdir = WORK_DIR, cgroupDir,
+  runDocker = docker, readUsage = usage, pollMs = 50
+}) {
+  const before = await readUsage(id, cgroupDir)
   const started = Date.now()
   let stopped
+  let finished = false
+  let killPromise = null
   const stop = reason => {
-    if (stopped) return
+    if (stopped || finished) return
     stopped = reason
-    docker(['kill', id])
+    killPromise = runDocker(['kill', id])
   }
   let checking = false
   const timer = setInterval(async () => {
-    if (checking) return
+    if (checking || finished || stopped) return
     checking = true
     try {
-      if ((await usage(id)).cpu - before.cpu > cpu || Date.now() - started > wall * 1000) stop('time_limit')
+      const current = await readUsage(id, cgroupDir)
+      if (finished || stopped) return
+      if (current.cpu - before.cpu > cpu || Date.now() - started > wall * 1000) stop('time_limit')
     } catch { /* The container is already gone. */ }
-    checking = false
-  }, 50)
-  const result = await docker(['exec', '-i', '-w', '/tmp', id, ...command], {
-    input, output, onData: () => stop('output_limit')
-  })
-  clearInterval(timer)
+    finally { checking = false }
+  }, pollMs)
+  let result
+  try {
+    result = await runDocker(['exec', '-i', '-w', workdir, id, ...command], {
+      input, output, onData: () => stop('output_limit')
+    })
+  } finally {
+    finished = true
+    clearInterval(timer)
+  }
+  if (killPromise) await killPromise
   if (stopped) return { status: stopped }
-  const after = await usage(id) // Throws when the sandbox died, which is our fault, not the student's.
+  const after = await readUsage(id, cgroupDir) // Throws when the sandbox died, which is our fault, not the student's.
   const seconds = after.cpu - before.cpu
   if (after.oom > before.oom) return { status: 'memory_limit' }
   if (seconds > cpu) return { status: 'time_limit' }
   return { status: result.exit === 0 ? 'ok' : 'runtime_error', seconds, stdout: result.stdout, stderr: result.stderr }
+}
+
+async function resetSandbox(id) {
+  await must(['exec', id, 'sh', '-c', RESET_SCRIPT])
 }
 
 export function sanitize(diagnostic, code) {
@@ -118,19 +173,28 @@ export async function judge({ language, code, tests, inputs }) {
     '--pids-limit', '64', '--ulimit', 'nofile=64:64', '--ulimit', 'core=0', '--ulimit', 'stack=268435456:268435456',
     '--log-driver', 'none', IMAGE, 'sleep', '300'])
   try {
-    await must(['exec', '-i', id, 'sh', '-c', 'cat > ' + program.file], { input: code })
+    const cgroupDir = await resolveCgroupDir(id)
+    await must(['exec', '-i', id, 'sh', '-c', `mkdir -p ${PROG_DIR} ${WORK_DIR} && cat > ${program.file}`], { input: code })
     if (language === 'cpp') {
-      const built = await execute(id, ['g++', '-O2', '-std=gnu++20', '-o', 'main', 'main.cpp'], COMPILE)
+      const built = await execute(id, ['g++', '-O2', '-std=gnu++20', '-o', 'main', 'main.cpp'], {
+        ...COMPILE, workdir: PROG_DIR, cgroupDir
+      })
       if (built.status === 'time_limit') return { status: 'compile_error', message: 'Compiling took too long.' }
       if (built.status === 'memory_limit') return { status: 'compile_error', message: 'Compiling used too much memory.' }
       if (built.status === 'output_limit') return { status: 'compile_error', message: 'The compiler reported too many errors.' }
       if (built.status !== 'ok') return { status: 'compile_error', message: sanitize(built.stderr, code) }
+      await must(['exec', id, 'sh', '-c', `chmod 0555 ${PROG_DIR}/main && chmod 0444 ${PROG_DIR}/main.cpp && chmod 0555 ${PROG_DIR}`])
       await must(['update', '--memory', limits.memory + 'm', '--memory-swap', limits.memory + 'm', id])
+    } else {
+      await must(['exec', id, 'sh', '-c', `chmod 0444 ${program.file} && chmod 0555 ${PROG_DIR}`])
     }
     if (!tests) {
       const results = []
-      for (const input of inputs) {
-        const { status, stdout = '', stderr = '' } = await execute(id, program.command, { cpu: limits.cpu, input, output: MB })
+      for (const [index, input] of inputs.entries()) {
+        if (index > 0) await resetSandbox(id)
+        const { status, stdout = '', stderr = '' } = await execute(id, program.command, {
+          cpu: limits.cpu, input, output: MB, cgroupDir
+        })
         results.push({ status, output: stdout, stderr })
         // These two stop the container, so the remaining inputs cannot run.
         if (status === 'time_limit' || status === 'output_limit') break
@@ -139,7 +203,10 @@ export async function judge({ language, code, tests, inputs }) {
     }
     let slowest = 0
     for (const [index, test] of tests.entries()) {
-      const result = await execute(id, program.command, { cpu: limits.cpu, input: test.input, output: 8 * MB })
+      if (index > 0) await resetSandbox(id)
+      const result = await execute(id, program.command, {
+        cpu: limits.cpu, input: test.input, output: 8 * MB, cgroupDir
+      })
       if (result.status !== 'ok') return { status: result.status, test: index }
       if (normalize(result.stdout) !== normalize(test.expected)) return { status: 'wrong_answer', test: index }
       slowest = Math.max(slowest, result.seconds)
