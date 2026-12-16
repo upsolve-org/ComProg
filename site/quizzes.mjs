@@ -479,6 +479,105 @@ export const quizzes = [
       ],
       0,
       'A treap’s shape is uniquely determined by sorting nodes by priority and inserting them into a BST. Uniform random priorities make the tree balanced with O(log N) expected depth regardless of input key order.'
+    ),
+    q(
+      'In a weighted (potential) DSU in Python storing `diff[x] = val[x] - val[parent[x]]`, after `ra = find(a)` and `rb = find(b)` (so `diff[a] = val[a] - val[ra]` and `diff[b] = val[b] - val[rb]`), what must `diff[ra]` be set to when attaching `parent[ra] = rb` to enforce `val[a] - val[b] = w`?',
+      [
+        '`diff[ra] = w`, because `ra` and `rb` inherit the edge weight directly.',
+        '`diff[ra] = w + diff[b] - diff[a]`, because `val[ra] - val[rb] = (val[a] - diff[a]) - (val[b] - diff[b])`.',
+        '`diff[ra] = w + diff[a] - diff[b]`, reversing the root offset signs.',
+        '`diff[ra] = diff[a] + diff[b]`, ignoring `w` until path compression runs.'
+      ],
+      1,
+      'Substituting `val[ra] = val[a] - diff[a]` and `val[rb] = val[b] - diff[b]` gives `diff[ra] = w + diff[b] - diff[a]`. Setting `diff[ra] = w` fails because it relates roots directly and ignores the existing offsets `diff[a]` and `diff[b]`.'
+    ),
+    q(
+      'How do two Fenwick Trees `B1` and `B2` support BOTH range-add (`A[L..R] += v`) and range-sum queries in O(log N), when a single difference-array Fenwick Tree only supports point queries?',
+      [
+        'Store odd indices in `B1` and even indices in `B2`, then add both prefix sums.',
+        'Store prefix minimums in `B1` and prefix maximums in `B2`, then subtract them.',
+        'Add `+v` at `L` and `-v` at `R + 1` in `B1`, and `+v * (L - 1)` at `L` and `-v * R` at `R + 1` in `B2`, so `sum(A[1..x]) = x * prefix(B1, x) - prefix(B2, x)`.',
+        'Run `B1` left-to-right and `B2` right-to-left using only `+v` updates at `L`.'
+      ],
+      2,
+      'For any `x` inside `[L, R]`, `x * v - v * (L - 1) = v * (x - L + 1)`, and for `x > R`, `0 - (v * (L - 1) - v * R) = v * (R - L + 1)`. A single difference Fenwick only reconstructs `A[x]`, not `sum(A[1..x])`.'
+    ),
+    q(
+      'Why does a recursive Segment Tree range query over any interval `[ql, qr]` visit at most `4 * ceil(log₂ N)` nodes instead of O(N)?',
+      [
+        'Because every leaf node is skipped whenever `qr - ql >= 2`.',
+        'Because the tree stops recursing after checking depth 4.',
+        'At every depth, at most two nodes partially overlap `[ql, qr]` (straddling `ql` or `qr`), while any fully contained node between them returns in O(1) without recursing further.',
+        'Because Python caches overlapping node segments in a dictionary automatically.'
+      ],
+      2,
+      'Any node strictly inside `[ql, qr]` terminates immediately, leaving at most two partially overlapping boundary nodes per level (one at `ql`, one at `qr`), each spawning at most two children for `<= 4 log₂ N` visited nodes.'
+    ),
+    q(
+      'When summing `min(A[L..R])` across all subarrays of an array that may contain duplicate values using monotonic stacks for Previous Smaller Element and Next Smaller Element, why must one side use strict `<` and the other non-strict `<=`?',
+      [
+        'Using `<` on both sides double-counts subarrays with duplicate minimums and using `<=` on both skips them; asymmetric `<` on one side and `<=` on the other assigns each subarray a unique tie-broken minimum.',
+        'Because Python’s `list.pop()` fails if two equal values stay on the stack.',
+        'Because strict `<` on both sides changes the time complexity from O(N) to O(N²).',
+        'Asymmetric comparisons are only needed when `A` contains negative numbers.'
+      ],
+      0,
+      'On `A = [3, 3]`, symmetric strict `<` lets both `3`s claim `[0..1]` (double-counting it), while symmetric `<=` lets neither claim `[0..1]`. Using `<` left and `<=` right assigns every subarray uniquely to its leftmost minimum.'
+    ),
+    q(
+      'When deleting elements from a Python Sqrt-Decomposed Bucket `SortedList` (`lists` and `maxes`), why must you remove a bucket from both `lists` and `maxes` as soon as it becomes empty (and refresh `maxes[b]` if its last element was popped)?',
+      [
+        'Because Python lists forbid nesting an empty list inside another list.',
+        'Keeping empty buckets lets repeated insert/delete cycles accumulate O(Q) empty buckets (degrading queries to O(Q)), and stale `maxes[b]` values break `bisect_left(maxes, x)` routing.',
+        'Because deleting the last element of a bucket automatically re-sorts all other buckets.',
+        'Removing empty buckets is only needed to save 8 bytes per bucket; lookup correctness is unaffected.'
+      ],
+      1,
+      'An empty bucket has no `bucket[-1]` maximum and leaves a dead slot in `maxes`, letting adversarial insert/delete loops bloat `len(lists)` to O(Q) and corrupting `bisect_left(maxes, x)` binary searches.'
+    ),
+    q(
+      'Can a standard `O(N log N)` Sparse Table still answer static range SUM queries (a non-idempotent associative operation), and if so, at what query cost?',
+      [
+        'No: Sparse Tables can strictly only answer idempotent queries like `min`, `max`, and `gcd`.',
+        'Yes, in `O(1)` time by overlapping two power-of-two blocks and subtracting the overlap.',
+        'Yes, in `O(log N)` time by decomposing the range length `r - l` into disjoint powers of two and summing at most `⌊log₂ N⌋ + 1` non-overlapping blocks.',
+        'Yes, in `O(sqrt(N))` time by scanning only even-numbered levels.'
+      ],
+      2,
+      'Because addition is associative though not idempotent, overlapping blocks would double-count elements. Stepping `l += 1 << k` for each set bit `k` of `r - l` partitions `[l, r)` into disjoint precomputed blocks in `O(log N)`.'
+    ),
+    q(
+      'In a lazy segment tree supporting BOTH range-assign (`a[i] = v`) and range-add (`a[i] += d`), how must pending tags `(has_set, set_val, add_val)` compose when a new update arrives at a node?',
+      [
+        'A new range-assign wipes any prior pending add (`has_set = True, set_val = v, add_val = 0`), while a new range-add increments `set_val += d` if `has_set` is true (else `add_val += d`).',
+        'Always accumulate `add_val += d` and apply `add_val` BEFORE `set_val` during `push`.',
+        'A new range-assign adds `v` onto `set_val` and keeps `add_val` untouched.',
+        'Range-assign and range-add commute, so the order of applying `set_val` and `add_val` never matters.'
+      ],
+      0,
+      'Assigning `v` overwrites all previous values and deferred additions on that segment, whereas adding `d` after an assign simply shifts the assigned constant to `v + d`. Applying `add` after a newer `set` or commuting them yields wrong sums.'
+    ),
+    q(
+      'In Python/PyPy3, why should a persistent segment tree handling `N = 200,000` and `Q = 200,000` point updates store nodes in flat parallel lists (`lc`, `rc`, `val`) rather than `class Node` objects, and roughly how many nodes are created?',
+      [
+        'Only `4 * N` nodes are created, so `class Node` uses less memory than parallel lists.',
+        'Flat lists reduce the node count per point update from `O(log N)` to `O(1)`.',
+        'Because Python `class Node` instances cannot share child references across versions.',
+        'Build plus `Q` path copies allocate `~2N + Q * (ceil(log₂ N) + 1) ≈ 4.2M` nodes; custom Python objects add ~150+ bytes of per-object header and GC overhead each (causing MLE/TLE), whereas flat integer arrays stay compact.'
+      ],
+      3,
+      'At `~4.2 million` nodes, per-instance `__dict__` headers and GC tracking for Python objects blow past 256–512 MB limits and stall PyPy/CPython. Flat parallel integer lists (or `array(\'i\')`) cut memory by >5x and avoid GC pauses.'
+    ),
+    q(
+      'In a 0-indexed implicit treap, how do you cut subarray `[l, r]` (inclusive) and move it to the front of the sequence in O(log N) expected time?',
+      [
+        'Split `a, bc = split(root, l)`, then `b, c = split(bc, r + 1)`, and set `root = merge(merge(b, a), c)`.',
+        'Split `a, bc = split(root, l)`, then `b, c = split(bc, r - l + 1)`, and set `root = merge(merge(b, a), c)`.',
+        'Split `a, bc = split(root, l + 1)`, then `b, c = split(bc, r - l)`, and set `root = merge(merge(a, c), b)`.',
+        'Reverse `[0, r]` once using a lazy flip tag, which places `[l, r]` at the front in original order.'
+      ],
+      1,
+      'After removing the first `l` elements into `a`, the remaining treap `bc` starts at original index `l`, so subarray `[l, r]` is its first `r - l + 1` elements. Splitting `bc` at `r + 1` overshoots by `l` elements and grabs the wrong suffix.'
     )
   ],
   // 06_Dynamic_Programming
@@ -680,6 +779,105 @@ export const quizzes = [
       ],
       0,
       'When `opt(i, j)` is non-decreasing in `j` (commonly proven via the quadrangle inequality), finding `opt(i, mid)` splits the valid `k`-search window into `[optL, opt]` for the left half and `[opt, optR]` for the right half.'
+    ),
+    q(
+      'In Bounded Knapsack where an item of weight `w` and value `v` has quantity limit `c <= 10^5`, how does binary splitting reduce O(N · W · C) to O(N · W · log C) using standard 0/1 Knapsack?',
+      [
+        'Bundle copies into sizes `1, 2, 4, ..., 2^(k-1)` plus the remainder `c - (2^k - 1)`, then run backward 0/1 Knapsack on each of the `O(log c)` bundles.',
+        'Run a forward unbounded-knapsack loop and stop once `w * c > W`.',
+        'Create bundles of sizes `1, 2, 4, ..., 2^ceil(log₂ c)` without subtracting a remainder.',
+        'Keep only one bundle of size `c` so the item is taken either `0` times or all `c` times.'
+      ],
+      0,
+      'Every integer count in `[0, c]` is expressible as a subset sum of `{1, 2, ..., 2^(k-1), rem}` and their total equals exactly `c`. Using powers up to `2^ceil(log₂ c)` overshoots `c`, illegally letting you take more than `c` copies.'
+    ),
+    q(
+      'Why can you NOT solve "minimum-cost path on an H × W grid with positive cell costs where you can move up, down, left, AND right" using standard row-by-row Grid DP?',
+      [
+        'Because 2D Python lists cannot be indexed by `r - 1` and `r + 1` in the same loop.',
+        'Standard Grid DP works as long as you run one forward pass and one backward pass.',
+        'Because row-by-row DP only works when cell costs can be negative.',
+        'Four-directional edges create cycles in the cell state graph, so no topological ordering exists where all four neighbors are finalized before `(r, c)`; use Dijkstra (or BFS/0-1 BFS) instead.'
+      ],
+      3,
+      'DP requires a DAG of state transitions. With 4-way movement, optimal paths can wind up and left around obstacles arbitrarily many times (so even two sweeps fail); Dijkstra resolves cyclic shortest paths in `O(HW log(HW))`.'
+    ),
+    q(
+      'Given two permutations `A` and `B` of `1..N` with `N = 200,000`, how do you compute their Longest Common Subsequence (`LCS(A, B)`) in `O(N log N)` instead of `O(N²)`?',
+      [
+        'Sort both permutations and count how many indices match.',
+        'Map each value `x` to its index `pos[x]` in `A`, transform `B` into `[pos[x] for x in B]`, and run `O(N log N)` LIS on the transformed array.',
+        'Run KMP prefix function on `A + B` to find the longest shared border.',
+        'Run standard LCS DP using a 1D rolling row of length `N`.'
+      ],
+      1,
+      'Because every element appears once in each permutation, a subsequence of `B` appears in the same relative order in `A` iff its mapped indices `pos[B[i]]` are strictly increasing. A 1D LCS table only saves space, still taking `O(N²)` time.'
+    ),
+    q(
+      'How do you adapt linear Interval DP to solve a circular problem over `N` elements (such as merging `N` piles of stones arranged in a ring) without complex modular wrap-around indexing?',
+      [
+        'Run linear Interval DP on `A` and take `dp[0][N - 1]`.',
+        'Duplicate the array to `A = A + A` (length `2N`), run linear Interval DP for lengths `<= N`, and take `min(dp[i][i + N - 1] for i in range(N))`.',
+        'Duplicate to `A = A + A` and return `dp[0][2 * N - 1] // 2`.',
+        'Sort `A` in ascending order first so the circular cut always falls at index `0`.'
+      ],
+      1,
+      'Every circular merging sequence leaves one untouched boundary between two adjacent piles, corresponding to a linear interval `[i, i + N - 1]` inside `A + A`. Returning `dp[0][2N - 1] // 2` merges `2N` piles instead of `N` and is wrong.'
+    ),
+    q(
+      'In Tree Knapsack DP where vertex `u` merges child `v`’s table of size `sz[v]` into `u`’s current table of size `sz[u]` (`for a in range(sz[u]): for b in range(sz[v]): ...`) and then sets `sz[u] += sz[v]`, why is the total runtime across the whole tree `O(N²)` instead of `O(N³)`?',
+      [
+        'Because every vertex in a tree has degree at most `2`.',
+        'Because `sz[u]` is capped at `sqrt(N)` at every internal node.',
+        'Every unordered pair of vertices `(x, y)` in the tree contributes to the inner loop exactly once — at their unique Lowest Common Ancestor `LCA(x, y)` — bounding total inner iterations by `N(N - 1) / 2 = O(N²)`.',
+        'Because Python skips empty slices automatically during nested loops.'
+      ],
+      2,
+      'When subtree `v` merges into the already-processed part of `u`, the `sz[u] * sz[v]` inner iterations match each vertex in `v` with each vertex already merged into `u`, pairing them at their unique LCA once globally.'
+    ),
+    q(
+      'In Sum over Subsets (SOS) DP (`for i in range(N): for mask in range(1 << N): if mask & (1 << i): F[mask] += F[mask ^ (1 << i)]`), why MUST bit `i` be the outer loop rather than `mask` outer and `i` inner?',
+      [
+        'Having `i` outer considers bits `0..N-1` in a fixed canonical order so each submask reaches `mask` via one unique path; putting `mask` outer lets a submask differing in 2+ bits be accumulated along multiple bit-flip orders (double-counting).',
+        'Putting `mask` outer raises a `MemoryError` in Python.',
+        'Both loop orders produce identical subset sums, but `i` outer is slightly faster.',
+        'Putting `i` outer reduces complexity from `O(N · 2^N)` to `O(2^N)`.'
+      ],
+      0,
+      'With `i` outer, stage `i` holds sums over submasks differing only in bits `0..i`, so adding `F[mask ^ (1 << i)]` counts each submask exactly once. With `mask` outer, `00` reaches `11` via both `01` and `10`, counting `A[00]` twice.'
+    ),
+    q(
+      'In Python Digit DP for a huge range `[L, R]` where `L` and `R` are given as 1,000-digit strings, how do you avoid manually decrementing the string `L` by 1 while still keeping exact bounds?',
+      [
+        'Compute `count_up_to(R) - count_up_to(L)` directly; the single integer `L` never affects the count.',
+        'Compute `count_up_to(R) - count_up_to(L) + is_valid(L)` (or track both `tight_low` and `tight_high` simultaneously after zero-padding `L` to `len(R)`).',
+        'Convert `L` to a `float`, subtract `1.0`, and format it back to a string.',
+        'Drop the last digit of `L` before calling `count_up_to(L)`.'
+      ],
+      1,
+      '`count_up_to(R) - count_up_to(L)` counts integers in `(L, R]`, excluding `L` itself when `L` is valid. Checking `is_valid(L)` in `O(|L|)` restores `[L, R]` cleanly, whereas `float` loses all precision beyond 15 digits.'
+    ),
+    q(
+      'To find the minimum-weight directed walk of EXACT length `k` between all pairs of vertices via tropical `(min, +)` matrix exponentiation (`C[i][j] = min_t(A[i][t] + B[t][j])`), how MUST the identity matrix `I` be initialized?',
+      [
+        '`I[i][i] = 1` on the diagonal and `I[i][j] = 0` off-diagonal, just like standard multiplication.',
+        '`I[i][i] = 0` on the diagonal and `I[i][j] = +inf` off-diagonal, because `0` is the additive identity (`0 + w = w`) and `+inf` is the `min` identity (`min(inf, w) = w`).',
+        'All entries initialized to `0`, so every walk starts with cost `0`.',
+        '`I[i][i] = +inf` on the diagonal and `I[i][j] = 0` off-diagonal.'
+      ],
+      1,
+      'In the `(min, +)` semiring, `0` acts as multiplicative identity (`0 + x = x`) and `+inf` acts as additive zero (`min(inf, x) = x`). Putting `0` off-diagonal invents fake zero-weight edges between every pair of vertices.'
+    ),
+    q(
+      'When inserting a new line `y = m * x + b` into a monotonic min-Convex Hull Trick deque where equal slopes (`m == m_prev`) can occur, what breaks if you pass both lines straight into the standard intersection test `bad(a, b, c)`?',
+      [
+        'Parallel lines have `m_prev - m == 0` (zero denominator / degenerate `0 <= 0` cross-product), corrupting the hull; first handle `m == m_prev` by keeping only the line with the smaller intercept `b`.',
+        'Nothing breaks because parallel lines intersect at `x = 0` in integer cross-multiplication.',
+        'Equal slopes automatically trigger a Python `ZeroDivisionError` even when cross-multiplying.',
+        'You must keep both parallel lines in the deque so future queries can average them.'
+      ],
+      0,
+      'With equal slopes, one line is strictly dominated everywhere by the lower intercept. Feeding equal slopes into cross-multiplication yields `0 <= 0` regardless of intercepts, potentially popping the better line or leaving a dominated line on the hull.'
     )
   ],
   // 07_Graph_Algorithms
@@ -903,6 +1101,116 @@ export const quizzes = [
       ],
       0,
       'An interval `[l, r)` decomposes into at most `2 * ceil(log₂ Q)` canonical nodes in the time segment tree. Visiting the tree performs O(Q log Q) total merges, each costing O(log N) without path compression.'
+    ),
+    q(
+      'When testing whether an undirected graph on `N` vertices is bipartite via BFS 2-coloring, why does launching a single BFS from vertex `0` often return Wrong Answer?',
+      [
+        'Because BFS can only color trees and fails on even-length cycles.',
+        'Because the graph may be disconnected, hiding an odd cycle inside another component never reached from vertex `0`; you must start BFS from every uncolored vertex `0..N-1`.',
+        'Because vertex `0` must always be colored `1` rather than `0`.',
+        'Because DFS is required for bipartite checking while BFS only checks connectivity.'
+      ],
+      1,
+      'A graph is bipartite iff EVERY connected component is 2-colorable (has no odd cycle). Looping `for s in range(N): if color[s] == -1: bfs(s)` visits every component in `O(V + E)` total time without missing isolated odd cycles.'
+    ),
+    q(
+      'In DFS-based topological sort on a DAG, you append each vertex `u` to `order` only AFTER all outgoing edges from `u` finish (post-order). What happens if you forget to reverse `order`?',
+      [
+        'You get a reverse topological ordering where every directed edge `u -> v` has `v` appearing BEFORE `u` instead of `u` before `v`.',
+        'The output is still a valid forward topological ordering because DFS visits sources first.',
+        'The list `order` omits all vertices with in-degree `0`.',
+        'Forgetting to reverse only matters when the DAG has multiple components.'
+      ],
+      0,
+      'In a DAG, exploring `u -> v` finishes `v` strictly before `u` finishes, so post-order places sinks first and sources last. Reversing `order` ensures every directed edge goes left-to-right from `u` to `v`.'
+    ),
+    q(
+      'A shortest-path problem lets you apply up to `K` discount coupons (each halving one edge’s weight along your route). Why does running plain Dijkstra once and halving the `K` heaviest edges on that path fail, and how do you solve it?',
+      [
+        'A route that is longer without coupons may contain a few huge edges that become cheapest once discounted; run layered Dijkstra on states `(u, used)` (`0 <= used <= K`) with `N * (K + 1)` nodes.',
+        'Running plain Dijkstra once always works because coupons are monotonic across edge weights.',
+        'Divide every edge weight in the graph by `2^K` first and then run standard Dijkstra.',
+        'Run Bellman–Ford for `K` iterations instead of Dijkstra.'
+      ],
+      0,
+      'For `K = 1`, a direct edge `[100]` drops to `50` and beats a path `[40, 40]` (which drops to `60`), even though `80 < 100` without coupons. Modeling `(u, used)` in Dijkstra finds the global optimum in `O((E · K) log(V · K))`.'
+    ),
+    q(
+      'After running Floyd–Warshall on a weighted directed graph (initialized with `dist[i][i] = 0`), how do you check whether a specific pair `(u, v)` can achieve arbitrarily negative path weight (`-inf`)?',
+      [
+        'Check only whether `dist[u][v] < 0`.',
+        'Check whether there exists any vertex `k` such that `dist[u][k] < INF`, `dist[k][v] < INF`, AND `dist[k][k] < 0`.',
+        'Check whether `dist[u][u] < 0` and `dist[v][v] < 0` simultaneously.',
+        'Floyd–Warshall cannot detect negative cycles at all; only Bellman–Ford can.'
+      ],
+      1,
+      '`dist[k][k] < 0` proves vertex `k` lies on a negative cycle. A path from `u` to `v` can loop around that cycle infinitely often iff `u` can reach `k` and `k` can reach `v`; checking `dist[u][v] < 0` alone confuses finite negative paths with `-inf`.'
+    ),
+    q(
+      'Why does the unique simple path between `u` and `v` inside ANY Minimum Spanning Tree also minimize the maximum edge weight (bottleneck) over all `u–v` paths in the graph?',
+      [
+        'Because an MST always minimizes the sum of edge weights on every pair’s path.',
+        'By Kruskal’s algorithm / the Cycle Property, `u` and `v` first become connected in the MST at the exact smallest threshold `W` for which edges of weight `<= W` connect `u` and `v`.',
+        'Because an MST contains only the `N - 1` lightest edges of the graph.',
+        'Only when all edge weights in the graph are strictly positive and distinct.'
+      ],
+      1,
+      'An MST does NOT minimize path sums (shortest paths differ from MST paths), yet adding edges in non-decreasing weight order connects `u` and `v` in the MST at the exact minimum possible bottleneck weight `W`, making every MST path minimax-optimal.'
+    ),
+    q(
+      'When running Tarjan’s bridge-finding DFS on an undirected multigraph (which may contain parallel edges between `u` and `v`), why does `if v == parent: continue` produce Wrong Answer?',
+      [
+        'Because parallel edges are automatically merged by Python adjacency lists.',
+        'Because parallel edges cause `tin[v]` to overflow `N`.',
+        'Skipping by vertex `v == parent` ignores BOTH copies of a parallel edge, falsely reporting them as a bridge even though the second copy forms a cycle; filter by `edge_id == parent_edge_id` instead.',
+        'Because `low[v] > tin[u]` becomes `low[v] >= tin[u]` on multigraphs.'
+      ],
+      2,
+      'Two parallel edges between `u` and `v` form a 2-edge cycle, so removing either edge leaves `u` and `v` connected. Only the exact incoming tree edge should be skipped (`edge_id == parent_edge_id`) so the second copy updates `low[u] = min(low[u], tin[v])`.'
+    ),
+    q(
+      'In 2-SAT solved via Strongly Connected Components, why must each clause `(A OR B)` add BOTH directed implication edges `(!A -> B)` AND `(!B -> A)` rather than only `(!A -> B)`?',
+      [
+        'Adding only one edge leaves the graph acyclic so Kosaraju finishes faster.',
+        'Adding `(!B -> A)` is only required for Tarjan’s SCC and not for Kosaraju’s SCC.',
+        'Both edges are only needed when `A` and `B` are the same variable.',
+        'The clause `(A OR B)` is logically equivalent to both contrapositives; omitting `(!B -> A)` breaks skew-symmetry so forced chains from `!B` to `A` are missed, yielding invalid truth assignments or false satisfiability.'
+      ],
+      3,
+      'If `B` is forced false by another clause, `(!B -> A)` is the exact edge that forces `A` true (and detects contradiction if `A` is also forced false). Skew-symmetry ensures every SCC has a dual negated SCC in reverse topological order.'
+    ),
+    q(
+      'In Hierholzer’s algorithm for an Eulerian trail/circuit, why MUST you append vertex `u` to `path` in post-order (only after all outgoing edges from `u` are exhausted) and reverse at the end, instead of appending `u` in pre-order on entry?',
+      [
+        'Pre-order can walk down a dead-end trail to the sink before exploring a side cycle attached to `u`, making it impossible to splice the side cycle back at `u`; post-order unwinds dead ends first and splices cycles seamlessly before reversing.',
+        'Pre-order produces the exact same trail in reverse order.',
+        'Pre-order visits every edge twice and runs in `O(m²)` time.',
+        'Post-order is only needed for undirected graphs, never for directed graphs.'
+      ],
+      0,
+      'If `u` has both a cycle `u -> a -> u` and a final edge `u -> t`, entering `u -> t` first stalls at `t` with `u -> a -> u` unvisited. Post-order outputs `t`, backtracks to `u`, traverses `u -> a -> u`, outputs `a, u`, and reverses to `u -> a -> u -> t`.'
+    ),
+    q(
+      'How do you model vertex capacities `cap(u)` (or vertex-disjoint `S–T` paths) in standard edge-capacitated Dinic’s Max Flow?',
+      [
+        'Cap every outgoing edge of `u` at `cap(u)` without changing the vertex set.',
+        'Split each vertex `u` into `u_in` and `u_out` connected by one directed edge `u_in -> u_out` of capacity `cap(u)` (or `1` for vertex-disjoint paths), routing incoming edges to `u_in` and outgoing edges from `u_out`.',
+        'Run Dinic’s algorithm twice and take the minimum of the two flows.',
+        'Subtract `cap(u)` from the residual capacity of reverse edges after each BFS phase.'
+      ],
+      1,
+      'Capping outgoing edges individually still lets `deg_out(u) * cap(u)` total flow pass through `u`. Splitting `u` into `u_in -> u_out` funnels all flow entering `u` through a single bottleneck arc of capacity `cap(u)`.'
+    ),
+    q(
+      'In offline dynamic connectivity where the same undirected edge `(u, v)` can be added multiple times before being removed once (multigraph queries), why does a plain `since[(u, v)] = t` dict break and how do you fix it?',
+      [
+        'Overwriting `since[(u, v)]` loses the earlier active copy and the first removal deletes the edge prematurely while copies remain; maintain a multiplicity counter `active[(u, v)]` (opening on `0 -> 1` and closing only on `1 -> 0`).',
+        'A plain `since` dict works automatically because DSU ignores parallel edges.',
+        'Duplicate edge additions can simply be ignored without tracking removals.',
+        'Store `(u, v)` in a Python `set` instead of a `dict` so duplicates are discarded.'
+      ],
+      0,
+      'If `(1, 2)` is added at `t = 1` and `t = 2`, then removed once at `t = 3`, one copy is STILL active for `t >= 3`. Tracking reference count `active[(u, v)]` emits `[1, Q)` instead of wrongly disconnecting `(1, 2)` at `t = 3`.'
     )
   ],
   // 08_Trees_and_LCA
@@ -994,6 +1302,50 @@ export const quizzes = [
       ],
       1,
       'By definition of a centroid, every remaining connected component after deleting the centroid has size `<= S / 2`. Halving S at every level limits the centroid tree height to `⌊log₂ N⌋`, so each vertex participates in O(log N) centroid subproblems.'
+    ),
+    q(
+      'Why does the classic two-BFS / two-DFS algorithm for tree diameter succeed for all non-negative edge weights yet FAIL if the tree can have negative edge weights?',
+      [
+        'Because BFS cannot traverse negative edges in a tree.',
+        'With negative weights, the farthest vertex from an arbitrary start `X` need not be a diameter endpoint (a heavy negative edge can hide a large positive branch); use `O(N)` Tree DP tracking the two deepest downward paths at each node instead.',
+        'Because a tree with negative edge weights always has a negative cycle.',
+        'Two-BFS still works if you add `10^9` to every edge weight first.'
+      ],
+      1,
+      'Adding a constant `C` biases longer paths (more edges) over shorter heavy paths, and a negative edge near `X` can make a leaf outside the true diameter look farthest from `X`. Tree DP checks every node’s top-two downward paths in `O(N)`.'
+    ),
+    q(
+      'How does Binary Lifting answer static "maximum edge weight on the simple path between `u` and `v`" in `O(log N)` per query without building Heavy-Light Decomposition?',
+      [
+        'Store only `max_to_root[u]` and return `max(max_to_root[u], max_to_root[v])`.',
+        'Alongside `up[k][u]`, precompute `mx[k][u] = max(mx[k - 1][u], mx[k - 1][up[k - 1][u]])`, and take the maximum over every jump taken while lifting `u` and `v` up to `LCA(u, v)`.',
+        'Subtract `max_to_root[lca]` from `max_to_root[u] + max_to_root[v]`.',
+        'Run Binary Lifting only from `u` to the root and ignore `v`.'
+      ],
+      1,
+      'Because `max` is not invertible, `max_to_root` cannot cancel edges above `LCA(u, v)`. Pairing `up[k][u]` with `mx[k][u]` aggregates the exact `2^k`-edge segments climbed from `u` and `v` up to `LCA(u, v)` in `O(log N)`.'
+    ),
+    q(
+      'When answering non-commutative directed path queries from `u` to `v` (such as matrix composition or string hashing) with Heavy-Light Decomposition, why can you NOT fold all climbed segments into a single accumulator?',
+      [
+        'Climbing from `u` to `LCA` traverses chains bottom-to-top (decreasing `pos`, needing reverse merges) while descending from `LCA` to `v` traverses top-to-bottom (increasing `pos`); you must keep separate `u`-side and `v`-side accumulators using both forward and reverse node aggregates.',
+        'Because HLD cannot locate `LCA(u, v)` when operations are non-commutative.',
+        'Because HLD chains reverse their `pos` indices automatically whenever `u > v`.',
+        'Non-commutative path queries require Centroid Decomposition and are impossible on HLD.'
+      ],
+      0,
+      'A heavy chain’s segment tree stores nodes top-to-bottom (`pos[head]` to `pos[tail]`). The `u -> LCA` leg walks upward (requiring reversed segment composition) and the `LCA -> v` leg walks downward, so both orientations must be tracked separately before merging.'
+    ),
+    q(
+      'In Python Centroid Decomposition counting paths of length `k` using a global frequency list `cnt = [0] * (N + 1)`, why does resetting `cnt = [0] * (N + 1)` at every centroid cause TLE?',
+      [
+        'Because Python cannot allocate a list inside a recursive function.',
+        'There are `N` centroids in total (most with tiny components), so an `O(N)` clear per centroid degrades total time from `O(N log N)` to `O(N²)`; reset only `cnt[1..max_depth]` (or a `touched` list) in `O(compSize)`.',
+        'Because resetting `cnt` zeroes out `cnt[0]` permanently.',
+        'It only causes MLE, while total time complexity remains `O(N log N)`.'
+      ],
+      1,
+      'Centroid Decomposition achieves `O(N log N)` only when each centroid’s work is proportional to its current component size `S`. Clearing all `N` entries at all `N` centroids does `Θ(N²)` work regardless of how small the pieces become.'
     )
   ],
   // 09_Mathematics_and_Number_Theory
@@ -1173,6 +1525,94 @@ export const quizzes = [
       ],
       1,
       'Independent trials multiply failure probabilities exponentially: `2^-30 < 10^-9`, so 30 rounds of O(n²) matrix-vector checks verify `A × B == C` with virtually zero chance of error regardless of `n`.'
+    ),
+    q(
+      'Given one integer solution `(x0, y0)` to `a * x + b * y = c` with `g = gcd(a, b)`, how are ALL integer solutions parameterized, and why does stepping by `(b, -a)` fail?',
+      [
+        '`(x0 + k * (b // g), y0 - k * (a // g))` for integer `k`; stepping by `(b, -a)` skips intermediate valid solutions whenever `g > 1`, potentially missing the smallest non-negative `x`.',
+        '`(x0 + k * b, y0 - k * a)` for integer `k`; dividing by `g` creates non-integer solutions.',
+        '`(x0 + k * g, y0 - k * g)` for integer `k`, because `g` divides both `a` and `b`.',
+        'There is only one integer solution whenever `g > 1`.'
+      ],
+      0,
+      'Dividing `a * dx + b * dy = 0` by `g = gcd(a, b)` gives `(a // g) * dx = -(b // g) * dy` with coprime factors, so the minimal primitive step is `(b // g, -a // g)`. Using `(b, -a)` misses `g - 1` out of every `g` solutions.'
+    ),
+    q(
+      'Why does the Sieve of Eratosthenes up to `N` run in `O(N log log N)` time (instead of `O(N log N)`), and how does a Linear Sieve improve that to `O(N)`?',
+      [
+        'Eratosthenes does `N * sum_{p <= N} (1 / p) = O(N log log N)` markings by Mertens’ theorem; a Linear Sieve marks each composite `x = i * p` exactly once by breaking as soon as `i % p == 0`.',
+        'Eratosthenes only loops up to `sqrt(N)` primes so it runs in `O(sqrt(N))`, while Linear Sieve runs in `O(N)`.',
+        'Eratosthenes runs in `O(N log N)` because `sum(1 / p)` equals the full harmonic series `ln N`.',
+        'Linear Sieve skips all odd composites and only marks multiples of `2` and `3`.'
+      ],
+      0,
+      'Summing `1 / i` over all integers gives `O(log N)`, whereas summing `1 / p` only over primes grows far slower as `O(log log N)`. Breaking when `i % p == 0` ensures every composite is hit strictly by its smallest prime factor `p` once.'
+    ),
+    q(
+      'To compute `a^(b^c) mod p` where `p = 10^9 + 7` is prime and `a` is not divisible by `p`, what modulus MUST you reduce `b^c` modulo before calling `pow(a, exp, p)`?',
+      [
+        'Reduce `b^c` modulo `p`, because the final answer is modulo `p`.',
+        'Reduce `b^c` modulo `p - 1`, because by Fermat’s Little Theorem `a^(p - 1) ≡ 1 (mod p)` (and handle `a % p == 0` separately for `0^0 = 1` vs `0^(pos) = 0`).',
+        'Reduce `b^c` modulo `p + 1` to avoid negative exponents.',
+        'Reduce `b^c` modulo `2` because Fermat’s theorem depends only on parity.'
+      ],
+      1,
+      'Exponents modulo a prime `p` cycle with period `phi(p) = p - 1`, NOT `p`. Reducing `b^c` modulo `p` shifts the exponent by `k` whenever `b^c >= p`, producing Wrong Answer; when `p | a`, check whether `b^c == 0` separately.'
+    ),
+    q(
+      'Given `N = 200,000` integers up to `2^60 - 1`, how does an XOR Linear Basis `basis[0..59]` find the maximum XOR of any subset in `O(N · 60)`?',
+      [
+        'Reduce each `x` from bit `59` down to `0` (`if x & (1 << b): if basis[b]: x ^= basis[b] else: basis[b] = x; break`), then greedily scan `b` from `59` down to `0` taking `ans = max(ans, ans ^ basis[b])`.',
+        'Sort the array descending and greedily XOR elements whenever the total increases.',
+        'Take the bitwise OR of all `N` elements, because any bit set in some element can be achieved.',
+        'Insert elements from bit `0` up to `59` and take `ans = max(ans, ans ^ basis[b])` ascending.'
+      ],
+      0,
+      'Gaussian elimination over GF(2) leaves at most one basis vector per highest set bit `b`. Scanning MSB-to-LSB greedily maximizes `ans` because securing bit `b` (`2^b`) beats every possible combination of lower bits, whereas sorting descending fails on `[3, 5, 6]`.'
+    ),
+    q(
+      'When evaluating the 2D quotient sum `sum_{i=1}^{min(n, m)} (n // i) * (m // i)` in `O(sqrt(n) + sqrt(m))` via quotient grouping, if a block starts at `left`, what is the rightmost index `right` where BOTH quotients stay constant?',
+      [
+        '`right = max(n // (n // left), m // (m // left))`',
+        '`right = min(n // (n // left), m // (m // left))`',
+        '`right = (n + m) // ((n + m) // left)`',
+        '`right = min(n, m) // left`'
+      ],
+      1,
+      'The quotient `n // i` stays constant through `n // (n // left)` and `m // i` stays constant through `m // (m // left)`. Both stay constant together only up to the smaller (`min`) endpoint; using `max` crosses a boundary where one quotient already changed.'
+    ),
+    q(
+      'How do you compute `C(n, k) mod M` when `n <= 10^18` and `M = 210 = 2 * 3 * 5 * 7` is a square-free composite modulus?',
+      [
+        'Apply Lucas’s Theorem directly in base `M = 210`.',
+        'Compute `C(n, k) mod p_i` independently for each prime factor `p_i in {2, 3, 5, 7}` using Lucas’s Theorem, then combine the four residues via the Chinese Remainder Theorem.',
+        'Precompute `fact[0..209]` and compute `fact[n % 210] * pow(fact[k % 210] * fact[(n - k) % 210], -1, 210)`.',
+        'Use Fermat’s Little Theorem `pow(denom, 208, 210)` because `210` is square-free.'
+      ],
+      1,
+      'Lucas’s Theorem requires a prime modulus `p`, so applying it directly to `210` fails. Factoring square-free `M` into distinct primes lets Lucas solve each `mod p_i` in `O(log n)` and CRT reconstruct the unique residue modulo `210`.'
+    ),
+    q(
+      'When testing whether two closed line segments `AB` and `CD` intersect using integer cross products, why is a 1D bounding-box overlap check on BOTH `x` and `y` required whenever all four orientations equal `0`?',
+      [
+        'Because collinear segments always have zero cross products even when completely disjoint along the line; checking both `x` and `y` intervals catches vertical, horizontal, and diagonal collinear overlap exactly.',
+        'Because cross products are nonzero whenever two collinear segments overlap.',
+        'Checking only `x`-interval overlap is always sufficient for every collinear segment pair.',
+        'Bounding-box checks are only needed when segments intersect strictly at their interiors.'
+      ],
+      0,
+      'Four collinear points satisfy `cross == 0` whether the segments overlap (`[0, 3]` and `[2, 5]`) or are disjoint (`[0, 1]` and `[2, 3]`). Checking `x` alone fails on vertical collinear segments (`x` equal, `y` disjoint), so both axes must overlap.'
+    ),
+    q(
+      'In Python floating-point geometry or binary search on reals, why is `a == b` unreliable for computed `float` values and why prefer `abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))`?',
+      [
+        'Binary IEEE-754 floats round decimal fractions (so `0.1 + 0.2 != 0.3`) and lose low bits at large magnitudes; a combined absolute/relative tolerance handles both near-zero values and large coordinates safely.',
+        'Because Python’s `==` operator compares only the integer parts of two `float` values.',
+        'A pure absolute tolerance `abs(a - b) <= 1e-15` works at every magnitude including `10^9`.',
+        'Because `float` subtraction in Python never suffers from rounding error.'
+      ],
+      0,
+      'At magnitude `10^9`, adjacent 64-bit IEEE-754 floats are spaced by `~1.2e-7`, making `abs(a - b) <= 1e-15` impossible to satisfy for distinct floats. Scaling epsilon by `max(1.0, abs(a), abs(b))` behaves like absolute EPS near `0` and relative EPS at large scale.'
     )
   ],
   // 10_String_Algorithms
@@ -1286,6 +1726,61 @@ export const quizzes = [
       ],
       1,
       'Applying a random-seeded non-linear mixing function `f` (such as splitmix64/xorshift) to each child hash before summing keeps the parent hash symmetric across child permutations while breaking additive collisions.'
+    ),
+    q(
+      'Using precomputed polynomial rolling hashes on a string `S` of length `N = 200,000`, how do you compare two arbitrary substrings `S[l1..r1]` and `S[l2..r2]` lexicographically in `O(log N)` per query?',
+      [
+        'Compare their integer hashes `hash(l1, r1) < hash(l2, r2)` directly in `O(1)`.',
+        'Binary search the length `k` of their Longest Common Prefix using `O(1)` hash equality checks, then compare the single first differing character `S[l1 + k]` vs `S[l2 + k]` (or their lengths if one is a prefix).',
+        'Slice both substrings `S[l1:r1+1] < S[l2:r2+1]`, which Python compares in `O(log N)`.',
+        'Compute `H[r1] - H[l1]` and compare its sign against `H[r2] - H[l2]`.'
+      ],
+      1,
+      'Modulo arithmetic destroys alphabetical ordering, so comparing raw hash values is meaningless. Binary searching the LCP length via `O(1)` prefix-hash equality locates the first mismatch in `O(log N)` without scanning `O(N)` characters.'
+    ),
+    q(
+      'Given a string `S` of length `N` and its KMP prefix function `pi`, when is `S` an exact whole repetition of a shorter substring of length `p = N - pi[N - 1]`?',
+      [
+        'Always whenever `pi[N - 1] > 0`, regardless of whether `p` divides `N`.',
+        'If and only if `N % p == 0` and `p < N`: a border of length `N - p` forces `S[i] == S[i + p]`, which tiles `S` cleanly with no leftover partial copy only when `p` divides `N`.',
+        'If and only if `pi[N - 1] == N // 2`.',
+        'If and only if `p` is a prime divisor of `N`.'
+      ],
+      1,
+      'For `S = "ababa"`, `N = 5`, `pi[4] = 3`, and `p = 2` satisfies `S[i] == S[i + 2]`, yet `"ab"` does NOT repeat cleanly to form `"ababa"` because `5 % 2 != 0`. Exact periodicity requires `N % p == 0`.'
+    ),
+    q(
+      'Inside the Z-algorithm when `i <= R` (inside the current Z-box `[L, R]`), what breaks if you initialize `Z[i] = Z[i - L]` without capping it as `min(R - i + 1, Z[i - L])`?',
+      [
+        'Nothing breaks because `S[i..]` and `S[i - L..]` match past `R` automatically.',
+        'The Z-box `[L, R]` only guarantees `S[L..R] == S[0..R - L]`; if `Z[i - L] > R - i + 1`, skipping the `min` assumes unchecked characters past `R` match and over-reports `Z[i]`.',
+        'Skipping `min` only slows the algorithm down to `O(N²)` while keeping values exact.',
+        'It causes an `IndexError` only when `i == L`.'
+      ],
+      1,
+      'Everything beyond index `R` has never been compared with the prefix yet. Capping `Z[i]` at `R - i + 1` reuses only the proven prefix inside `[L, R]`, then lets the `while` loop verify any further characters past `R`.'
+    ),
+    q(
+      'When finding the subarray `A[l..r]` with maximum XOR sum in `O(N · 30)` using prefix XORs `pref` and a Binary Trie, what critical step MUST happen before processing `A[0]`?',
+      [
+        'Insert `0` (representing the empty prefix `pref[0] = 0`) into the Binary Trie so subarrays starting at index `0` (`A[0..r] = pref[r] ^ 0`) can be queried.',
+        'Insert `(1 << 30) - 1` into the Binary Trie as a sentinel maximum.',
+        'Sort `A` in ascending order before computing prefix XORs.',
+        'Insert all `N` elements of `A` into the Trie before computing any prefix XORs.'
+      ],
+      0,
+      'Every subarray XOR equals `pref[r] ^ pref[l - 1]`. Without `0` already in the Trie, querying `pref[r]` can only pair with earlier non-empty prefixes `pref[l - 1]` (`l >= 1`), completely missing any optimal subarray that starts at index `0`.'
+    ),
+    q(
+      'Rooted tree hashing compares two trees from fixed roots. How do you test whether two UNROOTED trees `T1` and `T2` are isomorphic in `O(N)`?',
+      [
+        'Root both trees at vertex `0` and compare their bottom-up rooted hashes.',
+        'Compare only their degree sequences sorted in ascending order.',
+        'Find the centroids of `T1` and `T2` (each tree has at most `2` centroids, which are isomorphism invariants), root `T1` at one centroid, and check if its hash matches `T2` rooted at either of `T2`’s centroids.',
+        'Run rooted tree hashing from all `N` vertices of `T1` and `T2` in `O(N²)`.'
+      ],
+      2,
+      'Arbitrary vertex labels can be permuted, so vertex `0` need not correspond between `T1` and `T2`, and non-isomorphic trees can share identical degree sequences. Centroids are canonical structural invariants (at most 2 per tree), giving an exact `O(N)` test.'
     )
   ],
   // 11_Advanced_and_Niche_Techniques
@@ -1377,6 +1872,50 @@ export const quizzes = [
       ],
       2,
       'Starting from `g(0) = 0`, `1` can only move to `0` so `g(1) = mex({0}) = 1`. From `2`, the only legal move is `-1` to `1`, giving `g(2) = mex({g(1)}) = mex({1}) = 0`, a losing state.'
+    ),
+    q(
+      'A constructive problem asks you to build a simple undirected graph on `N` vertices with given degrees `d_1, ..., d_N`. Which two immediate necessary invariants eliminate impossible inputs before running Havel–Hakimi?',
+      [
+        '`sum(d)` must be odd and every `d_i >= 1`.',
+        '`sum(d)` must be even (Handshaking Lemma: `sum(d) == 2E`) and every `0 <= d_i <= N - 1` (no self-loops or parallel edges in a simple graph).',
+        '`max(d) <= N // 2` and all degrees must be distinct.',
+        'Every `d_i` must be even, regardless of `N`.'
+      ],
+      1,
+      'Every undirected edge raises total degree by `2`, so an odd degree sum is impossible. In a simple graph, a vertex can connect to at most the other `N - 1` vertices (whereas distinct degrees are impossible on any non-empty simple graph by Pigeonhole!).'
+    ),
+    q(
+      'In Mo’s algorithm with `N = 200,000` elements and `Q = 5,000` queries (`N >> Q`), why is block size `B ≈ N / sqrt(Q)` noticeably faster than the default `B ≈ sqrt(N)`?',
+      [
+        'Total pointer moves scale as `O(Q · B + N² / B)`; by AM-GM, balancing `Q · B = N² / B` yields `B = N / sqrt(Q)` and optimal total work `O(N · sqrt(Q))` instead of `O(N · sqrt(N))`.',
+        'Because `B = N / sqrt(Q)` reduces the number of queries from `Q` to `sqrt(Q)`.',
+        'Because `B = sqrt(N)` produces incorrect answers whenever `Q < N`.',
+        'Because a larger block size guarantees `R` never moves backward.'
+      ],
+      0,
+      'Left pointer `L` moves at most `B` per query (`Q · B` total) while right pointer `R` sweeps `N` across `N / B` blocks (`N² / B` total). Minimizing `Q · B + N² / B` gives `B = max(1, int(N / sqrt(Q)))`, slashing work when `Q << N`.'
+    ),
+    q(
+      'In Misère Nim (where the player forced to take the LAST stone LOSES), how does the first player’s winning condition compare to normal-play Nim?',
+      [
+        'It always flips: the first player wins iff the XOR sum of all piles is `0`.',
+        'If every pile has size `<= 1`, the rule flips (first player wins iff the number of 1-piles is EVEN); if at least one pile has size `>= 2`, the rule is identical to normal Nim (first player wins iff XOR sum `!= 0`).',
+        'It flips whenever the number of piles `N` is odd, regardless of pile sizes.',
+        'Misère Nim has the exact same winning condition as normal Nim for every starting position.'
+      ],
+      1,
+      'When all piles have size `1`, no strategy exists and parity decides (even count of 1s means first player forces second player to take the last stone). With any pile `>= 2`, the normal-Nim winner can adjust the final big pile to either `0` or `1` to force an odd number of 1-piles.'
+    ),
+    q(
+      'In a single-heap subtraction game where every move removes an amount from a finite set `S` of size `m` (`max(S) = D`), why MUST the Grundy sequence `g(0), g(1), g(2), ...` eventually become periodic?',
+      [
+        'Because every subtraction game always has period `max(S) + 1`.',
+        'Each state has at most `m` moves so `0 <= g(n) <= m`, meaning the sliding window of `D` prior values `(g(n - D), ..., g(n - 1))` has at most `(m + 1)^D` finite states and must repeat by the Pigeonhole Principle.',
+        'Because `g(n)` is strictly increasing until `n == m`, after which it resets to `0`.',
+        'Because `mex` can only return `0` or `1` when `S` is finite.'
+      ],
+      1,
+      'Because `g(n)` depends solely on the previous `D` Grundy values and every `g(i) in [0, m]`, the tuple of `D` consecutive values must repeat within `(m + 1)^D` steps, locking the sequence into a cycle (not necessarily of length `D + 1`).'
     )
   ],
   // 12_Reference_and_Catalog
