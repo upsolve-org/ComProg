@@ -644,6 +644,23 @@ function restoreProgressBackup(entries) {
         restored++
         continue
       }
+      if (key === 'comprog:cf:mashup') {
+        const incoming = JSON.parse(value)
+        if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming) || Object.getPrototypeOf(incoming) !== Object.prototype) continue
+        if (!Array.isArray(incoming.slots) || !incoming.slots.length) continue
+        const validSlots = incoming.slots.every(s =>
+          s && typeof s === 'object' && !Array.isArray(s) &&
+          typeof s.id === 'string' && s.id.length > 0 &&
+          typeof s.name === 'string' &&
+          typeof s.url === 'string' && s.url.startsWith('https://codeforces.com/')
+        )
+        if (!validSlots) continue
+        if (!Number.isFinite(incoming.durationSec) || incoming.durationSec <= 0) continue
+        if (!Number.isFinite(incoming.remainingSec) || incoming.remainingSec < 0) continue
+        localStorage.setItem(key, value)
+        restored++
+        continue
+      }
       localStorage.setItem(key, value)
       restored++
     } catch { /* Skip malformed special keys or storage quota failures. */ }
@@ -929,10 +946,13 @@ function formatMashupClock(totalSeconds) {
 
 function getMashupRemainingSec(state) {
   if (!state) return 0
+  const maxSec = Number.isFinite(Number(state.durationSec)) && Number(state.durationSec) > 0
+    ? Math.round(Number(state.durationSec))
+    : Infinity
   if (state.running && Number.isFinite(state.endsAt)) {
-    return Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000))
+    return Math.min(maxSec, Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000)))
   }
-  return Math.max(0, Math.round(Number(state.remainingSec) || 0))
+  return Math.min(maxSec, Math.max(0, Math.round(Number(state.remainingSec) || 0)))
 }
 
 function loadMashupState() {
@@ -968,11 +988,14 @@ function loadMashupState() {
       if (endsAt === null) {
         running = false
       } else {
-        const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
-        remainingSec = left
-        if (left <= 0) {
+        const now = Date.now()
+        const left = Math.ceil((endsAt - now) / 1000)
+        remainingSec = Math.min(durationSec, Math.max(0, left))
+        if (remainingSec <= 0) {
           running = false
           endsAt = null
+        } else if (left > durationSec) {
+          endsAt = now + durationSec * 1000
         }
       }
     }
@@ -1037,6 +1060,7 @@ function generateMashupSlots(problems, preset, { unsolvedOnly, solvedIds }) {
     }
     if (!pool.length) break
     const pick = pool[Math.floor(Math.random() * pool.length)]
+    if (unsolvedOnly && solvedIds.has(pick.id)) includedSolved = true
     usedIds.add(pick.id)
     slots.push({
       slot: String.fromCharCode(65 + idx),
@@ -1452,7 +1476,7 @@ function openVirtualMashup() {
   pendingOpenMashup = true
   if (isTrainingRoute()) {
     if ($('cf-mashup')) {
-      revealVirtualMashup()
+      revealVirtualMashup({ consume: Boolean(cfDataset) })
     } else {
       renderTraining()
     }
