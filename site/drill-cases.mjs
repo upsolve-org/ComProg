@@ -2947,6 +2947,411 @@ export const drillSuites = {
       }
       return [join(rows)]
     }
+  },
+  '01-2d-diff': {
+    solve(input) {
+      const data = numbers(input), R = data[0], C = data[1], Q = data[2], W = C + 2
+      const diff = new Float64Array((R + 2) * W)
+      let p = 3
+      for (let i = 0; i < Q; i++) {
+        const r1 = data[p++], c1 = data[p++], r2 = data[p++], c2 = data[p++], v = data[p++]
+        diff[r1 * W + c1] += v
+        diff[r1 * W + c2 + 1] -= v
+        diff[(r2 + 1) * W + c1] -= v
+        diff[(r2 + 1) * W + c2 + 1] += v
+      }
+      let best = -Infinity, sum = 0n
+      for (let r = 1; r <= R; r++) {
+        const row = r * W, prev = row - W
+        for (let c = 1; c <= C; c++) {
+          const val = (diff[row + c] += diff[prev + c] + diff[row + c - 1] - diff[prev + c - 1])
+          if (val > best) best = val
+          sum += BigInt(val)
+        }
+      }
+      return `${best} ${sum}`
+    },
+    make: (r, R, C, Q, vmax) => join([[R, C, Q], ...list(Q, () => {
+      let r1 = r(1, R), r2 = r(1, R), c1 = r(1, C), c2 = r(1, C)
+      if (r1 > r2) [r1, r2] = [r2, r1]
+      if (c1 > c2) [c1, c2] = [c2, c1]
+      return [r1, c1, r2, c2, r(-vmax, vmax)]
+    })]),
+    small(r) { return this.make(r, r(1, 7), r(1, 7), r(0, 12), 15) },
+    large(r) { return [this.make(r, 300, 300, 50_000, 10_000_000), this.make(r, 1, 100_000, 25_000, 10_000_000)] }
+  },
+  '02-max-min-dist': {
+    solve(input) {
+      const data = numbers(input), n = data[0], k = data[1]
+      const x = new Float64Array(n)
+      for (let i = 0; i < n; i++) x[i] = data[2 + i]
+      x.sort()
+      let lo = 0, hi = x[n - 1] - x[0]
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi + 1) / 2)
+        let cnt = 1, last = x[0]
+        for (let i = 1; i < n && cnt < k; i++) {
+          if (x[i] - last >= mid) { last = x[i]; cnt++ }
+        }
+        if (cnt >= k) lo = mid
+        else hi = mid - 1
+      }
+      return lo
+    },
+    small: r => {
+      const n = r(2, 10), k = r(2, n)
+      return join([[n, k], list(n, () => r(0, 40))])
+    },
+    large: r => [
+      join([[100_000, 1_000], list(100_000, () => r(0, 999_999) * 1_000_000 + r(0, 999_999))]),
+      join([[50_000, 25_000], [0, 1_000_000_000_000, ...list(49_998, () => r(0, 999_999) * 1_000_000 + r(0, 999_999))]])
+    ]
+  },
+  '03-shortest-cover': {
+    solve(input) {
+      const data = numbers(input), n = data[0]
+      const id = new Map(), a = new Int32Array(n)
+      let D = 0
+      for (let i = 0; i < n; i++) {
+        const v = data[1 + i]
+        let k = id.get(v)
+        if (k === undefined) { k = D++; id.set(v, k) }
+        a[i] = k
+      }
+      const cnt = new Int32Array(D)
+      let have = 0, l = 0, best = n
+      for (let r = 0; r < n; r++) {
+        if (++cnt[a[r]] === 1) have++
+        while (have === D) {
+          const len = r - l + 1
+          if (len < best) best = len
+          if (--cnt[a[l++]] === 0) have--
+        }
+      }
+      return best
+    },
+    small: r => {
+      const n = r(1, 14), k = r(1, 6)
+      return join([n, list(n, () => r(-k, k))])
+    },
+    large: r => {
+      const n = 100_000, D = 500
+      const vals = list(D, i => (i - 250) * 3_000_000 + r(0, 999))
+      const a = list(n, () => vals[r(0, D - 1)])
+      for (let i = 0; i < D; i++) a[70_000 + i] = vals[i]
+      const b = list(n, i => i - 50_000)
+      return [join([n, a]), join([n, b])]
+    }
+  },
+  '05-segtree-gcd': {
+    solve(input) {
+      const tokens = input.trim().split(/\s+/)
+      const n = Number(tokens[0]), q = Number(tokens[1])
+      let sz = 1
+      while (sz < n) sz <<= 1
+      const tree = new BigInt64Array(2 * sz)
+      const gcd = (a, b) => {
+        while (b !== 0n) { const t = a % b; a = b; b = t }
+        return a
+      }
+      for (let i = 0; i < n; i++) tree[sz + i] = BigInt(tokens[2 + i])
+      for (let i = sz - 1; i >= 1; i--) tree[i] = gcd(tree[i << 1], tree[(i << 1) | 1])
+      const out = []
+      let p = 2 + n
+      for (let i = 0; i < q; i++) {
+        const type = Number(tokens[p++])
+        if (type === 1) {
+          let idx = Number(tokens[p++]) - 1 + sz
+          tree[idx] = BigInt(tokens[p++])
+          for (idx >>= 1; idx >= 1; idx >>= 1) tree[idx] = gcd(tree[idx << 1], tree[(idx << 1) | 1])
+        } else {
+          let l = Number(tokens[p++]) - 1 + sz
+          let r = Number(tokens[p++]) - 1 + sz
+          let g = 0n
+          while (l <= r && g !== 1n) {
+            if (l & 1) g = gcd(g, tree[l++])
+            if (!(r & 1)) g = gcd(g, tree[r--])
+            l >>= 1
+            r >>= 1
+          }
+          out.push(g.toString())
+        }
+      }
+      return out.join('\n')
+    },
+    small: r => {
+      const n = r(1, 10), q = r(2, 12), base = r(1, 12)
+      const val = () => base * r(1, 12) * (r(0, 3) ? 1 : r(1, 5))
+      const qs = list(q, i => i === q - 1 || r(0, 1)
+        ? [2, ...[r(1, n), r(1, n)].sort((a, b) => a - b)]
+        : [1, r(1, n), val()])
+      return join([[n, q], list(n, val), ...qs])
+    },
+    large: r => {
+      const n = 100_000, q = 100_000
+      const G1 = 1_000_000_007n, G2 = 999_999_937n
+      const pick = idx => {
+        if (idx % 500 === 0) return (G1 * BigInt(r(1, 900_000_000))).toString()
+        const g = idx < 50_000 ? G1 : G2
+        return (g * BigInt(r(1, 120) * (idx % 3 === 0 ? 6 : 2))).toString()
+      }
+      const a = list(n, pick)
+      const qs = list(q, i => {
+        if (i % 3 === 0) return [1, r(1, n), pick(i)]
+        let l, rr
+        if (i % 6 === 1) { l = r(1, 50_000); rr = r(1, 50_000) }
+        else if (i % 6 === 2) { l = r(50_001, n); rr = r(50_001, n) }
+        else { l = r(1, n); rr = r(1, n) }
+        if (l > rr) [l, rr] = [rr, l]
+        return [2, l, rr]
+      })
+      return [join([[n, q], a, ...qs])]
+    }
+  },
+  '06-knapsack-large-w': {
+    solve(input) {
+      const data = numbers(input), n = data[0], W = data[1]
+      let maxV = 0
+      for (let i = 0; i < n; i++) maxV += data[3 + 2 * i]
+      const INF = W + 1
+      const dp = new Float64Array(maxV + 1).fill(INF)
+      dp[0] = 0
+      let curV = 0
+      for (let i = 0; i < n; i++) {
+        const w = data[2 + 2 * i], v = data[3 + 2 * i]
+        if (w > W) continue
+        for (let s = curV; s >= 0; s--) {
+          const nw = dp[s] + w
+          if (nw < dp[s + v]) dp[s + v] = nw
+        }
+        curV += v
+      }
+      for (let s = curV; s >= 0; s--) if (dp[s] <= W) return s
+      return 0
+    },
+    small: r => {
+      const n = r(1, 10), W = r(1, 100)
+      return join([[n, W], ...list(n, () => [r(1, 60), r(1, 20)])])
+    },
+    large: r => [
+      join([[100, 1_000_000_000], ...list(100, () => [r(5_000_000, 40_000_000), r(1, 1_000)])]),
+      join([[100, 999_999_999], ...list(100, () => [r(10_000_000, 60_000_000), r(500, 1_000)])])
+    ]
+  },
+  '06-sos-dp': {
+    solve(input) {
+      const data = numbers(input), B = data[0], Q = data[1], sz = 1 << B
+      const f = new Float64Array(sz)
+      for (let m = 0; m < sz; m++) f[m] = data[2 + m]
+      for (let bit = 0; bit < B; bit++) {
+        const step = 1 << bit
+        for (let m = 0; m < sz; m++) if (m & step) f[m] += f[m ^ step]
+      }
+      const out = Array(Q)
+      for (let i = 0; i < Q; i++) out[i] = f[data[2 + sz + i]]
+      return out.join('\n')
+    },
+    small: r => {
+      const B = r(1, 5), sz = 1 << B, Q = r(1, Math.min(12, sz))
+      return join([[B, Q], list(sz, () => r(-20, 20)), ...list(Q, () => r(0, sz - 1))])
+    },
+    large: r => {
+      const B = 18, sz = 1 << B, Q = 50_000
+      return [join([[B, Q], list(sz, () => r(-1_000_000_000, 1_000_000_000)), ...list(Q, i => i === 0 ? sz - 1 : i === 1 ? 0 : r(0, sz - 1))])]
+    }
+  },
+  '07-floyd-apsp': {
+    solve(input) {
+      const data = numbers(input), n = data[0], m = data[1], q = data[2]
+      const INF = 1e18
+      const dist = new Float64Array(n * n).fill(INF)
+      for (let i = 0; i < n; i++) dist[i * n + i] = 0
+      let p = 3
+      for (let i = 0; i < m; i++) {
+        const u = data[p++] - 1, v = data[p++] - 1, w = data[p++]
+        if (w < dist[u * n + v]) { dist[u * n + v] = w; dist[v * n + u] = w }
+      }
+      for (let k = 0; k < n; k++) {
+        const kn = k * n
+        for (let i = 0; i < n; i++) {
+          const in_ = i * n, dik = dist[in_ + k]
+          if (dik === INF) continue
+          for (let j = 0; j < n; j++) {
+            const nd = dik + dist[kn + j]
+            if (nd < dist[in_ + j]) dist[in_ + j] = nd
+          }
+        }
+      }
+      const out = Array(q)
+      for (let i = 0; i < q; i++) {
+        const d = dist[(data[p++] - 1) * n + (data[p++] - 1)]
+        out[i] = d === INF ? -1 : d
+      }
+      return out.join('\n')
+    },
+    small: r => {
+      const n = r(1, 8), m = r(0, 16), q = r(1, 12)
+      return join([[n, m, q], ...list(m, () => [r(1, n), r(1, n), r(1, 20)]), ...list(q, () => [r(1, n), r(1, n)])])
+    },
+    large: r => {
+      const n = 250, q = 50_000
+      const es = []
+      for (let i = 1; i < 220; i++) es.push([i, i + 1, r(1, 10_000)])
+      for (let i = 0; i < 19_000; i++) es.push([r(1, 220), r(1, 220), r(1, 1_000_000_000)])
+      for (let i = 221; i < 250; i++) es.push([i, i + 1, 1_000_000_000])
+      const qs = list(q, i => i === 0 ? [221, 250] : i === 1 ? [1, 250] : [r(1, n), r(1, n)])
+      return [join([[n, es.length, q], ...es, ...qs])]
+    }
+  },
+  '08-tree-diameter': {
+    solve(input) {
+      const data = numbers(input), n = data[0]
+      if (n <= 1) return 0
+      const head = new Int32Array(n + 1).fill(-1)
+      const to = new Int32Array(2 * n), nxt = new Int32Array(2 * n)
+      const wt = new Float64Array(2 * n)
+      let ec = 0
+      for (let i = 0; i < n - 1; i++) {
+        const u = data[1 + 3 * i], v = data[2 + 3 * i], w = data[3 + 3 * i]
+        to[ec] = v; wt[ec] = w; nxt[ec] = head[u]; head[u] = ec++
+        to[ec] = u; wt[ec] = w; nxt[ec] = head[v]; head[v] = ec++
+      }
+      const dist = new Float64Array(n + 1), q = new Int32Array(n)
+      const bfs = start => {
+        dist.fill(-1)
+        dist[start] = 0
+        let h = 0, t = 0, far = start
+        q[t++] = start
+        while (h < t) {
+          const u = q[h++], du = dist[u]
+          if (du > dist[far]) far = u
+          for (let e = head[u]; e !== -1; e = nxt[e]) {
+            const v = to[e]
+            if (dist[v] < 0) { dist[v] = du + wt[e]; q[t++] = v }
+          }
+        }
+        return [far, dist[far]]
+      }
+      return bfs(bfs(1)[0])[1]
+    },
+    small: r => {
+      const n = r(1, 12)
+      const perm = list(n, i => i + 1)
+      for (let i = n - 1; i > 0; i--) { const j = r(0, i); [perm[i], perm[j]] = [perm[j], perm[i]] }
+      const es = list(n - 1, i => {
+        const u = perm[r(0, i)], v = perm[i + 1]
+        return r(0, 1) ? [u, v, r(1, 20)] : [v, u, r(1, 20)]
+      })
+      return join([n, ...es])
+    },
+    large: r => {
+      const n1 = 100_000
+      const perm = list(n1, i => i + 1)
+      for (let i = n1 - 1; i > 0; i--) { const j = r(0, i); [perm[i], perm[j]] = [perm[j], perm[i]] }
+      const es1 = list(n1 - 1, i => [perm[r(Math.max(0, i - 15), i)], perm[i + 1], r(1, 1_000_000_000)])
+      const n2 = 80_000
+      const es2 = list(n2 - 1, i => [i + 1, i + 2, 1_000_000_000])
+      return [join([n1, ...es1]), join([n2, ...es2])]
+    }
+  },
+  '09-primality-64': {
+    solve(input) {
+      const tokens = input.trim().split(/\s+/)
+      const t = Number(tokens[0]), out = Array(t)
+      const bases = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n]
+      const modPow = (base, exp, mod) => {
+        let res = 1n, b = base % mod, e = exp
+        while (e > 0n) {
+          if (e & 1n) res = (res * b) % mod
+          b = (b * b) % mod
+          e >>= 1n
+        }
+        return res
+      }
+      const isPrime = n => {
+        if (n < 2n) return false
+        for (const p of bases) {
+          if (n === p) return true
+          if (n % p === 0n) return false
+        }
+        let d = n - 1n, s = 0
+        while ((d & 1n) === 0n) { d >>= 1n; s++ }
+        for (const a of bases) {
+          let x = modPow(a, d, n)
+          if (x === 1n || x === n - 1n) continue
+          let witness = true
+          for (let r = 1; r < s; r++) {
+            x = (x * x) % n
+            if (x === n - 1n) { witness = false; break }
+          }
+          if (witness) return false
+        }
+        return true
+      }
+      for (let i = 0; i < t; i++) out[i] = isPrime(BigInt(tokens[1 + i])) ? 'YES' : 'NO'
+      return out.join('\n')
+    },
+    small: r => {
+      const t = r(2, 12)
+      return join([t, ...list(t, () => r(1, 1_000))])
+    },
+    large: r => {
+      const tricky = [
+        '1', '2', '3', '4', '561', '1105', '1729', '2047', '2465', '2821', '6601', '8911', '41041',
+        '1373653', '25326001', '3215031751', '2152302898747', '3474749660383', '341550071728321',
+        '999999874000003969', '999999866000004473', '999999999999999989', '999999999999999967',
+        '999999999999999947', '1000000000000000000'
+      ]
+      const rest = list(2_000 - tricky.length, i => {
+        if (i % 5 === 0) return (BigInt(r(1, 999_999_999)) * 1_000_000_000n + BigInt(r(0, 499_999_999)) * 2n + 1n).toString()
+        const hi = BigInt(r(0, 999_999_999)) * 1_000_000_000n + BigInt(r(1, 999_999_999))
+        return (hi > 1_000_000_000_000_000_000n ? 1_000_000_000_000_000_000n : hi).toString()
+      })
+      return [join([2_000, ...tricky, ...rest])]
+    }
+  },
+  '10-longest-palindrome': {
+    solve(input) {
+      const s = input.trim(), n = s.length
+      const m = 2 * n + 3
+      const t = new Uint16Array(m)
+      t[0] = 1
+      t[m - 1] = 2
+      for (let i = 0; i < n; i++) {
+        t[2 * i + 1] = 3
+        t[2 * i + 2] = s.charCodeAt(i)
+      }
+      t[2 * n + 1] = 3
+      const p = new Int32Array(m)
+      let c = 0, r = 0, best = 1
+      for (let i = 1; i < m - 1; i++) {
+        const mir = 2 * c - i
+        if (i < r) p[i] = Math.min(r - i, p[mir])
+        while (t[i + 1 + p[i]] === t[i - 1 - p[i]]) p[i]++
+        if (i + p[i] > r) { c = i; r = i + p[i] }
+        if (p[i] > best) best = p[i]
+      }
+      return best
+    },
+    small: r => {
+      const n = r(1, 20), alpha = r(2, 4)
+      return list(n, () => String.fromCharCode(97 + r(0, alpha - 1))).join('')
+    },
+    large: r => {
+      const s1 = 'a'.repeat(100_000)
+      const chars = list(100_000, () => String.fromCharCode(97 + r(0, 25)))
+      const halfOdd = list(20_000, () => String.fromCharCode(97 + r(0, 25)))
+      for (let i = 0; i < 20_000; i++) {
+        chars[5_000 + i] = halfOdd[i]
+        chars[45_000 - i] = halfOdd[i]
+      }
+      const halfEven = list(20_000, () => String.fromCharCode(97 + r(0, 25)))
+      for (let i = 0; i < 20_000; i++) {
+        chars[52_000 + i] = halfEven[i]
+        chars[91_999 - i] = halfEven[i]
+      }
+      return [s1, chars.join('')]
+    }
   }
 }
 

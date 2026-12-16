@@ -85,9 +85,9 @@ test('100% of taught lessons across Chapters 00-11 have a judge-backed coding dr
   }
 })
 
-test('course reaches at least 90 unique judge-backed coding drills', () => {
+test('course reaches at least 100 unique judge-backed coding drills', () => {
   const totalDrills = drills.length
-  assert.ok(totalDrills >= 90, `expected at least 90 coding drills, got ${totalDrills}`)
+  assert.ok(totalDrills >= 100, `expected at least 100 coding drills, got ${totalDrills}`)
   const ids = drills.map(drill => drill.id)
   assert.equal(new Set(ids).size, totalDrills, 'duplicate drill id found')
   for (const drill of drills) {

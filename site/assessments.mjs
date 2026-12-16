@@ -367,6 +367,43 @@ int main() {
 `
     },
     {
+      id: '01-2d-diff',
+      afterNote: 'prefix_sums_and_diff_arrays.md',
+      title: 'Drill 7: 2D Difference Array Offline Rectangle Additions',
+      difficulty: 'Challenge',
+      task: 'Start with an R × C grid of zeros (1 ≤ R, C, R · C ≤ 100,000). Read R, C, and Q (0 ≤ Q ≤ 50,000), followed by Q lines each containing five 1-based integers r₁ c₁ r₂ c₂ v (1 ≤ r₁ ≤ r₂ ≤ R, 1 ≤ c₁ ≤ c₂ ≤ C, −10⁷ ≤ v ≤ 10⁷), adding v to every cell (r, c) with r₁ ≤ r ≤ r₂ and c₁ ≤ c ≤ c₂. After all updates, print two space-separated 64-bit integers: the maximum cell value in the grid and the sum of all R · C cells.',
+      cases: [
+        tc('Overlapping rectangle updates', '3 4 2\n1 1 2 3 5\n2 2 3 4 -2', '5 18'),
+        tc('Zero updates leaves all zeros', '2 3 0', '0 0'),
+        tc('All-negative final grid', '2 2 2\n1 1 2 2 -5\n2 2 2 2 -3', '-5 -23'),
+        tc('Single-cell point updates', '3 3 3\n1 1 1 1 7\n3 3 3 3 7\n2 2 2 2 -4', '7 10'),
+        tc('Full-grid cancellation', '2 4 2\n1 1 2 4 10000000\n1 1 2 4 -10000000', '0 0'),
+        tc('1 x N thin strip with 64-bit values', '1 4 3\n1 1 1 4 10000000\n1 2 1 3 10000000\n1 2 1 2 10000000', '30000000 70000000'),
+        tc('1 x 1 single cell grid', '1 1 2\n1 1 1 1 10000000\n1 1 1 1 -3', '9999997 9999997')
+      ],
+      hints: [
+        'Allocate a (R + 2) × (C + 2) difference grid initialized to 0 (dynamically sized for R and C, since R or C can be up to 100,000 when the other is 1).',
+        'For each update (r₁, c₁, r₂, c₂, v), apply four O(1) corners: diff[r₁][c₁] += v, diff[r₁][c₂ + 1] -= v, diff[r₂ + 1][c₁] -= v, and diff[r₂ + 1][c₂ + 1] += v.',
+        'Reconstruct every cell via 2D prefix sums diff[r][c] += diff[r - 1][c] + diff[r][c - 1] - diff[r - 1][c - 1], initializing the maximum to cell (1, 1) (not 0, since every cell can be negative) and accumulating the total sum in 64-bit integers.'
+      ],
+      pythonStarter: pyBase + 'R, C, Q = map(int, input().split())\ndiff = [[0] * (C + 2) for _ in range(R + 2)]\nfor _ in range(Q):\n    r1, c1, r2, c2, v = map(int, input().split())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int R, C, Q;
+    cin >> R >> C >> Q;
+    vector<vector<long long>> diff(R + 2, vector<long long>(C + 2, 0));
+    for (int i = 0; i < Q; i++) {
+        int r1, c1, r2, c2;
+        long long v;
+        cin >> r1 >> c1 >> r2 >> c2 >> v;
+        diff[r1][c1] += v;
+    }
+}
+`
+    },
+    {
       id: '01-backtrack',
       afterNote: 'complete_search_and_backtracking.md',
       title: 'Drill 4: Blocked N-Queens Count',
@@ -533,6 +570,38 @@ int main() {
     cin >> n >> k;
     vector<long long> a(n);
     for (int i = 0; i < n; i++) cin >> a[i];
+}
+`
+    },
+    {
+      id: '02-max-min-dist',
+      afterNote: 'binary_search_templates.md',
+      title: 'Drill 6: Maximize Minimum Distance Between K Points',
+      difficulty: 'Core',
+      task: 'Read n and k (2 ≤ k ≤ n ≤ 100,000), followed by n integer coordinates x₁..xₙ (0 ≤ xᵢ ≤ 10¹², unsorted, duplicates allowed). Select k of the n positions so that the minimum distance between any two selected positions is as large as possible, and print that maximum possible minimum distance.',
+      cases: [
+        tc('Classic Aggressive Cows example', '5 3\n1 2 8 4 9', '3'),
+        tc('Place at extreme ends (k = 2)', '4 2\n10 1 100 50', '99'),
+        tc('Place all points (k = n)', '4 4\n2 10 5 20', '3'),
+        tc('Duplicate coordinates force distance 0', '4 4\n7 7 10 20', '0'),
+        tc('All coordinates identical', '3 2\n5 5 5', '0'),
+        tc('64-bit coordinates up to 10^12', '4 3\n0 1000000000000 400000000000 900000000000', '400000000000'),
+        tc('Evenly spaced points', '6 3\n0 10 20 30 40 50', '20')
+      ],
+      hints: [
+        'Sort the coordinates x ascending first. For a fixed candidate minimum distance D, check feasibility greedily: always place the first point at x[0], and place each subsequent point at the earliest x[i] with x[i] - last >= D.',
+        'Feasibility is monotonic: if D is achievable, every smaller distance is also achievable. Binary search for the largest feasible D in [0, x[n - 1] - x[0]].',
+        'Use the upper-mid formula mid = lo + (hi - lo + 1) / 2 (with 64-bit long long in C++) so the loop never stalls when hi == lo + 1.'
+      ],
+      pythonStarter: pyBase + 'n, k = map(int, input().split())\nx = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, k;
+    cin >> n >> k;
+    vector<long long> x(n);
+    for (int i = 0; i < n; i++) cin >> x[i];
 }
 `
     },
@@ -725,6 +794,38 @@ using namespace std;
 int main() {
     int n, k;
     cin >> n >> k;
+    vector<long long> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+}
+`
+    },
+    {
+      id: '03-shortest-cover',
+      afterNote: 'sliding_window_templates.md',
+      title: 'Drill 5: Shortest Subarray Containing All Distinct Elements',
+      difficulty: 'Core',
+      task: 'Read n (1 ≤ n ≤ 100,000), followed by n integers a₁..aₙ (−10⁹ ≤ aᵢ ≤ 10⁹). Let D be the total number of distinct values appearing in the array. Find and print the minimum length of a contiguous subarray aₗ..aᵣ (1 ≤ l ≤ r ≤ n) that contains all D distinct values at least once.',
+      cases: [
+        tc('Shorter cover appears near the end', '7\n1 2 2 3 1 4 2', '4'),
+        tc('All elements identical (D = 1)', '5\n9 9 9 9 9', '1'),
+        tc('All elements distinct (D = n)', '5\n10 20 30 40 50', '5'),
+        tc('Single element array', '1\n-42', '1'),
+        tc('Tight cover in the middle', '8\n3 1 2 1 3 2 1 1', '3'),
+        tc('Negative and 10^9 values', '6\n-1000000000 0 1000000000 0 -1000000000 1000000000', '3'),
+        tc('Rare value only at both ends', '6\n5 1 2 2 1 3', '6')
+      ],
+      hints: [
+        'First compute D, the number of distinct values across the whole array (e.g., via a set or coordinate compression).',
+        'Maintain a variable-size window [l, r] with a frequency map and a counter have of distinct values currently inside [l, r]. Expand r one step at a time, incrementing have whenever freq[a[r]] transitions from 0 to 1.',
+        'Whenever have == D, update ans = min(ans, r - l + 1) and shrink from the left (l++) while have stays equal to D. Each pointer moves at most n times.'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
     vector<long long> a(n);
     for (int i = 0; i < n; i++) cin >> a[i];
 }
@@ -1050,6 +1151,51 @@ int main() {
 `
     },
     {
+      id: '05-segtree-gcd',
+      afterNote: 'segment_tree.md',
+      title: 'Drill 12: Point Update & Range GCD Queries (Segment Tree)',
+      difficulty: 'Challenge',
+      task: 'Read n and q (1 ≤ n, q ≤ 100,000), then n positive 64-bit integers a₁..aₙ (1 ≤ aᵢ ≤ 10¹⁸), followed by q queries: "1 i x" sets aᵢ = x (1 ≤ i ≤ n, 1 ≤ x ≤ 10¹⁸); "2 l r" prints gcd(aₗ, aₗ₊₁, ..., aᵣ) (1 ≤ l ≤ r ≤ n, 1-based).',
+      cases: [
+        tc('Basic range GCDs and updates', '5 5\n12 18 24 30 6\n2 1 3\n2 2 4\n1 3 9\n2 1 3\n2 1 5', '6\n6\n3\n3'),
+        tc('Coprime element drops range GCD to 1', '4 3\n10 20 30 40\n2 1 4\n1 2 7\n2 1 4', '10\n1'),
+        tc('Single-element array and update', '1 3\n42\n2 1 1\n1 1 99\n2 1 1', '42\n99'),
+        tc('64-bit multiples up to 10^18', '3 4\n600000000000000000 900000000000000000 1000000000000000000\n2 1 2\n2 1 3\n1 3 300000000000000000\n2 1 3', '300000000000000000\n100000000000000000\n300000000000000000'),
+        tc('Replacing element restores large GCD', '4 3\n15 7 30 45\n2 1 4\n1 2 60\n2 1 4', '1\n15'),
+        tc('Single-index queries across array', '4 4\n14 21 28 35\n2 1 1\n2 2 3\n1 3 42\n2 2 3', '14\n7\n21'),
+        tc('Large coprime 64-bit primes', '2 3\n999999999999999989 999999999999999989\n2 1 2\n1 2 999999999999999967\n2 1 2', '999999999999999989\n1')
+      ],
+      hints: [
+        'GCD is associative and commutative with identity element 0 (since gcd(x, 0) = x), making it a clean monoid for a segment tree.',
+        'Build an iterative segment tree of size 2 · N storing 64-bit integers (long long in C++): each parent holds std::gcd(tree[2 * p], tree[2 * p + 1]) (or math.gcd in Python).',
+        'A point update climbs O(log n) ancestors and a range query merges O(log n) disjoint segments; with 64-bit values, each operation runs in O(log n + log max(a)) amortized time.'
+      ],
+      pythonStarter: pyBase + 'import math\nn, q = map(int, input().split())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, q;
+    cin >> n >> q;
+    vector<long long> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+
+    for (int qi = 0; qi < q; qi++) {
+        int type;
+        cin >> type;
+        if (type == 1) {
+            int i;
+            long long x;
+            cin >> i >> x;
+        } else {
+            int l, r;
+            cin >> l >> r;
+        }
+    }
+}
+`
+    },
+    {
       id: '05-mono-nge',
       afterNote: 'monotonic_stack_and_queue.md',
       title: 'Drill 4: Next Greater Element (Monotonic Stack)',
@@ -1357,6 +1503,40 @@ int main() {
 `
     },
     {
+      id: '06-knapsack-large-w',
+      afterNote: '01_knapsack_and_subsets.md',
+      title: 'Drill 13: 0/1 Knapsack with Huge Capacity (Value-Indexed DP)',
+      difficulty: 'Challenge',
+      task: 'Read n and W (1 ≤ n ≤ 100, 1 ≤ W ≤ 10⁹), followed by n lines each containing two integers wᵢ and vᵢ (1 ≤ wᵢ ≤ 10⁹, 1 ≤ vᵢ ≤ 1,000) — the weight and value of item i. Select a subset of items with total weight at most W to maximize total value, and print that maximum value.',
+      cases: [
+        tc('Classic AtCoder Knapsack 2 example', '3 8\n3 30\n4 50\n5 60', '90'),
+        tc('Huge capacity W = 10^9', '3 1000000000\n600000000 500\n500000000 400\n400000000 350', '850'),
+        tc('Every item exceeds capacity W', '3 10\n11 100\n50 200\n1000000000 1000', '0'),
+        tc('All items fit within W', '4 1000000000\n200000000 100\n200000000 200\n200000000 300\n200000000 400', '1000'),
+        tc('Greedy value-to-weight ratio trap', '3 100\n60 65\n50 50\n50 50', '100'),
+        tc('Single item exact capacity fit', '1 1000000000\n1000000000 777', '777'),
+        tc('Tight subset combination', '5 15\n12 4\n2 2\n1 2\n1 1\n4 10', '15')
+      ],
+      hints: [
+        'Indexing DP by weight dp[w] is impossible when W ≤ 10⁹, but the total value V = ∑ vᵢ is at most 100 × 1,000 = 100,000.',
+        'Invert the state: let dp[val] = minimum total weight needed to achieve total value exactly val, initialized to INF (> W) with dp[0] = 0.',
+        'For each item (w, v), iterate val backwards from V down to v and set dp[val] = min(dp[val], dp[val - v] + w) using 64-bit weights. The answer is the largest val with dp[val] ≤ W.'
+      ],
+      pythonStarter: pyBase + 'n, W = map(int, input().split())\nitems = [tuple(map(int, input().split())) for _ in range(n)]\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    long long W;
+    cin >> n >> W;
+    vector<long long> w(n);
+    vector<int> v(n);
+    for (int i = 0; i < n; i++) cin >> w[i] >> v[i];
+}
+`
+    },
+    {
       id: '06-grid-paths',
       afterNote: 'grid_and_paths_dp.md',
       title: 'Drill 2: Count Open Grid Paths',
@@ -1586,6 +1766,42 @@ int main() {
     vector<vector<long long>> cost(n, vector<long long>(n));
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < n; j++) cin >> cost[i][j];
+    }
+}
+`
+    },
+    {
+      id: '06-sos-dp',
+      afterNote: 'bitmask_dp.md',
+      title: 'Drill 14: Sum Over Subsets (SOS DP)',
+      difficulty: 'Challenge',
+      task: 'Read B and Q (1 ≤ B ≤ 18, 1 ≤ Q ≤ 50,000), followed by 2^B integers a₀, a₁, ..., a_{2^B − 1} (−10⁹ ≤ aₘ ≤ 10⁹), followed by Q lines each containing a mask qᵢ (0 ≤ qᵢ < 2^B). Define F[m] = ∑_{s ⊆ m} aₛ (sum over all masks s with (s & m) = s). For each query qᵢ, print F[qᵢ] on its own line in 64-bit arithmetic.',
+      cases: [
+        tc('B = 2 all four masks', '2 4\n1 2 3 4\n0\n1\n2\n3', '1\n3\n4\n10'),
+        tc('B = 3 mixed subset queries', '3 5\n5 -2 4 1 10 -3 2 7\n0\n3\n5\n6\n7', '5\n8\n10\n21\n24'),
+        tc('B = 1 smallest bit width', '1 2\n100 -40\n0\n1', '100\n60'),
+        tc('Negative values and cancellations', '2 3\n10 -10 -10 10\n1\n2\n3', '0\n0\n0'),
+        tc('64-bit sums with ±10^9 entries', '3 2\n1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000\n7\n5', '8000000000\n4000000000'),
+        tc('Sparse non-zero masks', '3 4\n0 0 0 0 9 0 0 0\n3\n4\n5\n7', '0\n9\n9\n9')
+      ],
+      hints: [
+        'Iterating over all submasks of every mask takes O(3^B), which is ~3.9 × 10⁸ for B = 18 — too slow. SOS DP computes all F[m] in O(B · 2^B) time.',
+        'Start with F[m] = a[m] for all 0 ≤ m < 2^B. Process bit positions b = 0, 1, ..., B − 1 one by one so that after stage b, F[m] sums all submasks differing from m only in bits 0..b.',
+        'In stage b, for every mask m with bit b set (m & (1 << b)), do F[m] += F[m ^ (1 << b)] using 64-bit integers. Then answer each query qᵢ in O(1) as F[qᵢ].'
+      ],
+      pythonStarter: pyBase + 'B, Q = map(int, input().split())\na = list(map(int, input().split()))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int B, Q;
+    cin >> B >> Q;
+    int sz = 1 << B;
+    vector<long long> f(sz);
+    for (int i = 0; i < sz; i++) cin >> f[i];
+    for (int i = 0; i < Q; i++) {
+        int q;
+        cin >> q;
     }
 }
 `
@@ -1908,6 +2124,49 @@ int main() {
 `
     },
     {
+      id: '07-floyd-apsp',
+      afterNote: 'shortest_path_bellman_floyd.md',
+      title: 'Drill 13: All-Pairs Shortest Paths (Floyd-Warshall)',
+      difficulty: 'Core',
+      task: 'Read n, m, and q (1 ≤ n ≤ 250, 0 ≤ m ≤ 50,000, 1 ≤ q ≤ 50,000), followed by m undirected weighted edges (u, v, w) with 1 ≤ u, v ≤ n and 1 ≤ w ≤ 10⁹ (parallel edges and self-loops may appear), followed by q lines each containing a query pair (u, v). For each query, print the shortest distance between u and v in 64-bit arithmetic, or −1 if no path connects them.',
+      cases: [
+        tc('Basic undirected shortest paths', '4 4 4\n1 2 5\n2 3 3\n1 3 10\n3 4 2\n1 3\n1 4\n2 4\n2 2', '8\n10\n5\n0'),
+        tc('Parallel edges and self-loop', '3 5 3\n1 2 10\n1 2 3\n2 3 4\n1 1 5\n2 3 9\n1 3\n1 1\n3 1', '7\n0\n7'),
+        tc('Disconnected components', '4 2 4\n1 2 7\n3 4 9\n1 2\n1 3\n3 4\n4 2', '7\n-1\n9\n-1'),
+        tc('64-bit chain exceeding 32-bit int', '4 3 2\n1 2 1000000000\n2 3 1000000000\n3 4 1000000000\n1 4\n2 4', '3000000000\n2000000000'),
+        tc('Single vertex with zero edges', '1 0 1\n1 1', '0'),
+        tc('Multi-hop shortcut beats direct edge', '4 5 2\n1 4 100\n1 2 1\n2 3 1\n3 4 1\n1 3 50\n1 4\n1 3', '3\n2')
+      ],
+      hints: [
+        'Initialize dist[i][j] = INF (e.g., 10¹⁸) for i != j and dist[i][i] = 0. When reading each undirected edge (u, v, w), use min(dist[u][v], w) and min(dist[v][u], w) so heavier parallel edges or self-loops never overwrite a shorter distance.',
+        'Place the intermediate vertex k in the OUTERMOST loop: for k in 1..n, for i in 1..n, for j in 1..n, relax dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]).',
+        'After the O(n³) precomputation, answer each of the q queries in O(1), printing -1 whenever dist[u][v] == INF.'
+      ],
+      pythonStarter: pyBase + 'n, m, q = map(int, input().split())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m, q;
+    cin >> n >> m >> q;
+    const long long INF = (long long)4e18;
+    vector<vector<long long>> dist(n + 1, vector<long long>(n + 1, INF));
+    for (int i = 1; i <= n; i++) dist[i][i] = 0;
+    for (int i = 0; i < m; i++) {
+        int u, v;
+        long long w;
+        cin >> u >> v >> w;
+        dist[u][v] = min(dist[u][v], w);
+        dist[v][u] = min(dist[v][u], w);
+    }
+    for (int i = 0; i < q; i++) {
+        int u, v;
+        cin >> u >> v;
+    }
+}
+`
+    },
+    {
       id: '07-mst',
       afterNote: 'minimum_spanning_tree.md',
       title: 'Drill 5: Minimum Spanning Tree Weight (Kruskal)',
@@ -2214,6 +2473,44 @@ int main() {
 `
     },
     {
+      id: '08-tree-diameter',
+      afterNote: 'tree_basics_and_euler_tour.md',
+      title: 'Drill 7: Weighted Tree Diameter',
+      difficulty: 'Core',
+      task: 'Read n (1 ≤ n ≤ 100,000), followed by n − 1 lines each containing three integers u, v, w (1 ≤ u, v ≤ n, 1 ≤ w ≤ 10⁹), describing an undirected weighted tree. Print the diameter of the tree — the maximum total weight of a simple path between any two vertices (for n = 1, print 0).',
+      cases: [
+        tc('Branching weighted tree', '5\n1 2 3\n1 3 4\n3 4 2\n3 5 6', '13'),
+        tc('Single vertex tree', '1', '0'),
+        tc('Two vertices single edge', '2\n1 2 1000000000', '1000000000'),
+        tc('Diameter does not pass through vertex 1', '6\n1 2 1\n2 3 10\n2 4 10\n3 5 5\n4 6 7', '32'),
+        tc('Star tree picks two heaviest arms', '5\n1 2 5\n1 3 12\n1 4 8\n1 5 20', '32'),
+        tc('64-bit chain exceeding 32-bit int', '4\n1 2 1000000000\n2 3 1000000000\n3 4 1000000000', '3000000000'),
+        tc('Unordered edge endpoints', '5\n5 3 9\n4 2 7\n2 1 3\n3 2 4', '20')
+      ],
+      hints: [
+        'Because every edge weight is positive, the classic two-pass theorem holds: run BFS/DFS from any vertex (say 1) to find a farthest vertex A — A is guaranteed to be one endpoint of a diameter.',
+        'Run a second BFS/DFS starting from A and take the maximum distance from A to any vertex B; that distance is the exact tree diameter.',
+        'Use 64-bit integers (long long in C++) since paths can sum to nearly 10¹⁴, and use iterative BFS/DFS in Python so a chain of 100,000 vertices never hits the recursion limit.'
+      ],
+      pythonStarter: pyBase + 'n = int(input())\nadj = [[] for _ in range(n + 1)]\nfor _ in range(n - 1):\n    u, v, w = map(int, input().split())\n    adj[u].append((v, w))\n    adj[v].append((u, w))\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<vector<pair<int, long long>>> adj(n + 1);
+    for (int i = 0; i < n - 1; i++) {
+        int u, v;
+        long long w;
+        cin >> u >> v >> w;
+        adj[u].push_back({v, w});
+        adj[v].push_back({u, w});
+    }
+}
+`
+    },
+    {
       id: '08-kth-ancestor',
       afterNote: 'binary_lifting_lca.md',
       title: 'Drill 2: K-th Ancestor Queries (Binary Lifting)',
@@ -2503,6 +2800,40 @@ int main() {
 `
     },
     {
+      id: '09-primality-64',
+      afterNote: 'primes_and_sieve.md',
+      title: 'Drill 12: Deterministic 64-Bit Primality Testing (Miller-Rabin)',
+      difficulty: 'Challenge',
+      task: 'Read T (1 ≤ T ≤ 2,000), followed by T lines each containing an integer n (1 ≤ n ≤ 10¹⁸). For each integer n, print "YES" if n is prime, or "NO" otherwise.',
+      cases: [
+        tc('Small primes and composites', '6\n1\n2\n3\n4\n17\n25', 'NO\nYES\nYES\nNO\nYES\nNO'),
+        tc('Carmichael numbers defeat Fermat test', '4\n561\n1105\n1729\n2821', 'NO\nNO\nNO\nNO'),
+        tc('Strong pseudoprimes to small bases', '3\n2047\n3215031751\n341550071728321', 'NO\nNO\nNO'),
+        tc('Large 64-bit primes near 10^18', '3\n1000000007\n999999999999999989\n999999999999999967', 'YES\nYES\nYES'),
+        tc('64-bit semiprimes near 10^18', '3\n999999874000003969\n999999999999999999\n1000000000000000000', 'NO\nNO\nNO'),
+        tc('Mersenne primes and composites', '4\n31\n127\n8191\n2047', 'YES\nYES\nYES\nNO'),
+        tc('Single prime 2^31 - 1', '1\n2147483647', 'YES')
+      ],
+      hints: [
+        'Write n − 1 = d · 2^s with d odd. For a witness base a, compute x = a^d mod n; if x == 1 or x == n − 1, n passes base a. Otherwise square x up to s − 1 times and check if x ever hits n − 1.',
+        'For all 64-bit integers (< 2⁶⁴), testing the 7 bases {2, 325, 9375, 28178, 450775, 9780504, 1795265022} — or the 12 prime bases {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37} — is 100% deterministic (skip any base with a % n == 0).',
+        'In C++, compute (a * b) % n using __int128_t (or unsigned __int128) so 64-bit modular multiplication never overflows; in Python, pow(a, d, n) handles arbitrary precision natively.'
+      ],
+      pythonStarter: pyBase + 't = int(input())\nfor _ in range(t):\n    n = int(input())\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int t;
+    cin >> t;
+    for (int i = 0; i < t; i++) {
+        long long n;
+        cin >> n;
+    }
+}
+`
+    },
+    {
       id: '09-modpow',
       afterNote: 'modular_arithmetic_and_combinatorics.md',
       title: 'Drill 3: Fast Modular Exponentiation',
@@ -2769,6 +3100,36 @@ int main() {
         int l1, r1, l2, r2;
         cin >> l1 >> r1 >> l2 >> r2;
     }
+}
+`
+    },
+    {
+      id: '10-longest-palindrome',
+      afterNote: 'polynomial_rolling_hash.md',
+      title: 'Drill 8: Longest Palindromic Substring Length',
+      difficulty: 'Challenge',
+      task: 'Read a non-empty lowercase English string S (1 ≤ |S| ≤ 100,000). Print the length of the longest palindromic substring of S.',
+      cases: [
+        tc('Odd-length palindrome inside string', 'babad', '3'),
+        tc('Even-length palindrome inside string', 'cbbd', '2'),
+        tc('Whole string is a palindrome', 'racecar', '7'),
+        tc('Single character string', 'z', '1'),
+        tc('All distinct characters', 'abcdefg', '1'),
+        tc('All identical characters', 'aaaaaaaaaa', '10'),
+        tc('Longer even palindrome beats odd one', 'abacdfgdcabaabbaab', '8')
+      ],
+      hints: [
+        'A palindrome of length L ≥ 3 contains a palindrome of length L − 2, so odd lengths and even lengths are each monotonic. With forward and reverse rolling hashes, you can test any candidate length L in O(n) and binary search separately on odd and even lengths in O(n log n).',
+        'Alternatively, Manacher’s algorithm runs in O(n): insert "#" separators between characters (and distinct sentinels "^" and "$" at the ends) so every odd and even palindrome becomes odd-centered.',
+        'In Manacher, maintain the rightmost palindrome [c - r, c + r]: initialize p[i] = min(r - i, p[2*c - i]) when i < r, expand around i, update (c, r), and take max(p[i]).'
+      ],
+      pythonStarter: pyBase + 's = input().strip()\n',
+      cppStarter: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    cin >> s;
 }
 `
     },
