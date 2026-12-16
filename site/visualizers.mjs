@@ -354,6 +354,74 @@ export const PRESETS = {
     { n: 5, start: 0, edges: [[0, 1, 6], [0, 2, 7], [1, 2, 8], [1, 3, -4], [2, 3, 9], [2, 4, -3], [3, 4, 7], [4, 1, -2]] },
     { n: 4, start: 0, edges: [[0, 1, 5], [0, 2, 4], [2, 1, -3], [1, 3, 2], [2, 3, 6]] },
     { n: 4, start: 0, edges: [[0, 1, 2], [1, 2, 3], [2, 3, -7], [3, 1, 2]] }
+  ],
+  tree_basics_and_euler_tour: [
+    { parent: [-1, 0, 0, 1, 1, 2, 2], query: 1 },
+    { parent: [-1, 0, 0, 1, 3, 3, 2], query: 3 },
+    { parent: [-1, 0, 1, 1, 2, 4, 0], query: 2 }
+  ],
+  gcd_extended_euclidean: [
+    { a: 30, b: 18 },
+    { a: 35, b: 15 },
+    { a: 17, b: 5 }
+  ],
+  primes_and_sieve: [
+    { n: 25 },
+    { n: 30 },
+    { n: 20 }
+  ],
+  modular_arithmetic_and_combinatorics: [
+    { a: 3, b: 13, m: 100 },
+    { a: 2, b: 10, m: 1000 },
+    { a: 7, b: 11, m: 13 }
+  ],
+  bitwise_operations: [
+    { mask: 21 },
+    { mask: 26 },
+    { mask: 11 }
+  ],
+  chinese_remainder_and_lucas: [
+    { r1: 2, m1: 3, r2: 3, m2: 5 },
+    { r1: 1, m1: 4, r2: 3, m2: 6 },
+    { r1: 1, m1: 4, r2: 2, m2: 6 }
+  ],
+  floating_point_and_randomness: [
+    {
+      A: [[1, 2, 0], [0, 1, 3], [2, 0, 1]],
+      B: [[2, 1, 0], [1, 0, 2], [0, 3, 1]],
+      C: [[4, 1, 4], [1, 8, 5], [4, 5, 1]],
+      r: [1, 1, 0],
+      corrupt: [1, 1]
+    },
+    {
+      A: [[1, 2, 1], [0, 1, 2], [2, 1, 0]],
+      B: [[1, 0, 2], [2, 1, 0], [0, 1, 1]],
+      C: [[5, 3, 3], [2, 3, 2], [4, 1, 4]],
+      r: [1, 0, 1],
+      corrupt: null
+    },
+    {
+      A: [[2, 1, 0], [1, 0, 1], [0, 2, 1]],
+      B: [[1, 2, 1], [0, 1, 2], [2, 0, 1]],
+      C: [[2, 5, 4], [3, 2, 2], [2, 2, 6]],
+      r: [0, 1, 1],
+      corrupt: [2, 2]
+    }
+  ],
+  polynomial_rolling_hash: [
+    { text: 'abracadabra', q1: [0, 3], q2: [7, 10], base: 31, mod: 1009 },
+    { text: 'abacabad', q1: [0, 2], q2: [4, 6], base: 31, mod: 1009 },
+    { text: 'algorithm', q1: [0, 2], q2: [4, 6], base: 31, mod: 1009 }
+  ],
+  constructive_algorithms: [
+    { n: 5 },
+    { n: 3 },
+    { n: 6 }
+  ],
+  game_theory_nim: [
+    { piles: [3, 4, 5] },
+    { piles: [5, 7, 9] },
+    { piles: [3, 5, 6] }
   ]
 }
 
@@ -417,7 +485,17 @@ export const presetLabels = {
   grid_and_paths_dp: (preset, index) => ['4×4 grid · 2 walls', '3×5 grid · center wall', '3×3 open grid'][index] ?? preset.grid.length + '×' + preset.grid[0].length + ' grid',
   tree_dp: (_, index) => ['7-node binary tree (MWIS)', '6-node branched tree', '6-node weighted path'][index] ?? 'Weighted tree',
   graph_traversal_bfs_dfs: (_, index) => ['7 nodes · 4 BFS waves', '6 nodes · cross-edge skip', '6 nodes · disconnected pair'][index] ?? 'Unweighted graph',
-  shortest_path_bellman_floyd: (_, index) => ['5 nodes · negative edges (CLRS)', '4 nodes · early convergence', '4 nodes · negative cycle!'][index] ?? 'Directed weighted graph'
+  shortest_path_bellman_floyd: (_, index) => ['5 nodes · negative edges (CLRS)', '4 nodes · early convergence', '4 nodes · negative cycle!'][index] ?? 'Directed weighted graph',
+  tree_basics_and_euler_tour: (preset, index) => ['7-node binary tree · subtree(1)', '7-node branched · subtree(3)', '7-node deep branch · subtree(2)'][index] ?? 'n=' + preset.parent.length + ' · subtree(' + preset.query + ')',
+  gcd_extended_euclidean: preset => 'gcd(' + preset.a + ', ' + preset.b + ') · Bezout',
+  primes_and_sieve: preset => 'primes up to N = ' + preset.n,
+  modular_arithmetic_and_combinatorics: preset => preset.a + '^' + preset.b + ' mod ' + preset.m,
+  bitwise_operations: preset => 'mask = ' + preset.mask + ' (' + preset.mask.toString(2) + '₂)',
+  chinese_remainder_and_lucas: (preset, index) => ['coprime: x≡2(3), x≡3(5)', 'non-coprime valid: mod 4 & 6', 'incompatible: mod 4 & 6 (no sol)'][index] ?? 'x≡' + preset.r1 + '(' + preset.m1 + '), ' + preset.r2 + '(' + preset.m2 + ')',
+  floating_point_and_randomness: (_, index) => ['corrupted C[1][1] caught', 'exact AB = C verified', 'corrupted C[2][2] caught'][index] ?? '3×3 Freivalds check',
+  polynomial_rolling_hash: (preset, index) => ['"abracadabra": "abra" == "abra"', '"abacabad": "aba" == "aba"', '"algorithm": "alg" != "rit"'][index] ?? '"' + preset.text + '"',
+  constructive_algorithms: (preset, index) => ['n = 5 (evens then odds)', 'n = 3 (impossible!)', 'n = 6 (evens then odds)'][index] ?? 'n = ' + preset.n,
+  game_theory_nim: (preset, index) => ['piles [3, 4, 5] (XOR=2, win)', 'piles [5, 7, 9] (XOR=11, win)', 'piles [3, 5, 6] (XOR=0, lose)'][index] ?? 'piles [' + preset.piles.join(', ') + ']'
 }
 
 export default { SVG_NS, Frames, splitNumbers, clampPreset, formatVars, SPEEDS, speedOf, svg, cell, label, viewFrame, drawArray, PRESETS, presetLabels }
@@ -11854,6 +11932,1951 @@ export function renderBellmanFord(g, frame) {
   return { width: totalW, height: footY + 14 }
 }
 
+// ---- lesson: tree_basics_and_euler_tour (DFS Euler Tour: tin / tout Subtree Flattening) ----
+export function parseEulerTourLesson(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length < 1 || parts.length > 2) return undefined
+  const parent = splitNumbers(parts[0])
+  if (!validateRootedTree(parent)) return undefined
+  const n = parent.length
+  let query = Math.min(1, n - 1)
+  if (parts.length === 2) {
+    const q = Number(parts[1])
+    if (!Number.isInteger(q) || q < 0 || q >= n) return undefined
+    query = q
+  }
+  return { parent, query }
+}
+
+export function buildEulerTourLesson(preset) {
+  const parent = preset.parent.slice()
+  const n = parent.length
+  const query = Math.max(0, Math.min(n - 1, preset.query ?? 1))
+  const children = Array.from({ length: n }, () => [])
+  for (let i = 1; i < n; i++) children[parent[i]].push(i)
+  for (let i = 0; i < n; i++) children[i].sort((a, b) => a - b)
+
+  // Compute depths and clean non-overlapping tree layout
+  const depth = new Array(n).fill(0)
+  const leaves = []
+  const dfsLayout = u => {
+    if (!children[u].length) {
+      leaves.push(u)
+      return
+    }
+    for (const c of children[u]) {
+      depth[c] = depth[u] + 1
+      dfsLayout(c)
+    }
+  }
+  dfsLayout(0)
+  const maxDepth = Math.max(0, ...depth)
+  const totalW = 492
+  const marginX = 48
+  const topY = 40
+  const yGap = 46
+  const pos = Array.from({ length: n }, () => [0, 0])
+  leaves.forEach((u, idx) => {
+    const x = leaves.length === 1
+      ? totalW / 2
+      : marginX + (idx / (leaves.length - 1)) * (totalW - 2 * marginX)
+    pos[u] = [x, topY + depth[u] * yGap]
+  })
+  const assignInternal = u => {
+    if (!children[u].length) return pos[u][0]
+    let sum = 0
+    for (const c of children[u]) sum += assignInternal(c)
+    pos[u] = [sum / children[u].length, topY + depth[u] * yGap]
+    return pos[u][0]
+  }
+  assignInternal(0)
+  const treeBottom = topY + maxDepth * yGap + 28
+  const view = { n, parent, children, query, pos, leafCount: leaves.length, totalW, treeBottom }
+
+  const tin = new Array(n).fill(-1)
+  const tout = new Array(n).fill(-1)
+  const tour = new Array(n).fill(null)
+  let timer = 0
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    active: -1,
+    activeEdge: null,
+    timer: 0,
+    tin: tin.slice(),
+    tout: tout.slice(),
+    tour: tour.slice(),
+    subtreeSet: [],
+    vars: { n, timer: 0, query: 'subtree(' + query + ')' },
+    explain: 'Run DFS from root 0: record entry time tin[u] = timer++ into tour[], recurse on children, then close with tout[u] = timer − 1.'
+  })
+
+  const dfs = u => {
+    tin[u] = timer
+    tour[timer] = u
+    timer++
+    frames.push({
+      view,
+      phase: 'enter',
+      active: u,
+      activeEdge: parent[u] >= 0 ? [parent[u], u] : null,
+      timer,
+      tin: tin.slice(),
+      tout: tout.slice(),
+      tour: tour.slice(),
+      subtreeSet: [],
+      vars: { event: 'enter ' + u, ['tin[' + u + ']']: tin[u], ['tour[' + tin[u] + ']']: u, timer },
+      explain: 'Enter node ' + u + ': assign tin[' + u + '] = ' + tin[u] + ', place ' + u + ' at tour[' + tin[u] + '], and advance timer to ' + timer + '.'
+    })
+    for (const c of children[u]) dfs(c)
+    tout[u] = timer - 1
+    frames.push({
+      view,
+      phase: 'exit',
+      active: u,
+      activeEdge: null,
+      timer,
+      tin: tin.slice(),
+      tout: tout.slice(),
+      tour: tour.slice(),
+      subtreeSet: [],
+      vars: { event: 'exit ' + u, ['tin[' + u + ']']: tin[u], ['tout[' + u + ']']: tout[u], size: tout[u] - tin[u] + 1 },
+      explain: 'Exit node ' + u + ': all descendants finished, so tout[' + u + '] = ' + tout[u] + ' (subtree spans [' + tin[u] + '..' + tout[u] + ']).'
+    })
+  }
+  dfs(0)
+
+  const subtreeNodes = []
+  for (let u = 0; u < n; u++) {
+    if (tin[u] >= tin[query] && tin[u] <= tout[query]) subtreeNodes.push(u)
+  }
+  frames.push({
+    view,
+    phase: 'done',
+    active: query,
+    activeEdge: null,
+    timer,
+    tin: tin.slice(),
+    tout: tout.slice(),
+    tour: tour.slice(),
+    subtreeSet: subtreeNodes.slice(),
+    vars: { query: 'subtree(' + query + ')', range: '[' + tin[query] + '..' + tout[query] + ']', nodes: subtreeNodes.slice() },
+    explain: 'Subtree of node ' + query + ' flattens to one contiguous slice tour[' + tin[query] + '..' + tout[query] + '] = [' + tour.slice(tin[query], tout[query] + 1).join(', ') + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'subtree(' + query + ') = tour[' + tin[query] + '..' + tout[query] + ']',
+    tin: tin.slice(),
+    tout: tout.slice(),
+    tour: tour.slice(),
+    query,
+    subtreeNodes
+  }
+}
+
+export function renderEulerTourLesson(g, frame) {
+  const { n, parent, query, pos, leafCount, totalW, treeBottom } = frame.view
+  const subSet = new Set(frame.subtreeSet ?? [])
+  const radius = 13
+
+  label(g, totalW / 2, 14, 'DFS Euler Tour: tin / tout Subtree Flattening', 'is-muted')
+
+  // Tree edges
+  for (let i = 1; i < n; i++) {
+    const p = parent[i]
+    const isActEdge = frame.activeEdge && frame.activeEdge[0] === p && frame.activeEdge[1] === i
+    const isSubEdge = frame.phase === 'done' && subSet.has(p) && subSet.has(i)
+    g.append(svg('line', {
+      x1: pos[p][0].toFixed(1), y1: pos[p][1].toFixed(1),
+      x2: pos[i][0].toFixed(1), y2: pos[i][1].toFixed(1),
+      stroke: isActEdge || isSubEdge ? '#46c94c' : '#52525b',
+      'stroke-width': isActEdge || isSubEdge ? 2.3 : 1.3
+    }))
+  }
+
+  // Tree nodes
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos[i]
+    const isAct = frame.active === i
+    const isSub = frame.phase === 'done' && subSet.has(i)
+    const visited = frame.tin[i] >= 0
+    const cls = isAct ? ' is-active' : isSub || visited ? ' is-good' : ''
+    g.append(svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: radius, class: 'viz-node' + cls }))
+    label(g, x, y + 3.5, i, 'is-bright')
+
+    const inStr = frame.tin[i] >= 0 ? frame.tin[i] : '·'
+    const outStr = frame.tout[i] >= 0 ? frame.tout[i] : '·'
+    const tag = '[' + inStr + ',' + outStr + ']'
+    const tagCls = isAct ? 'is-bright' : isSub ? 'is-good' : visited ? 'is-good' : 'is-muted'
+    if (leafCount <= 2) {
+      g.append(svg('text', { x: (x + 18).toFixed(1), y: (y + 3.5).toFixed(1), class: 'viz-label ' + tagCls + ' is-left', 'text-anchor': 'start' }, tag))
+    } else {
+      label(g, x, y + 24, tag, tagCls)
+    }
+  }
+
+  // Divider and flattened tour[] array
+  const divY = treeBottom + 6
+  g.append(svg('line', { x1: 18, y1: divY, x2: totalW - 18, y2: divY, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  const arrLabelY = divY + 18
+  label(g, totalW / 2, arrLabelY, 'Flattened tour[] Array (DFS Entry Order)', 'is-bright')
+
+  const stride = Math.min(54, Math.floor((totalW - 44) / n))
+  const cw = stride - 6
+  const startX = Math.round((totalW - (n * stride - 6)) / 2)
+  const arrY = arrLabelY + 20
+
+  for (let t = 0; t < n; t++) {
+    const x = startX + t * stride
+    const v = frame.tour[t]
+    const inSub = frame.phase === 'done' && t >= frame.tin[query] && t <= frame.tout[query]
+    const isJust = frame.phase === 'enter' && v === frame.active
+    let cls = v === null ? 'is-dim' : 'is-alt'
+    if (isJust || (frame.phase === 'done' && v === query)) cls = 'is-active'
+    else if (inSub) cls = 'is-good'
+    else if (frame.phase === 'exit' && v !== null && t >= frame.tin[frame.active] && t <= frame.tout[frame.active]) cls = 'is-window'
+    label(g, x + cw / 2, arrY - 6, 't=' + t, inSub || isJust ? 'is-bright' : 'is-muted')
+    cell(g, x, arrY, cw, 28, v === null ? '·' : v, cls)
+  }
+
+  if (frame.phase === 'done') {
+    const l = frame.tin[query]
+    const r = frame.tout[query]
+    const bx = startX + l * stride - 4
+    const bw = (r - l + 1) * stride + 2
+    g.append(svg('rect', { x: bx, y: arrY - 4, width: bw, height: 36, class: 'viz-outline' }))
+  }
+
+  const footY = arrY + 50
+  const foot = frame.phase === 'done'
+    ? 'subtree(' + query + ') = contiguous range tour[' + frame.tin[query] + '..' + frame.tout[query] + '] (ready for BIT / SegTree)'
+    : 'node badge shows [tin, tout] · every subtree forms one contiguous block in tour[]'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: gcd_extended_euclidean (Extended Euclidean Algorithm: ax + by = gcd) ----
+export function parseExtGcd(text) {
+  const nums = splitNumbers(text)
+  if (nums.length !== 2) return undefined
+  const [a, b] = nums
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < 1 || a > 250 || b > 250) return undefined
+  let x = a
+  let y = b
+  let steps = 0
+  while (y !== 0) { const t = x % y; x = y; y = t; steps++ }
+  if (steps > 8) return undefined
+  return { a, b }
+}
+
+export function buildExtGcd(preset) {
+  const a0 = preset.a
+  const b0 = preset.b
+  const frames = new Frames()
+  const rows = []
+  let a = a0
+  let b = b0
+  while (b !== 0) {
+    const q = Math.floor(a / b)
+    const r = a % b
+    rows.push({ a, b, q, r, x: null, y: null })
+    a = b
+    b = r
+  }
+  const g = a
+  rows.push({ a: g, b: 0, q: null, r: null, x: null, y: null })
+  const view = { a0, b0, g, totalRows: rows.length }
+
+  const cloneRows = count => rows.slice(0, count).map(row => ({ ...row }))
+
+  frames.push({
+    view,
+    phase: 'init',
+    activeRow: -1,
+    childRow: -1,
+    rows: [],
+    vars: { a: a0, b: b0, goal: a0 + 'x + ' + b0 + 'y = gcd' },
+    explain: 'Phase 1 divides (a, b) → (b, a % b) down to (g, 0). Phase 2 substitutes back up to find Bezout integers (x, y) with a·x + b·y = gcd(a, b).'
+  })
+
+  // Phase 1: Forward division steps
+  for (let i = 0; i < rows.length - 1; i++) {
+    const row = rows[i]
+    frames.push({
+      view,
+      phase: 'forward',
+      activeRow: i,
+      childRow: -1,
+      rows: cloneRows(i + 1),
+      vars: { phase: 'forward', a: row.a, b: row.b, q: row.q, r: row.r },
+      explain: 'Forward step #' + i + ': ' + row.a + ' = ' + row.q + ' × ' + row.b + ' + ' + row.r + ' → recurse on (' + row.b + ', ' + row.r + ').'
+    })
+  }
+
+  // Base case
+  const baseIdx = rows.length - 1
+  rows[baseIdx].x = 1
+  rows[baseIdx].y = 0
+  frames.push({
+    view,
+    phase: 'base',
+    activeRow: baseIdx,
+    childRow: -1,
+    rows: cloneRows(rows.length),
+    vars: { phase: 'base case', gcd: g, x: 1, y: 0 },
+    explain: 'Base case (' + g + ', 0): gcd(' + a0 + ', ' + b0 + ') = ' + g + '. Start Bezout back-substitution with x = 1, y = 0 (' + g + '·1 + 0·0 = ' + g + ').'
+  })
+
+  // Phase 2: Backward Bezout substitution
+  for (let i = baseIdx - 1; i >= 0; i--) {
+    const child = rows[i + 1]
+    const cur = rows[i]
+    cur.x = child.y
+    cur.y = child.x - cur.q * child.y
+    frames.push({
+      view,
+      phase: 'backward',
+      activeRow: i,
+      childRow: i + 1,
+      rows: cloneRows(rows.length),
+      vars: { phase: 'backward', step: '#' + i, x: cur.x, y: cur.y, check: cur.a * cur.x + cur.b * cur.y },
+      explain: 'Back-substitute #' + i + ': x = y₁ = ' + cur.x + ', y = x₁ − q·y₁ = ' + child.x + ' − ' + cur.q + '·(' + child.y + ') = ' + cur.y + ' → ' + cur.a + '(' + cur.x + ') + ' + cur.b + '(' + cur.y + ') = ' + g + '.'
+    })
+  }
+
+  const finalX = rows[0].x
+  const finalY = rows[0].y
+  frames.push({
+    view,
+    phase: 'done',
+    activeRow: 0,
+    childRow: -1,
+    rows: cloneRows(rows.length),
+    vars: { gcd: g, x: finalX, y: finalY, verify: a0 + '(' + finalX + ')+' + b0 + '(' + finalY + ')=' + (a0 * finalX + b0 * finalY) },
+    explain: 'Verified Bezout identity: ' + a0 + '·(' + finalX + ') + ' + b0 + '·(' + finalY + ') = ' + g + ' = gcd(' + a0 + ', ' + b0 + ').'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'gcd=' + g + ' · ' + a0 + '(' + finalX + ')+' + b0 + '(' + finalY + ')=' + g,
+    a: a0,
+    b: b0,
+    gcd: g,
+    x: finalX,
+    y: finalY,
+    rows: cloneRows(rows.length)
+  }
+}
+
+export function renderExtGcd(g, frame) {
+  const { a0, b0, totalRows } = frame.view
+  const totalW = 496
+
+  label(g, totalW / 2, 14, 'Extended Euclidean Algorithm: ' + a0 + '·x + ' + b0 + '·y = gcd', 'is-muted')
+
+  // Two-phase banner
+  const isFwd = frame.phase === 'forward'
+  const isBack = frame.phase === 'base' || frame.phase === 'backward'
+  const isDone = frame.phase === 'done'
+  cell(g, 18, 24, 224, 22, '1. Forward: (a,b) → (b,a%b)', isFwd ? 'is-active' : isBack || isDone ? 'is-good' : 'is-alt')
+  cell(g, 254, 24, 224, 22, '2. Backward: Bezout (x, y)', isBack ? 'is-active' : isDone ? 'is-good' : 'is-dim')
+
+  // Table headers
+  const hdrY = 62
+  const cols = [
+    { x: 14, w: 34, title: 'Step' },
+    { x: 52, w: 44, title: 'a' },
+    { x: 100, w: 44, title: 'b' },
+    { x: 148, w: 44, title: 'q' },
+    { x: 196, w: 44, title: 'r' },
+    { x: 256, w: 48, title: 'x' },
+    { x: 308, w: 48, title: 'y' },
+    { x: 360, w: 122, title: 'a·x + b·y' }
+  ]
+  for (const col of cols) label(g, col.x + col.w / 2, hdrY, col.title, 'is-muted')
+
+  const startY = 70
+  const rowH = 26
+  const tableH = Math.max(2, totalRows) * rowH
+  g.append(svg('line', { x1: 248, y1: 54, x2: 248, y2: startY + tableH, stroke: '#3a3a40', 'stroke-width': 1 }))
+
+  for (let i = 0; i < totalRows; i++) {
+    const ry = startY + i * rowH
+    const row = frame.rows[i]
+    const isAct = frame.activeRow === i
+    const isChild = frame.childRow === i
+    const isBase = i === totalRows - 1
+
+    if (!row) {
+      cell(g, cols[0].x, ry, cols[0].w, 22, isBase ? 'base' : '#' + i, 'is-dim')
+      for (let c = 1; c < cols.length; c++) cell(g, cols[c].x, ry, cols[c].w, 22, '·', 'is-dim')
+      continue
+    }
+
+    const fwdCls = isAct && isFwd ? 'is-active' : isBase && frame.phase === 'base' ? 'is-active' : 'is-alt'
+    const hasXy = row.x !== null
+    let backCls = 'is-dim'
+    if (hasXy) {
+      if (isAct && (isBack || isDone)) backCls = 'is-active'
+      else if (isChild) backCls = 'is-window'
+      else backCls = 'is-good'
+    }
+
+    cell(g, cols[0].x, ry, cols[0].w, 22, isBase ? 'base' : '#' + i, isAct ? 'is-active' : 'is-alt')
+    cell(g, cols[1].x, ry, cols[1].w, 22, row.a, fwdCls)
+    cell(g, cols[2].x, ry, cols[2].w, 22, row.b, fwdCls)
+    cell(g, cols[3].x, ry, cols[3].w, 22, row.q === null ? '—' : row.q, fwdCls)
+    cell(g, cols[4].x, ry, cols[4].w, 22, row.r === null ? '—' : row.r, fwdCls)
+    cell(g, cols[5].x, ry, cols[5].w, 22, hasXy ? row.x : '?', backCls)
+    cell(g, cols[6].x, ry, cols[6].w, 22, hasXy ? row.y : '?', backCls)
+
+    let eq = '?'
+    if (hasXy) {
+      const sum = row.a * row.x + row.b * row.y
+      const full = row.a + '(' + row.x + ')+' + row.b + '(' + row.y + ')=' + sum
+      eq = full.length <= 16 ? full : '= ' + sum + ' (valid)'
+    }
+    cell(g, cols[7].x, ry, cols[7].w, 22, eq, hasXy ? (isAct && isDone ? 'is-active' : 'is-good') : 'is-dim')
+  }
+
+  const footY = startY + tableH + 18
+  const foot = isDone
+    ? 'x = ' + frame.rows[0].x + ', y = ' + frame.rows[0].y + ' satisfies ' + a0 + '·x + ' + b0 + '·y = ' + frame.view.g
+    : 'recurrence: x = y₁, y = x₁ − ⌊a/b⌋·y₁ propagates exact Bezout coefficients upward'
+  label(g, totalW / 2, footY, foot, isDone ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: primes_and_sieve (Sieve of Eratosthenes) ----
+export function parseSieveLesson(text) {
+  const m = String(text ?? '').trim().match(/^(?:n\s*=\s*)?(\d+)$/i)
+  if (!m) return undefined
+  const n = Number(m[1])
+  if (!Number.isInteger(n) || n < 10 || n > 36) return undefined
+  return { n }
+}
+
+export function buildSieveLesson(preset) {
+  const n = preset.n
+  const limit = Math.floor(Math.sqrt(n))
+  const isComp = new Array(n + 1).fill(false)
+  const spf = new Array(n + 1).fill(0)
+  const view = { n, limit }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    p: null,
+    newlyMarked: [],
+    alreadyMarked: [],
+    isComp: isComp.slice(),
+    spf: spf.slice(),
+    vars: { N: n, '√N limit': limit, unmarked: n - 1 },
+    explain: 'Grid 2..' + n + ': iterate p = 2..⌊√' + n + '⌋ = ' + limit + '. For each unmarked prime p, cross out multiples starting at p².'
+  })
+
+  for (let p = 2; p * p <= n; p++) {
+    if (isComp[p]) {
+      frames.push({
+        view,
+        phase: 'skip',
+        p,
+        newlyMarked: [],
+        alreadyMarked: [],
+        isComp: isComp.slice(),
+        spf: spf.slice(),
+        vars: { p, status: 'composite (factor ' + spf[p] + ')', action: 'skip' },
+        explain: 'Skip p = ' + p + ': already crossed out as a multiple of ' + spf[p] + ', so all multiples of ' + p + ' are already marked.'
+      })
+      continue
+    }
+
+    frames.push({
+      view,
+      phase: 'prime',
+      p,
+      newlyMarked: [],
+      alreadyMarked: [],
+      isComp: isComp.slice(),
+      spf: spf.slice(),
+      vars: { prime: p, 'start p²': p * p, why: 'k·p (k<' + p + ') already crossed' },
+      explain: 'Unmarked prime p = ' + p + ': start crossing at p² = ' + (p * p) + ' because every smaller multiple k·' + p + ' (k < ' + p + ') already has a prime factor ≤ k.'
+    })
+
+    const newly = []
+    const already = []
+    for (let m = p * p; m <= n; m += p) {
+      if (!isComp[m]) {
+        isComp[m] = true
+        spf[m] = p
+        newly.push(m)
+      } else {
+        already.push(m)
+      }
+    }
+    frames.push({
+      view,
+      phase: 'mark',
+      p,
+      newlyMarked: newly.slice(),
+      alreadyMarked: already.slice(),
+      isComp: isComp.slice(),
+      spf: spf.slice(),
+      vars: { prime: p, range: (p * p) + '..' + n + ' step ' + p, newlyCrossed: newly.slice() },
+      explain: 'Cross multiples of ' + p + ' from ' + (p * p) + ' to ' + n + ': marked [' + newly.join(', ') + ']' + (already.length ? ' (skipped already crossed: ' + already.join(', ') + ')' : '') + '.'
+    })
+  }
+
+  const primes = []
+  for (let i = 2; i <= n; i++) if (!isComp[i]) primes.push(i)
+  frames.push({
+    view,
+    phase: 'done',
+    p: null,
+    newlyMarked: [],
+    alreadyMarked: [],
+    isComp: isComp.slice(),
+    spf: spf.slice(),
+    vars: { N: n, primeCount: primes.length, primes: primes.slice() },
+    explain: 'Sieve complete in O(N log log N): all ' + primes.length + ' unmarked numbers ≤ ' + n + ' are prime: [' + primes.join(', ') + '].'
+  })
+
+  return {
+    frames: frames.list,
+    summary: primes.length + ' primes ≤ ' + n,
+    n,
+    primes
+  }
+}
+
+export function renderSieveLesson(g, frame) {
+  const { n, limit } = frame.view
+  const totalW = 492
+  const newlySet = new Set(frame.newlyMarked ?? [])
+  const alreadySet = new Set(frame.alreadyMarked ?? [])
+
+  label(g, totalW / 2, 14, 'Sieve of Eratosthenes: 2..' + n + ' (Start Crossing at p²)', 'is-muted')
+
+  // Status banner
+  const pTxt = frame.p === null ? 'p = done' : 'p = ' + frame.p
+  const sqTxt = frame.p === null ? 'all p > √N prime' : 'start p² = ' + (frame.p * frame.p)
+  const limTxt = 'loop p ≤ ⌊√' + n + '⌋ = ' + limit
+  cell(g, 24, 24, 136, 22, pTxt, frame.phase === 'prime' || frame.phase === 'mark' ? 'is-active' : frame.phase === 'skip' ? 'is-bad' : 'is-good')
+  cell(g, 170, 24, 152, 22, sqTxt, frame.phase === 'mark' ? 'is-bad' : frame.phase === 'prime' ? 'is-window' : 'is-alt')
+  cell(g, 332, 24, 136, 22, limTxt, 'is-alt')
+
+  const cols = n <= 25 ? 8 : 9
+  const cw = cols === 8 ? 48 : 42
+  const ch = 28
+  const gap = 6
+  const gridW = cols * (cw + gap) - gap
+  const startX = Math.round((totalW - gridW) / 2)
+  const startY = 62
+  const count = n - 1
+  const rows = Math.ceil(count / cols)
+
+  for (let v = 2; v <= n; v++) {
+    const idx = v - 2
+    const r = Math.floor(idx / cols)
+    const c = idx % cols
+    const x = startX + c * (cw + gap)
+    const y = startY + r * (ch + gap)
+    const comp = frame.isComp[v]
+    const isActP = frame.p === v
+    const isNew = newlySet.has(v)
+    const isPrevHit = alreadySet.has(v)
+    const isConfirmedPrime = !comp && (frame.phase === 'done' || (frame.p !== null && v < frame.p))
+
+    let cls = 'is-alt'
+    if (isActP) cls = frame.phase === 'skip' ? 'is-bad' : 'is-active'
+    else if (isNew) cls = 'is-bad'
+    else if (comp) cls = 'is-dim'
+    else if (isConfirmedPrime) cls = 'is-good'
+
+    cell(g, x, y, cw, ch, v, cls)
+    if (comp) {
+      g.append(svg('line', {
+        x1: x + 6, y1: y + ch - 5, x2: x + cw - 6, y2: y + 5,
+        stroke: isNew || isPrevHit ? '#f26b61' : '#7f352e',
+        'stroke-width': isNew ? 1.8 : 1.1
+      }))
+    }
+    if ((frame.phase === 'prime' || frame.phase === 'mark') && frame.p !== null && v === frame.p * frame.p) {
+      g.append(svg('rect', { x: x - 2, y: y - 2, width: cw + 4, height: ch + 4, class: 'viz-outline' }))
+    }
+  }
+
+  const footY = startY + rows * (ch + gap) + 18
+  const foot = frame.phase === 'done'
+    ? 'green = prime · crossed = composite · O(N log log N) total markings'
+    : 'dashed green outline marks p² · red strike = newly crossed composite multiple'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: modular_arithmetic_and_combinatorics (Binary Exponentiation a^b mod m) ----
+export function parseBinPow(text) {
+  const nums = splitNumbers(String(text ?? '').replace(/\^|mod/gi, ' '))
+  if (nums.length !== 3) return undefined
+  const [a, b, m] = nums
+  if (!Number.isInteger(a) || !Number.isInteger(b) || !Number.isInteger(m)) return undefined
+  if (a < 1 || a > 1000 || b < 0 || b > 1023 || m < 2 || m > 10000) return undefined
+  return { a, b, m }
+}
+
+export function buildBinPow(preset) {
+  const { a, b, m } = preset
+  const binStr = b.toString(2)
+  const bits = [...binStr].map(Number) // MSB at index 0, LSB at index bits.length - 1
+  const numBits = bits.length
+  const view = { a, b, m, bits, numBits }
+  const frames = new Frames()
+
+  let res = 1 % m
+  let base = a % m
+  let exp = b
+  const usedFactors = []
+
+  frames.push({
+    view,
+    phase: 'init',
+    bitIdx: -1,
+    res,
+    base,
+    exp,
+    eqText: 'init: res = 1, base = ' + a + ' mod ' + m + ' = ' + base,
+    usedFactors: [],
+    vars: { expr: a + '^' + b + ' mod ' + m, binary: binStr + '₂', res, base },
+    explain: 'Compute ' + a + '^' + b + ' mod ' + m + ' in O(log b): write exponent ' + b + ' = ' + binStr + '₂ and scan bits from LSB (right) to MSB (left).'
+  })
+
+  if (b === 0) {
+    frames.push({
+      view,
+      phase: 'skip',
+      bitIdx: 0,
+      res,
+      base,
+      exp: 0,
+      eqText: 'b = 0: empty product → res = 1 mod ' + m + ' = ' + res,
+      usedFactors: [],
+      vars: { bit: 0, res, base },
+      explain: 'Exponent b = 0 has no set bits, so ' + a + '^0 mod ' + m + ' = ' + res + '.'
+    })
+  } else {
+    for (let k = 0; k < numBits; k++) {
+      const bit = exp & 1
+      if (bit === 1) {
+        const prevRes = res
+        res = Number((BigInt(res) * BigInt(base)) % BigInt(m))
+        usedFactors.push({ k, val: base })
+        frames.push({
+          view,
+          phase: 'multiply',
+          bitIdx: k,
+          res,
+          base,
+          exp,
+          eqText: 'bit ' + k + ' = 1 → res = (' + prevRes + ' × ' + base + ') mod ' + m + ' = ' + res,
+          usedFactors: usedFactors.slice(),
+          vars: { bit: '2^' + k + ' (1)', prevRes, base, res },
+          explain: 'Bit k = ' + k + ' (weight 2^' + k + ' = ' + (1 << k) + ') is 1: multiply res ← (' + prevRes + ' × ' + base + ') mod ' + m + ' = ' + res + '.'
+        })
+      } else {
+        frames.push({
+          view,
+          phase: 'skip',
+          bitIdx: k,
+          res,
+          base,
+          exp,
+          eqText: 'bit ' + k + ' = 0 → skip multiply (res stays ' + res + ')',
+          usedFactors: usedFactors.slice(),
+          vars: { bit: '2^' + k + ' (0)', res, base },
+          explain: 'Bit k = ' + k + ' (weight 2^' + k + ' = ' + (1 << k) + ') is 0: skip multiplying into res (stays ' + res + ').'
+        })
+      }
+
+      exp >>= 1
+      if (exp > 0) {
+        const prevBase = base
+        base = Number((BigInt(base) * BigInt(base)) % BigInt(m))
+        frames.push({
+          view,
+          phase: 'square',
+          bitIdx: k,
+          res,
+          base,
+          exp,
+          eqText: 'square: base = (' + prevBase + '²) mod ' + m + ' = ' + base + ' · exp >>= 1 → ' + exp,
+          usedFactors: usedFactors.slice(),
+          vars: { step: 'square base', prevBase, newBase: base, nextExp: exp },
+          explain: 'Square base for next bit: base ← (' + prevBase + ' × ' + prevBase + ') mod ' + m + ' = ' + base + ', shift exponent to ' + exp + '.'
+        })
+      }
+    }
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    bitIdx: numBits,
+    res,
+    base,
+    exp: 0,
+    eqText: a + '^' + b + ' mod ' + m + ' = ' + res + ' (computed in ' + numBits + ' bit steps)',
+    usedFactors: usedFactors.slice(),
+    vars: { answer: res, expr: a + '^' + b + ' mod ' + m, bitSteps: numBits },
+    explain: 'Binary exponentiation finished: ' + a + '^' + b + ' mod ' + m + ' = ' + res + ' using only ' + numBits + ' squaring/multiply steps.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: a + '^' + b + ' mod ' + m + ' = ' + res,
+    a,
+    b,
+    m,
+    answer: res,
+    bits: bits.slice()
+  }
+}
+
+export function renderBinPow(g, frame) {
+  const { a, b, m, bits, numBits } = frame.view
+  const totalW = 496
+
+  label(g, totalW / 2, 14, 'Binary Exponentiation: ' + a + '^' + b + ' mod ' + m + ' (LSB → MSB)', 'is-muted')
+
+  // Binary bits of exponent b (MSB on left, LSB on right)
+  const stride = Math.min(46, Math.floor((totalW - 44) / numBits))
+  const cw = stride - 4
+  const startX = Math.round((totalW - (numBits * stride - 4)) / 2)
+  const bitY = 44
+
+  for (let i = 0; i < numBits; i++) {
+    const k = numBits - 1 - i // bit power k (0 = LSB)
+    const x = startX + i * stride
+    const bitVal = bits[i]
+    const isAct = frame.bitIdx === k && frame.phase !== 'done'
+    const isDoneBit = frame.bitIdx > k || frame.phase === 'done'
+    let cls = 'is-alt'
+    if (isAct) cls = bitVal === 1 ? 'is-active' : 'is-bad'
+    else if (isDoneBit) cls = bitVal === 1 ? 'is-good' : 'is-dim'
+    else cls = bitVal === 1 ? 'is-window' : 'is-zero'
+
+    label(g, x + cw / 2, bitY - 6, '2^' + k, isAct ? 'is-bright' : 'is-muted')
+    cell(g, x, bitY, cw, 28, bitVal, cls)
+    if (isAct) label(g, x + cw / 2, bitY + 40, 'k=' + k, 'is-bright')
+  }
+
+  // Register cards: res, base, mod m
+  const regY = 104
+  const resCls = frame.phase === 'multiply' || frame.phase === 'done' ? 'is-active' : 'is-good'
+  const baseCls = frame.phase === 'square' ? 'is-active' : 'is-window'
+  label(g, 90, regY - 6, 'Accumulator res', frame.phase === 'multiply' || frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  cell(g, 22, regY, 136, 30, 'res = ' + frame.res, resCls)
+
+  label(g, 248, regY - 6, 'Current Power base', frame.phase === 'square' ? 'is-bright' : 'is-muted')
+  cell(g, 180, regY, 136, 30, 'base = ' + frame.base, baseCls)
+
+  label(g, 406, regY - 6, 'Modulus m', 'is-muted')
+  cell(g, 338, regY, 136, 30, 'mod ' + m, 'is-alt')
+
+  // Live step equation strip
+  const eqY = 150
+  const eqCls = frame.phase === 'done' ? 'is-active' : frame.phase === 'multiply' || frame.phase === 'square' ? 'is-good' : frame.phase === 'skip' ? 'is-bad' : 'is-alt'
+  cell(g, 22, eqY, 452, 24, frame.eqText, eqCls)
+
+  // Contributed powers strip
+  const facY = 194
+  const facStr = frame.usedFactors.length
+    ? 'multiplied powers: ' + frame.usedFactors.map(f => a + '^(2^' + f.k + ')≡' + f.val).join(' × ')
+    : 'no 1-bits multiplied yet (res starts at 1)'
+  label(g, totalW / 2, facY, facStr, frame.usedFactors.length ? 'is-good' : 'is-muted')
+
+  const footY = 216
+  const foot = frame.phase === 'done'
+    ? 'final answer: ' + a + '^' + b + ' mod ' + m + ' = ' + frame.res + ' in O(log b) multiplications'
+    : 'bit = 1 multiplies res by base · every step squares base = base² mod m'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: bitwise_operations (Bitmask & Submask Enumeration: sub = (sub - 1) & mask) ----
+export function parseBitwiseSubmasks(text) {
+  const s = String(text ?? '').trim()
+  let val
+  if (/^0b[01]+$/i.test(s)) val = parseInt(s.slice(2), 2)
+  else if (/^[01]+b$/i.test(s)) val = parseInt(s.slice(0, -1), 2)
+  else if (/^\d+$/.test(s)) val = Number(s)
+  else return undefined
+  if (!Number.isInteger(val) || val < 1 || val > 63) return undefined
+  let pop = 0
+  for (let x = val; x > 0; x &= x - 1) pop++
+  if (pop < 1 || pop > 4) return undefined
+  return { mask: val }
+}
+
+export function buildBitwiseSubmasks(preset) {
+  const mask = preset.mask
+  let popcount = 0
+  for (let x = mask; x > 0; x &= x - 1) popcount++
+  const bits = Math.max(5, mask.toString(2).length)
+  const totalNonEmpty = (1 << popcount) - 1
+  const view = { mask, bits, popcount, totalNonEmpty }
+  const frames = new Frames()
+
+  const binPad = x => x.toString(2).padStart(bits, '0')
+  frames.push({
+    view,
+    phase: 'init',
+    sub: mask,
+    minusOne: null,
+    nextSub: null,
+    visited: [],
+    vars: { mask, binary: binPad(mask) + '₂', popcount, nonEmptySubmasks: totalNonEmpty },
+    explain: 'mask = ' + mask + ' (' + binPad(mask) + '₂) has ' + popcount + ' set bit(s). Iterate sub = (sub − 1) & mask to visit all 2^' + popcount + ' − 1 = ' + totalNonEmpty + ' non-empty submasks.'
+  })
+
+  const visited = []
+  for (let sub = mask; sub > 0; sub = (sub - 1) & mask) {
+    visited.push(sub)
+    const minusOne = sub - 1
+    const nextSub = minusOne & mask
+    frames.push({
+      view,
+      phase: 'step',
+      sub,
+      minusOne,
+      nextSub,
+      visited: visited.slice(),
+      vars: { sub: sub + ' (' + binPad(sub) + '₂)', 'sub-1': minusOne, next: nextSub + ' (' + binPad(nextSub) + '₂)', count: visited.length + '/' + totalNonEmpty },
+      explain: 'Visit sub = ' + sub + ' (' + binPad(sub) + '₂): subtract 1 → ' + binPad(minusOne) + '₂, then & mask clears forbidden 0-bits → next = ' + nextSub + ' (' + binPad(nextSub) + '₂).'
+    })
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    sub: 0,
+    minusOne: null,
+    nextSub: 0,
+    visited: visited.slice(),
+    vars: { visited: visited.length, withEmpty: visited.length + 1, '2^popcount': 1 << popcount },
+    explain: 'Reached sub = 0 (∅): visited all ' + visited.length + ' non-empty submasks (+ empty = ' + (visited.length + 1) + ' = 2^' + popcount + ') without ever touching a zero bit of mask.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: visited.length + ' non-empty (+∅ = ' + (visited.length + 1) + ' = 2^' + popcount + ')',
+    mask,
+    popcount,
+    submasks: visited.slice(),
+    totalWithEmpty: visited.length + 1
+  }
+}
+
+export function renderBitwiseSubmasks(g, frame) {
+  const { mask, bits, popcount, totalNonEmpty } = frame.view
+  const totalW = 496
+
+  label(g, totalW / 2, 14, 'Submask Enumeration: sub = (sub − 1) & mask', 'is-muted')
+
+  const bitStartX = 114
+  const stride = Math.min(46, Math.floor(276 / bits))
+  const cw = stride - 6
+  const decX = bitStartX + bits * stride + 14
+  const decW = Math.min(82, totalW - decX - 16)
+
+  // Column bit weight headers
+  for (let i = 0; i < bits; i++) {
+    const b = bits - 1 - i
+    const x = bitStartX + i * stride
+    const maskBit = (mask >> b) & 1
+    label(g, x + cw / 2, 34, '2^' + b, maskBit ? 'is-good' : 'is-muted')
+  }
+  label(g, decX + decW / 2, 34, 'Decimal', 'is-muted')
+
+  const drawRow = (ry, title, val, mode) => {
+    g.append(svg('text', { x: 18, y: ry + 15, class: 'viz-label ' + (mode === 'sub' ? 'is-bright' : 'is-muted') + ' is-left', 'text-anchor': 'start' }, title))
+    for (let i = 0; i < bits; i++) {
+      const b = bits - 1 - i
+      const x = bitStartX + i * stride
+      const mBit = (mask >> b) & 1
+      if (val === null) {
+        cell(g, x, ry, cw, 22, '·', 'is-dim')
+        continue
+      }
+      const vBit = (val >> b) & 1
+      let cls = 'is-zero'
+      if (mode === 'mask') cls = vBit ? 'is-good' : 'is-zero'
+      else if (mode === 'sub') cls = vBit ? 'is-active' : mBit ? 'is-alt' : 'is-zero'
+      else if (mode === 'minus') cls = vBit && !mBit ? 'is-bad' : vBit ? 'is-window' : 'is-zero'
+      else if (mode === 'next') cls = vBit ? 'is-window' : 'is-zero'
+      cell(g, x, ry, cw, 22, vBit, cls)
+    }
+    const decCls = val === null ? 'is-dim' : mode === 'sub' ? 'is-active' : mode === 'mask' ? 'is-good' : 'is-alt'
+    cell(g, decX, ry, decW, 22, val === null ? '—' : val, decCls)
+  }
+
+  drawRow(42, 'mask', mask, 'mask')
+  drawRow(70, 'sub', frame.sub, 'sub')
+  drawRow(98, 'sub − 1', frame.minusOne, 'minus')
+  drawRow(126, '(sub−1)&m', frame.nextSub, 'next')
+
+  // Visited submasks strip
+  const listY = 166
+  label(g, totalW / 2, listY, 'Enumerated Non-Empty Submasks (' + frame.visited.length + ' / ' + totalNonEmpty + ' · +∅ = 2^' + popcount + ')', 'is-bright')
+  const perRow = 8
+  const chipW = 50
+  const chipGap = 6
+  const rows = Math.max(1, Math.ceil(Math.max(1, frame.visited.length) / perRow))
+  if (!frame.visited.length) {
+    cell(g, totalW / 2 - 58, listY + 10, 116, 22, 'ready (sub=' + mask + ')', 'is-dim')
+  } else {
+    frame.visited.forEach((v, idx) => {
+      const r = Math.floor(idx / perRow)
+      const c = idx % perRow
+      const rowLen = Math.min(perRow, frame.visited.length - r * perRow)
+      const rowStartX = Math.round((totalW - (rowLen * (chipW + chipGap) - chipGap)) / 2)
+      const isCur = frame.phase === 'step' && idx === frame.visited.length - 1
+      cell(g, rowStartX + c * (chipW + chipGap), listY + 10 + r * 28, chipW, 22, v, isCur ? 'is-active' : 'is-good')
+    })
+  }
+
+  const footY = listY + 10 + rows * 28 + 16
+  const foot = frame.phase === 'done'
+    ? 'all ' + frame.visited.length + ' non-empty submasks + ∅ = ' + (1 << popcount) + ' = 2^' + popcount + ' (zero wasted iterations!)'
+    : 'red bits in (sub−1) fall outside mask and are instantly cleared by & mask'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: chinese_remainder_and_lucas (CRT Lifting & Compatibility) ----
+function gcdInt(a, b) {
+  let x = Math.abs(a)
+  let y = Math.abs(b)
+  while (y !== 0) { const t = x % y; x = y; y = t }
+  return x
+}
+
+export function parseCrt(text) {
+  const nums = splitNumbers(String(text ?? '').replace(/\|/g, ' '))
+  if (nums.length !== 4) return undefined
+  const [r1Raw, m1, r2Raw, m2] = nums
+  if (!nums.every(Number.isInteger)) return undefined
+  if (m1 < 2 || m1 > 12 || m2 < 2 || m2 > 12) return undefined
+  if (Math.abs(r1Raw) > 100 || Math.abs(r2Raw) > 100) return undefined
+  const g = gcdInt(m1, m2)
+  const lcm = (m1 * m2) / g
+  if (lcm > 36) return undefined
+  const r1 = ((r1Raw % m1) + m1) % m1
+  const r2 = ((r2Raw % m2) + m2) % m2
+  return { r1, m1, r2, m2 }
+}
+
+export function buildCrt(preset) {
+  const m1 = preset.m1
+  const m2 = preset.m2
+  const r1 = ((preset.r1 % m1) + m1) % m1
+  const r2 = ((preset.r2 % m2) + m2) % m2
+  const g = gcdInt(m1, m2)
+  const lcm = (m1 * m2) / g
+  const solvable = (r2 - r1) % g === 0
+  const stepsCount = lcm / m1
+  const candidates = Array.from({ length: stepsCount }, (_, k) => ({
+    k,
+    x: r1 + k * m1,
+    rem2: (r1 + k * m1) % m2
+  }))
+  const view = { r1, m1, r2, m2, g, lcm, solvable, candidates }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    activeK: -1,
+    testedK: -1,
+    solution: null,
+    vars: { eq1: 'x≡' + r1 + ' (mod ' + m1 + ')', eq2: 'x≡' + r2 + ' (mod ' + m2 + ')', gcd: g, lcm },
+    explain: 'Lift x ≡ ' + r1 + ' (mod ' + m1 + ') and x ≡ ' + r2 + ' (mod ' + m2 + ') to modulus lcm(' + m1 + ', ' + m2 + ') = ' + lcm + ' (gcd = ' + g + ').'
+  })
+
+  if (!solvable) {
+    frames.push({
+      view,
+      phase: 'inconsistent',
+      activeK: -1,
+      testedK: -1,
+      solution: null,
+      vars: { gcd: g, 'r1 mod g': r1 % g, 'r2 mod g': r2 % g, compatible: 'NO' },
+      explain: 'Incompatibility detected: gcd(' + m1 + ', ' + m2 + ') = ' + g + ', but r1 mod ' + g + ' = ' + (r1 % g) + ' ≠ ' + (r2 % g) + ' = r2 mod ' + g + '. No integer can satisfy both.'
+    })
+
+    for (let k = 0; k < candidates.length; k++) {
+      const c = candidates[k]
+      frames.push({
+        view,
+        phase: 'probe_miss',
+        activeK: k,
+        testedK: k,
+        solution: null,
+        vars: { k, candidate: c.x, ['x mod ' + m2]: c.rem2, target: r2, match: 'no' },
+        explain: 'Candidate x = ' + r1 + ' + ' + k + '·' + m1 + ' = ' + c.x + ': ' + c.x + ' mod ' + m2 + ' = ' + c.rem2 + ' ≠ ' + r2 + ' (always preserves ' + (r1 % g) + ' mod ' + g + ').'
+      })
+    }
+
+    frames.push({
+      view,
+      phase: 'done',
+      activeK: -1,
+      testedK: candidates.length - 1,
+      solution: null,
+      vars: { solvable: 'NO', reason: '(r2 − r1) not divisible by gcd=' + g },
+      explain: 'No solution exists modulo ' + lcm + ': every x ≡ ' + r1 + ' (mod ' + m1 + ') misses x ≡ ' + r2 + ' (mod ' + m2 + ').'
+    })
+
+    return {
+      frames: frames.list,
+      summary: 'no solution (gcd=' + g + ' blocks)',
+      r1, m1, r2, m2, gcd: g, lcm, solvable: false, solution: null
+    }
+  }
+
+  frames.push({
+    view,
+    phase: 'compat',
+    activeK: -1,
+    testedK: -1,
+    solution: null,
+    vars: { gcd: g, '(r2-r1) mod g': 0, lcm, uniqueMod: lcm },
+    explain: 'Compatible: (' + r2 + ' − ' + r1 + ') is divisible by gcd(' + m1 + ', ' + m2 + ') = ' + g + '. Walk x = ' + r1 + ' + k·' + m1 + ' until x ≡ ' + r2 + ' (mod ' + m2 + ').'
+  })
+
+  let solution = null
+  for (let k = 0; k < candidates.length; k++) {
+    const c = candidates[k]
+    const hit = c.rem2 === r2
+    if (hit) solution = c.x
+    frames.push({
+      view,
+      phase: hit ? 'probe_hit' : 'probe_miss',
+      activeK: k,
+      testedK: k,
+      solution,
+      vars: { k, candidate: c.x, ['x mod ' + m2]: c.rem2, target: r2, match: hit ? 'YES' : 'no' },
+      explain: hit
+        ? 'Candidate x = ' + r1 + ' + ' + k + '·' + m1 + ' = ' + c.x + ': ' + c.x + ' mod ' + m2 + ' = ' + c.rem2 + ' == ' + r2 + ' → unique lifted solution found!'
+        : 'Candidate x = ' + r1 + ' + ' + k + '·' + m1 + ' = ' + c.x + ': ' + c.x + ' mod ' + m2 + ' = ' + c.rem2 + ' ≠ ' + r2 + ' → advance k.'
+    })
+    if (hit) break
+  }
+
+  frames.push({
+    view,
+    phase: 'done',
+    activeK: candidates.findIndex(c => c.x === solution),
+    testedK: candidates.findIndex(c => c.x === solution),
+    solution,
+    vars: { solution: 'x ≡ ' + solution + ' (mod ' + lcm + ')', check1: solution + '%' + m1 + '=' + (solution % m1), check2: solution + '%' + m2 + '=' + (solution % m2) },
+    explain: 'CRT lifted congruence: x ≡ ' + solution + ' (mod ' + lcm + '), verified by ' + solution + ' mod ' + m1 + ' = ' + r1 + ' and ' + solution + ' mod ' + m2 + ' = ' + r2 + '.'
+  })
+
+  return {
+    frames: frames.list,
+    summary: 'x ≡ ' + solution + ' (mod ' + lcm + ')',
+    r1, m1, r2, m2, gcd: g, lcm, solvable: true, solution
+  }
+}
+
+export function renderCrt(g, frame) {
+  const { r1, m1, r2, m2, g: gcdVal, lcm, solvable, candidates } = frame.view
+  const totalW = 496
+
+  label(g, totalW / 2, 14, 'Chinese Remainder Theorem: Lift mod ' + m1 + ' & mod ' + m2 + ' → mod ' + lcm, 'is-muted')
+
+  // Equation cards
+  cell(g, 18, 24, 146, 22, 'x ≡ ' + r1 + ' (mod ' + m1 + ')', 'is-window')
+  cell(g, 174, 24, 146, 22, 'x ≡ ' + r2 + ' (mod ' + m2 + ')', 'is-alt')
+  const compatCls = frame.phase === 'init' ? 'is-alt' : solvable ? 'is-good' : 'is-bad'
+  cell(g, 330, 24, 148, 22, 'gcd=' + gcdVal + ' · lcm=' + lcm, compatCls)
+
+  // Candidate steps r1 + k*m1
+  label(g, totalW / 2, 62, 'Candidates x = ' + r1 + ' + k·' + m1 + ' (check mod ' + m2 + ' == ' + r2 + ')', 'is-bright')
+  const perCandRow = Math.min(6, candidates.length)
+  const candRows = Math.ceil(candidates.length / perCandRow)
+  const cw = 68
+  const cGap = 8
+  const candStartY = 70
+
+  candidates.forEach((c, idx) => {
+    const r = Math.floor(idx / perCandRow)
+    const col = idx % perCandRow
+    const rowLen = Math.min(perCandRow, candidates.length - r * perCandRow)
+    const rx0 = Math.round((totalW - (rowLen * (cw + cGap) - cGap)) / 2)
+    const x = rx0 + col * (cw + cGap)
+    const y = candStartY + r * 42
+    const isHit = frame.solution === c.x && frame.testedK >= idx
+    const isCur = frame.activeK === idx
+    const isMiss = idx <= frame.testedK && !isHit
+    let cls = 'is-alt'
+    if (isHit) cls = 'is-active'
+    else if (isCur && !isHit) cls = 'is-bad'
+    else if (isMiss) cls = 'is-bad'
+    cell(g, x, y, cw, 22, 'x=' + c.x, cls)
+    const modTxt = '%' + m2 + '=' + c.rem2
+    label(g, x + cw / 2, y + 34, modTxt, isHit ? 'is-good' : isMiss || isCur ? 'is-bad' : 'is-muted')
+  })
+
+  // Combined residue ring 0..lcm-1
+  const ringLabelY = candStartY + candRows * 42 + 16
+  label(g, totalW / 2, ringLabelY, 'Combined Modulus Ring 0..' + (lcm - 1) + ' (mod ' + lcm + ')', 'is-muted')
+  const ringCols = Math.min(12, lcm)
+  const ringRows = Math.ceil(lcm / ringCols)
+  const rw = 34
+  const rGap = 4
+  const ringY = ringLabelY + 10
+  const testedVals = new Set(candidates.slice(0, frame.testedK + 1).map(c => c.x))
+
+  for (let v = 0; v < lcm; v++) {
+    const r = Math.floor(v / ringCols)
+    const c = v % ringCols
+    const rowLen = Math.min(ringCols, lcm - r * ringCols)
+    const rx0 = Math.round((totalW - (rowLen * (rw + rGap) - rGap)) / 2)
+    const x = rx0 + c * (rw + rGap)
+    const y = ringY + r * 26
+    const ok1 = v % m1 === r1
+    const ok2 = v % m2 === r2
+    let cls = 'is-dim'
+    if (frame.solution === v) cls = 'is-active'
+    else if (testedVals.has(v)) cls = 'is-bad'
+    else if (ok1 && ok2) cls = 'is-good'
+    else if (ok1) cls = 'is-window'
+    else if (ok2) cls = 'is-alt'
+    cell(g, x, y, rw, 20, v, cls)
+  }
+
+  const footY = ringY + ringRows * 26 + 16
+  const foot = frame.phase === 'done'
+    ? (solvable
+      ? 'unique lifted congruence: x ≡ ' + frame.solution + ' (mod ' + lcm + ')'
+      : 'incompatible: r1 ≡ ' + (r1 % gcdVal) + ' ≠ ' + (r2 % gcdVal) + ' ≡ r2 (mod ' + gcdVal + ')')
+    : 'green = matches mod ' + m1 + ' · active = unique CRT solution satisfying both congruences'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? (solvable ? 'is-good' : 'is-bad') : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: floating_point_and_randomness (Freivalds Matrix Verification A(Br) ?= Cr) ----
+function matMul3(A, B) {
+  return [0, 1, 2].map(i => [0, 1, 2].map(j => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]))
+}
+
+export function parseFreivalds(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length < 1 || parts.length > 2) return undefined
+  const r = splitNumbers(parts[0])
+  if (r.length !== 3 || r.some(x => x !== 0 && x !== 1)) return undefined
+  const base = PRESETS.floating_point_and_randomness[0]
+  const A = base.A.map(row => row.slice())
+  const B = base.B.map(row => row.slice())
+  const C = matMul3(A, B)
+  let corrupt = null
+  if (parts.length === 2) {
+    const spec = splitNumbers(parts[1])
+    if (spec.length !== 3 || !spec.every(Number.isInteger)) return undefined
+    const [row, col, delta] = spec
+    if (row < 0 || row > 2 || col < 0 || col > 2 || delta < -9 || delta > 9) return undefined
+    C[row][col] += delta
+    if (delta !== 0) corrupt = [row, col]
+  } else {
+    C[1][1] -= 1
+    corrupt = [1, 1]
+  }
+  return { A, B, C, r, corrupt }
+}
+
+export function buildFreivalds(preset) {
+  const A = preset.A.map(row => row.slice())
+  const B = preset.B.map(row => row.slice())
+  const C = preset.C.map(row => row.slice())
+  const r = preset.r.slice()
+  const corrupt = preset.corrupt ? preset.corrupt.slice() : null
+  const view = { A, B, C, r, corrupt }
+  const frames = new Frames()
+
+  const v = [null, null, null]
+  const u = [null, null, null]
+  const w = [null, null, null]
+
+  frames.push({
+    view,
+    phase: 'init',
+    activeMat: '',
+    activeRow: -1,
+    v: v.slice(),
+    u: u.slice(),
+    w: w.slice(),
+    mismatchRows: [],
+    vars: { complexity: 'O(N²) vs O(N³)', r: r.slice(), trials: '1 (err ≤ 1/2)' },
+    explain: 'Freivalds check tests A·B = C in O(N²) instead of O(N³): sample random binary r ∈ {0,1}³ and compare u = A(Br) against w = Cr.'
+  })
+
+  frames.push({
+    view,
+    phase: 'pick_r',
+    activeMat: 'r',
+    activeRow: -1,
+    v: v.slice(),
+    u: u.slice(),
+    w: w.slice(),
+    mismatchRows: [],
+    vars: { r: r.slice(), step: 'sample binary vector' },
+    explain: 'Sample random binary vector r = [' + r.join(', ') + ']ᵀ. Next, compute v = B·r by taking dot products of each row of B with r.'
+  })
+
+  for (let i = 0; i < 3; i++) {
+    v[i] = B[i][0] * r[0] + B[i][1] * r[1] + B[i][2] * r[2]
+    frames.push({
+      view,
+      phase: 'comp_v',
+      activeMat: 'B',
+      activeRow: i,
+      v: v.slice(),
+      u: u.slice(),
+      w: w.slice(),
+      mismatchRows: [],
+      vars: { step: 'v = B·r', row: i, ['v[' + i + ']']: v[i] },
+      explain: 'Compute v[' + i + '] = B[' + i + ']·r = ' + B[i][0] + '·' + r[0] + ' + ' + B[i][1] + '·' + r[1] + ' + ' + B[i][2] + '·' + r[2] + ' = ' + v[i] + '.'
+    })
+  }
+
+  for (let i = 0; i < 3; i++) {
+    u[i] = A[i][0] * v[0] + A[i][1] * v[1] + A[i][2] * v[2]
+    frames.push({
+      view,
+      phase: 'comp_u',
+      activeMat: 'A',
+      activeRow: i,
+      v: v.slice(),
+      u: u.slice(),
+      w: w.slice(),
+      mismatchRows: [],
+      vars: { step: 'u = A·v', row: i, ['u[' + i + ']']: u[i] },
+      explain: 'Compute u[' + i + '] = A[' + i + ']·v = ' + A[i][0] + '·' + v[0] + ' + ' + A[i][1] + '·' + v[1] + ' + ' + A[i][2] + '·' + v[2] + ' = ' + u[i] + '.'
+    })
+  }
+
+  for (let i = 0; i < 3; i++) {
+    w[i] = C[i][0] * r[0] + C[i][1] * r[1] + C[i][2] * r[2]
+    frames.push({
+      view,
+      phase: 'comp_w',
+      activeMat: 'C',
+      activeRow: i,
+      v: v.slice(),
+      u: u.slice(),
+      w: w.slice(),
+      mismatchRows: [],
+      vars: { step: 'w = C·r', row: i, ['w[' + i + ']']: w[i] },
+      explain: 'Compute w[' + i + '] = C[' + i + ']·r = ' + C[i][0] + '·' + r[0] + ' + ' + C[i][1] + '·' + r[1] + ' + ' + C[i][2] + '·' + r[2] + ' = ' + w[i] + '.'
+    })
+  }
+
+  const mismatchRows = []
+  for (let i = 0; i < 3; i++) if (u[i] !== w[i]) mismatchRows.push(i)
+  const matches = mismatchRows.length === 0
+
+  frames.push({
+    view,
+    phase: 'done',
+    activeMat: 'cmp',
+    activeRow: mismatchRows[0] ?? -1,
+    v: v.slice(),
+    u: u.slice(),
+    w: w.slice(),
+    mismatchRows: mismatchRows.slice(),
+    vars: { 'u=A(Br)': u.slice(), 'w=Cr': w.slice(), verdict: matches ? 'MATCH' : 'MISMATCH row ' + mismatchRows.join(',') },
+    explain: matches
+      ? 'u = A(Br) = [' + u.join(', ') + '] equals w = Cr = [' + w.join(', ') + ']: trial PASSED (repeating k times pushes false-positive probability ≤ 2^-k).'
+      : 'MISMATCH at row ' + mismatchRows.join(', ') + ': u = [' + u.join(', ') + '] ≠ [' + w.join(', ') + '] = w → proves A·B ≠ C in O(N²)!'
+  })
+
+  return {
+    frames: frames.list,
+    summary: matches ? 'MATCH u=w=[' + u.join(',') + ']' : 'MISMATCH caught at row ' + mismatchRows.join(','),
+    v: v.slice(),
+    u: u.slice(),
+    w: w.slice(),
+    matches,
+    mismatchRows: mismatchRows.slice()
+  }
+}
+
+export function renderFreivalds(g, frame) {
+  const { A, B, C, r, corrupt } = frame.view
+  const totalW = 504
+  const misSet = new Set(frame.mismatchRows ?? [])
+
+  label(g, totalW / 2, 14, 'Freivalds Randomized Verification: A(Br) ?= Cr in O(N²)', 'is-muted')
+
+  const drawMat = (mx, my, mat, name, matKey) => {
+    label(g, mx + 46, my - 8, name, frame.activeMat === matKey ? 'is-bright' : 'is-muted')
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) {
+        let cls = 'is-alt'
+        if (frame.activeMat === matKey && frame.activeRow === i) cls = 'is-active'
+        else if (matKey === 'C' && frame.phase === 'done' && corrupt && corrupt[0] === i && corrupt[1] === j && misSet.has(i)) cls = 'is-bad'
+        cell(g, mx + j * 32, my + i * 26, 28, 22, mat[i][j], cls)
+      }
+    }
+  }
+
+  const topY = 42
+  drawMat(22, topY, A, 'Matrix A', 'A')
+  label(g, 127, topY + 38, '×', 'is-muted')
+  drawMat(140, topY, B, 'Matrix B', 'B')
+  label(g, 245, topY + 38, '≟', 'is-muted')
+  drawMat(258, topY, C, 'Claimed C', 'C')
+
+  // Binary vector r
+  label(g, 418, topY - 8, 'Random r ∈ {0,1}³', frame.activeMat === 'r' || frame.activeMat === 'B' || frame.activeMat === 'C' ? 'is-bright' : 'is-muted')
+  for (let i = 0; i < 3; i++) {
+    const cls = frame.activeMat === 'r' ? 'is-active' : frame.activeMat === 'B' || frame.activeMat === 'C' ? 'is-window' : r[i] ? 'is-one' : 'is-zero'
+    cell(g, 398, topY + i * 26, 40, 22, r[i], cls)
+  }
+
+  // Horizontal divider
+  g.append(svg('line', { x1: 18, y1: 132, x2: totalW - 18, y2: 132, stroke: '#2f2f2f', 'stroke-width': 1 }))
+
+  // Band 2: Computed vectors v = Br, u = A(Br), w = Cr
+  const vecY = 156
+  const drawVec = (vx, title, arr, role) => {
+    label(g, vx + 30, vecY - 8, title, frame.phase === 'comp_' + role ? 'is-bright' : 'is-muted')
+    for (let i = 0; i < 3; i++) {
+      const val = arr[i]
+      let cls = val === null ? 'is-dim' : 'is-alt'
+      if (role === 'v') {
+        if (frame.phase === 'comp_v' && frame.activeRow === i) cls = 'is-active'
+        else if (frame.phase === 'comp_u') cls = 'is-window'
+        else if (val !== null) cls = 'is-good'
+      } else if (role === 'u') {
+        if (frame.phase === 'comp_u' && frame.activeRow === i) cls = 'is-active'
+        else if (frame.phase === 'done') cls = misSet.has(i) ? 'is-bad' : 'is-good'
+        else if (val !== null) cls = 'is-good'
+      } else if (role === 'w') {
+        if (frame.phase === 'comp_w' && frame.activeRow === i) cls = 'is-active'
+        else if (frame.phase === 'done') cls = misSet.has(i) ? 'is-bad' : 'is-good'
+        else if (val !== null) cls = 'is-window'
+      }
+      cell(g, vx, vecY + i * 26, 60, 22, val === null ? '·' : val, cls)
+    }
+  }
+
+  drawVec(48, 'v = B·r', frame.v, 'v')
+  label(g, 134, vecY + 38, '→', 'is-muted')
+  drawVec(160, 'u = A·v', frame.u, 'u')
+  const cmpSym = frame.phase === 'done' ? (frame.mismatchRows.length ? '≠' : '=') : '≟'
+  label(g, 248, vecY + 38, cmpSym, frame.phase === 'done' ? (frame.mismatchRows.length ? 'is-bad' : 'is-good') : 'is-muted')
+  drawVec(276, 'w = C·r', frame.w, 'w')
+
+  // Row comparison verdicts
+  label(g, 412, vecY - 8, 'Row Check', frame.phase === 'done' ? 'is-bright' : 'is-muted')
+  for (let i = 0; i < 3; i++) {
+    const done = frame.phase === 'done'
+    const bad = misSet.has(i)
+    const txt = !done ? 'pending' : bad ? 'DIFF (' + frame.u[i] + '≠' + frame.w[i] + ')' : 'OK (' + frame.u[i] + '=' + frame.w[i] + ')'
+    cell(g, 362, vecY + i * 26, 100, 22, txt, !done ? 'is-dim' : bad ? 'is-bad' : 'is-good')
+  }
+
+  const footY = 246
+  const foot = frame.phase === 'done'
+    ? (frame.mismatchRows.length
+      ? 'corrupted entry caught in O(N²) without ever multiplying A×B'
+      : 'u = w on this trial · k independent trials give error ≤ 1/2^k')
+    : 'three matrix-vector products take 3·N² ops instead of N³ matrix multiplication'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? (frame.mismatchRows.length ? 'is-bad' : 'is-good') : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: polynomial_rolling_hash (Polynomial Rolling Hash & O(1) Substring Compare) ----
+export function parseRollingHash(text) {
+  const parts = String(text ?? '').split('|').map(p => p.trim()).filter(Boolean)
+  if (parts.length !== 3) return undefined
+  const s = parts[0].toLowerCase().replace(/[^a-z]/g, '')
+  if (s.length < 4 || s.length > 11) return undefined
+  const r1 = splitNumbers(parts[1])
+  const r2 = splitNumbers(parts[2])
+  if (r1.length !== 2 || r2.length !== 2) return undefined
+  const [l1, e1] = r1
+  const [l2, e2] = r2
+  if (![l1, e1, l2, e2].every(Number.isInteger)) return undefined
+  if (l1 < 0 || e1 < l1 || e1 >= s.length || l2 < 0 || e2 < l2 || e2 >= s.length) return undefined
+  if (e1 - l1 !== e2 - l2) return undefined
+  return { text: s, q1: [l1, e1], q2: [l2, e2], base: 31, mod: 1009 }
+}
+
+export function buildRollingHash(preset) {
+  const s = preset.text
+  const n = s.length
+  const B = preset.base ?? 31
+  const M = preset.mod ?? 1009
+  const [l1, r1] = preset.q1
+  const [l2, r2] = preset.q2
+  const len = r1 - l1 + 1
+  const charVal = ch => ch.charCodeAt(0) - 96
+
+  const H = new Array(n + 1).fill(null)
+  const P = new Array(n + 1).fill(null)
+  H[0] = 0
+  P[0] = 1
+  const view = { s, n, B, M, q1: [l1, r1], q2: [l2, r2], len }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    idx: -1,
+    H: H.slice(),
+    P: P.slice(),
+    h1: null,
+    h2: null,
+    vars: { string: '"' + s + '"', B, M, 'H[0]': 0, 'P[0]': 1 },
+    explain: 'Build prefix hashes H[i+1] = (H[i]·' + B + ' + val(s[i])) mod ' + M + ' and powers P[i] = ' + B + '^i mod ' + M + ' to compare substrings in O(1).'
+  })
+
+  for (let i = 0; i < n; i++) {
+    const cv = charVal(s[i])
+    H[i + 1] = (H[i] * B + cv) % M
+    P[i + 1] = (P[i] * B) % M
+    frames.push({
+      view,
+      phase: 'prefix',
+      idx: i,
+      H: H.slice(),
+      P: P.slice(),
+      h1: null,
+      h2: null,
+      vars: { i, char: "'" + s[i] + "'=" + cv, ['H[' + (i + 1) + ']']: H[i + 1], ['P[' + (i + 1) + ']']: P[i + 1] },
+      explain: 'Prefix i = ' + i + " ('" + s[i] + "'=" + cv + '): H[' + (i + 1) + '] = (' + H[i] + '·' + B + ' + ' + cv + ') mod ' + M + ' = ' + H[i + 1] + ', P[' + (i + 1) + '] = ' + P[i + 1] + '.'
+    })
+  }
+
+  const subHash = (l, r) => ((H[r + 1] - H[l] * P[r - l + 1]) % M + M) % M
+  const h1 = subHash(l1, r1)
+  const sub1 = s.slice(l1, r1 + 1)
+  frames.push({
+    view,
+    phase: 'query1',
+    idx: -1,
+    H: H.slice(),
+    P: P.slice(),
+    h1,
+    h2: null,
+    vars: { sub1: '"' + sub1 + '" [' + l1 + '..' + r1 + ']', formula: '(H[' + (r1 + 1) + ']-H[' + l1 + ']·P[' + len + ']) mod ' + M, h1 },
+    explain: 'O(1) hash of s[' + l1 + '..' + r1 + '] = "' + sub1 + '": (' + H[r1 + 1] + ' − ' + H[l1] + '·' + P[len] + ') mod ' + M + ' = ' + h1 + '.'
+  })
+
+  const h2 = subHash(l2, r2)
+  const sub2 = s.slice(l2, r2 + 1)
+  frames.push({
+    view,
+    phase: 'query2',
+    idx: -1,
+    H: H.slice(),
+    P: P.slice(),
+    h1,
+    h2,
+    vars: { sub2: '"' + sub2 + '" [' + l2 + '..' + r2 + ']', formula: '(H[' + (r2 + 1) + ']-H[' + l2 + ']·P[' + len + ']) mod ' + M, h2 },
+    explain: 'O(1) hash of s[' + l2 + '..' + r2 + '] = "' + sub2 + '": (' + H[r2 + 1] + ' − ' + H[l2] + '·' + P[len] + ') mod ' + M + ' = ' + h2 + '.'
+  })
+
+  const equal = h1 === h2
+  frames.push({
+    view,
+    phase: 'done',
+    idx: -1,
+    H: H.slice(),
+    P: P.slice(),
+    h1,
+    h2,
+    vars: { sub1: '"' + sub1 + '" (h=' + h1 + ')', sub2: '"' + sub2 + '" (h=' + h2 + ')', result: equal ? 'EQUAL' : 'DIFFERENT' },
+    explain: equal
+      ? 'Compare hashes in O(1): h("' + sub1 + '") = ' + h1 + ' == ' + h2 + ' = h("' + sub2 + '") → substrings match!'
+      : 'Compare hashes in O(1): h("' + sub1 + '") = ' + h1 + ' ≠ ' + h2 + ' = h("' + sub2 + '") → substrings differ!'
+  })
+
+  return {
+    frames: frames.list,
+    summary: '"' + sub1 + '" ' + (equal ? '==' : '!=') + ' "' + sub2 + '" (' + h1 + ' vs ' + h2 + ')',
+    H: H.slice(),
+    P: P.slice(),
+    h1,
+    h2,
+    equal,
+    sub1,
+    sub2
+  }
+}
+
+export function renderRollingHash(g, frame) {
+  const { s, n, B, M, q1, q2, len } = frame.view
+  const cols = n + 1
+  const cw = Math.min(36, Math.floor(446 / cols) - 4)
+  const stride = cw + 4
+  const totalW = Math.max(504, cols * stride + 56)
+  const startX = Math.round((totalW - (cols * stride - 4) + 22) / 2)
+
+  label(g, totalW / 2, 14, 'Polynomial Rolling Hash (B=' + B + ', M=' + M + ')', 'is-muted')
+
+  // Column index headers 0..n
+  const sY = 40
+  for (let i = 0; i <= n; i++) {
+    label(g, startX + i * stride + cw / 2, sY - 7, i, 'is-muted')
+  }
+
+  // Row 1: string s[0..n-1] aligned over columns 1..n (matching H[i+1])
+  g.append(svg('text', { x: startX - 10, y: sY + 15, class: 'viz-label is-muted is-right', 'text-anchor': 'end' }, 's'))
+  cell(g, startX, sY, cw, 24, '∅', 'is-dim')
+  for (let i = 0; i < n; i++) {
+    const x = startX + (i + 1) * stride
+    const inQ1 = i >= q1[0] && i <= q1[1]
+    const inQ2 = i >= q2[0] && i <= q2[1]
+    let cls = 'is-alt'
+    if (frame.phase === 'prefix' && frame.idx === i) cls = 'is-active'
+    else if (frame.phase === 'query1' && inQ1) cls = 'is-active'
+    else if (frame.phase === 'query2' && inQ2) cls = 'is-active'
+    else if (frame.phase === 'done' && (inQ1 || inQ2)) cls = frame.h1 === frame.h2 ? 'is-good' : (inQ1 ? 'is-window' : 'is-bad')
+    cell(g, x, sY, cw, 24, s[i], cls)
+  }
+
+  // Row 2: prefix hash H[0..n]
+  const hY = 76
+  g.append(svg('text', { x: startX - 10, y: hY + 15, class: 'viz-label is-bright is-right', 'text-anchor': 'end' }, 'H'))
+  for (let i = 0; i <= n; i++) {
+    const x = startX + i * stride
+    const val = frame.H[i]
+    let cls = val === null ? 'is-dim' : 'is-alt'
+    if (frame.phase === 'prefix' && frame.idx + 1 === i) cls = 'is-active'
+    else if (frame.phase === 'query1' && (i === q1[0] || i === q1[1] + 1)) cls = 'is-active'
+    else if (frame.phase === 'query2' && (i === q2[0] || i === q2[1] + 1)) cls = 'is-active'
+    else if (val !== null && frame.phase !== 'init') cls = 'is-window'
+    cell(g, x, hY, cw, 24, val === null ? '·' : val, cls)
+  }
+
+  // Row 3: powers P[0..n]
+  const pY = 112
+  g.append(svg('text', { x: startX - 10, y: pY + 15, class: 'viz-label is-muted is-right', 'text-anchor': 'end' }, 'P'))
+  for (let i = 0; i <= n; i++) {
+    const x = startX + i * stride
+    const val = frame.P[i]
+    let cls = val === null ? 'is-dim' : 'is-alt'
+    if (frame.phase === 'prefix' && frame.idx + 1 === i) cls = 'is-good'
+    else if ((frame.phase === 'query1' || frame.phase === 'query2') && i === len) cls = 'is-active'
+    cell(g, x, pY, cw, 24, val === null ? '·' : val, cls)
+  }
+
+  // O(1) Comparison cards
+  const cmpY = 156
+  const cardW = 210
+  const leftCardX = Math.round(totalW / 2 - cardW - 22)
+  const rightCardX = Math.round(totalW / 2 + 22)
+  const sub1 = s.slice(q1[0], q1[1] + 1)
+  const sub2 = s.slice(q2[0], q2[1] + 1)
+  const eq = frame.h1 !== null && frame.h2 !== null && frame.h1 === frame.h2
+
+  const c1Cls = frame.phase === 'query1' ? 'is-active' : frame.phase === 'done' ? (eq ? 'is-good' : 'is-bad') : frame.h1 !== null ? 'is-window' : 'is-dim'
+  const c2Cls = frame.phase === 'query2' ? 'is-active' : frame.phase === 'done' ? (eq ? 'is-good' : 'is-bad') : frame.h2 !== null ? 'is-window' : 'is-dim'
+  cell(g, leftCardX, cmpY, cardW, 26, 's[' + q1[0] + '..' + q1[1] + '] "' + sub1 + '" → ' + (frame.h1 ?? '?'), c1Cls)
+  label(g, totalW / 2, cmpY + 16, frame.phase === 'done' ? (eq ? '==' : '≠') : 'vs', frame.phase === 'done' ? (eq ? 'is-good' : 'is-bad') : 'is-muted')
+  cell(g, rightCardX, cmpY, cardW, 26, 's[' + q2[0] + '..' + q2[1] + '] "' + sub2 + '" → ' + (frame.h2 ?? '?'), c2Cls)
+
+  const footY = 204
+  const foot = frame.phase === 'done'
+    ? 'hash(l..r) = (H[r+1] − H[l]·P[len]) mod ' + M + ' · O(1) comparison: ' + (eq ? 'MATCH' : 'MISMATCH')
+    : 'each substring hash subtracts two prefix entries scaled by P[len] in O(1)'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? (eq ? 'is-good' : 'is-bad') : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: constructive_algorithms (Constructive Permutation: Parity Zigzag, |Δ| >= 2) ----
+export function parseConstructive(text) {
+  const m = String(text ?? '').trim().match(/^(?:n\s*=\s*)?(\d+)$/i)
+  if (!m) return undefined
+  const n = Number(m[1])
+  if (!Number.isInteger(n) || n < 1 || n > 10) return undefined
+  return { n }
+}
+
+export function buildConstructive(preset) {
+  const n = preset.n
+  const evens = []
+  const odds = []
+  for (let v = 1; v <= n; v++) (v % 2 === 0 ? evens : odds).push(v)
+  const view = { n, evens, odds }
+  const frames = new Frames()
+
+  if (n === 2 || n === 3) {
+    const attempt = evens.concat(odds)
+    frames.push({
+      view,
+      phase: 'init',
+      perm: new Array(n).fill(null),
+      activeIdx: -1,
+      seamIdx: -1,
+      badPair: null,
+      vars: { n, goal: '|p[i] − p[i−1]| ≥ 2', evens, odds },
+      explain: 'Construct a permutation of 1..' + n + ' where every adjacent pair differs by at least 2. Try placing evens [' + evens.join(', ') + '] then odds [' + odds.join(', ') + '].'
+    })
+    frames.push({
+      view,
+      phase: 'impossible',
+      perm: attempt.slice(),
+      activeIdx: 0,
+      seamIdx: -1,
+      badPair: [0, 1],
+      vars: { n, attempt: attempt.slice(), gap: '|' + attempt[1] + '−' + attempt[0] + '| = 1 < 2' },
+      explain: 'Conflict at slots 0–1: |' + attempt[1] + ' − ' + attempt[0] + '| = 1 < 2! In fact, value 2 can only sit next to 1 or 3, so NO valid permutation exists for n = ' + n + '.'
+    })
+    frames.push({
+      view,
+      phase: 'done',
+      perm: attempt.slice(),
+      activeIdx: -1,
+      seamIdx: -1,
+      badPair: [0, 1],
+      possible: false,
+      vars: { n, possible: 'NO', verdict: 'NO SOLUTION' },
+      explain: 'Impossibility proven for n = ' + n + ': every permutation of 1..' + n + ' forces adjacent values differing by 1.'
+    })
+    return {
+      frames: frames.list,
+      summary: 'NO SOLUTION (n=' + n + ')',
+      n,
+      possible: false,
+      perm: null
+    }
+  }
+
+  const perm = new Array(n).fill(null)
+  frames.push({
+    view,
+    phase: 'init',
+    perm: perm.slice(),
+    activeIdx: -1,
+    seamIdx: -1,
+    badPair: null,
+    vars: { n, evens: evens.slice(), odds: odds.slice(), strategy: 'evens then odds' },
+    explain: 'Split 1..' + n + ' by parity: evens [' + evens.join(', ') + '] and odds [' + odds.join(', ') + ']. Placing all evens then all odds guarantees every gap ≥ 2!'
+  })
+
+  let idx = 0
+  for (const v of evens) {
+    perm[idx] = v
+    frames.push({
+      view,
+      phase: 'even',
+      perm: perm.slice(),
+      activeIdx: idx,
+      seamIdx: -1,
+      badPair: null,
+      vars: { place: v + ' (even)', slot: idx, diff: idx > 0 ? Math.abs(perm[idx] - perm[idx - 1]) : '—' },
+      explain: 'Place even ' + v + ' at slot ' + idx + (idx > 0 ? ' (| ' + v + ' − ' + perm[idx - 1] + ' | = 2 ≥ 2).' : ' (start with smallest even).')
+    })
+    idx++
+  }
+
+  const seamIdx = idx
+  for (const v of odds) {
+    perm[idx] = v
+    const isSeam = idx === seamIdx && idx > 0
+    const diff = idx > 0 ? Math.abs(perm[idx] - perm[idx - 1]) : null
+    frames.push({
+      view,
+      phase: isSeam ? 'seam' : 'odd',
+      perm: perm.slice(),
+      activeIdx: idx,
+      seamIdx: isSeam ? idx : -1,
+      badPair: null,
+      vars: { place: v + ' (odd)', slot: idx, diff: diff ?? '—', note: isSeam ? 'parity seam!' : 'step +2' },
+      explain: isSeam
+        ? 'Seam transition: place odd 1 at slot ' + idx + ' right after largest even ' + perm[idx - 1] + ' → |1 − ' + perm[idx - 1] + '| = ' + diff + ' ≥ 2!'
+        : 'Place odd ' + v + ' at slot ' + idx + (diff !== null ? ' (| ' + v + ' − ' + perm[idx - 1] + ' | = ' + diff + ' ≥ 2).' : ' (only element for n = 1).')
+    })
+    idx++
+  }
+
+  const diffs = []
+  for (let i = 1; i < n; i++) diffs.push(Math.abs(perm[i] - perm[i - 1]))
+  frames.push({
+    view,
+    phase: 'done',
+    perm: perm.slice(),
+    activeIdx: -1,
+    seamIdx: evens.length > 0 && odds.length > 0 ? evens.length : -1,
+    badPair: null,
+    possible: true,
+    vars: { perm: perm.slice(), diffs: diffs.slice(), minDiff: diffs.length ? Math.min(...diffs) : 'n/a' },
+    explain: 'Valid constructive permutation [' + perm.join(', ') + ']: ' + (diffs.length ? 'all adjacent diffs [' + diffs.join(', ') + '] are ≥ 2 in O(n)!' : 'trivially valid for n = 1.')
+  })
+
+  return {
+    frames: frames.list,
+    summary: '[' + perm.join(', ') + '] (valid)',
+    n,
+    possible: true,
+    perm: perm.slice()
+  }
+}
+
+export function renderConstructive(g, frame) {
+  const { n, evens, odds } = frame.view
+  const totalW = 496
+
+  label(g, totalW / 2, 14, 'Constructive Permutation: Parity Split (Adjacent |Δ| ≥ 2)', 'is-muted')
+
+  // Parity pool cards
+  const evTxt = 'Evens: [' + (evens.length ? evens.join(', ') : '∅') + ']'
+  const odTxt = 'Odds: [' + (odds.length ? odds.join(', ') : '∅') + ']'
+  cell(g, 20, 24, 222, 22, evTxt, frame.phase === 'even' ? 'is-active' : 'is-good')
+  cell(g, 254, 24, 222, 22, odTxt, frame.phase === 'odd' || frame.phase === 'seam' ? 'is-active' : 'is-window')
+
+  // Main permutation slots
+  const slotY = 82
+  const stride = Math.min(46, Math.floor(448 / Math.max(1, n)))
+  const cw = stride - 6
+  const startX = Math.round((totalW - (n * stride - 6)) / 2)
+  label(g, totalW / 2, slotY - 18, 'Permutation p[0..' + (n - 1) + ']', 'is-bright')
+
+  for (let i = 0; i < n; i++) {
+    const x = startX + i * stride
+    const v = frame.perm[i]
+    const isBad = frame.badPair && (frame.badPair[0] === i || frame.badPair[1] === i)
+    let cls = v === null ? 'is-dim' : (v % 2 === 0 ? 'is-good' : 'is-window')
+    if (isBad) cls = 'is-bad'
+    else if (frame.activeIdx === i) cls = 'is-active'
+    label(g, x + cw / 2, slotY - 5, i, frame.activeIdx === i ? 'is-bright' : 'is-muted')
+    cell(g, x, slotY, cw, 28, v === null ? '·' : v, cls)
+  }
+
+  // Adjacent difference badges below gaps
+  for (let i = 1; i < n; i++) {
+    if (frame.perm[i - 1] === null || frame.perm[i] === null) continue
+    const diff = Math.abs(frame.perm[i] - frame.perm[i - 1])
+    const gx = startX + i * stride - 3
+    const ok = diff >= 2
+    g.append(svg('line', {
+      x1: (gx - 6).toFixed(1), y1: slotY + 34, x2: (gx + 6).toFixed(1), y2: slotY + 34,
+      stroke: ok ? '#46c94c' : '#f26b61', 'stroke-width': 1.8
+    }))
+    label(g, gx, slotY + 47, 'Δ' + diff, ok ? 'is-good' : 'is-bad')
+  }
+
+  // Seam divider marker
+  if (frame.seamIdx > 0 && frame.seamIdx < n) {
+    const sx = startX + frame.seamIdx * stride - 3
+    g.append(svg('line', { x1: sx, y1: slotY - 10, x2: sx, y2: slotY + 30, stroke: '#46c94c', 'stroke-width': 1.6, 'stroke-dasharray': '3 2' }))
+  }
+
+  const footY = 160
+  const isImp = frame.phase === 'impossible' || (frame.phase === 'done' && frame.possible === false)
+  const foot = isImp
+    ? 'NO SOLUTION for n = ' + n + ': adjacent difference 1 is unavoidable'
+    : frame.phase === 'done'
+      ? 'all ' + Math.max(0, n - 1) + ' adjacent gaps satisfy |p[i] − p[i−1]| ≥ 2 in O(n)!'
+      : 'evens step by +2 · seam jumps down to 1 (Δ ≥ 3 for n ≥ 4) · odds step by +2'
+  label(g, totalW / 2, footY, foot, isImp ? 'is-bad' : frame.phase === 'done' ? 'is-good' : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
+// ---- lesson: game_theory_nim (Nim Binary Bit-Plane XOR & Winning Move) ----
+export function parseNimLesson(text) {
+  const nums = splitNumbers(text)
+  if (nums.length < 2 || nums.length > 5) return undefined
+  if (nums.some(v => !Number.isInteger(v) || v < 1 || v > 15)) return undefined
+  return { piles: nums }
+}
+
+export function buildNimLesson(preset) {
+  const piles = preset.piles.slice()
+  const nimSum = piles.reduce((acc, v) => acc ^ v, 0)
+  const winning = nimSum !== 0
+  const msb = winning ? 31 - Math.clz32(nimSum) : -1
+  const chosenIdx = winning ? piles.findIndex(v => (v >> msb) & 1) : -1
+  const oldVal = chosenIdx >= 0 ? piles[chosenIdx] : null
+  const newVal = chosenIdx >= 0 ? (oldVal ^ nimSum) : null
+  const afterPiles = piles.slice()
+  if (chosenIdx >= 0) afterPiles[chosenIdx] = newVal
+
+  const view = { piles, nimSum, winning, msb, chosenIdx, oldVal, newVal }
+  const frames = new Frames()
+
+  frames.push({
+    view,
+    phase: 'init',
+    activeBit: -1,
+    checkedBits: [],
+    piles: piles.slice(),
+    xorSum: null,
+    vars: { piles: piles.slice(), rule: 'nimSum = XOR(piles)' },
+    explain: 'Align Nim piles [' + piles.join(', ') + '] in 4-bit binary columns (8, 4, 2, 1) and check the parity of 1-bits in every column.'
+  })
+
+  let partialXor = 0
+  const checked = []
+  for (let bit = 3; bit >= 0; bit--) {
+    let ones = 0
+    for (const p of piles) if ((p >> bit) & 1) ones++
+    const odd = ones & 1
+    if (odd) partialXor |= (1 << bit)
+    checked.push(bit)
+    frames.push({
+      view,
+      phase: 'parity',
+      activeBit: bit,
+      checkedBits: checked.slice(),
+      piles: piles.slice(),
+      xorSum: partialXor,
+      vars: { column: '2^' + bit + ' (' + (1 << bit) + ')', ones, parity: odd ? 'ODD (1)' : 'EVEN (0)', partialXor },
+      explain: 'Bit column ' + (1 << bit) + ' (2^' + bit + '): ' + ones + ' set bit(s) → ' + (odd ? 'ODD parity sets bit ' + (1 << bit) + ' in nimSum!' : 'EVEN parity cancels to 0.')
+    })
+  }
+
+  if (winning) {
+    frames.push({
+      view,
+      phase: 'find_move',
+      activeBit: msb,
+      checkedBits: [3, 2, 1, 0],
+      piles: piles.slice(),
+      xorSum: nimSum,
+      vars: { nimSum: nimSum + ' (' + nimSum.toString(2).padStart(4, '0') + '₂)', msb: '2^' + msb + '=' + (1 << msb), pile: '#' + chosenIdx + ' (' + oldVal + ')', target: newVal },
+      explain: 'nimSum = ' + nimSum + ' ≠ 0 (MSB = ' + (1 << msb) + '): pick pile #' + chosenIdx + ' (' + oldVal + ') which has bit ' + (1 << msb) + ' set, and reduce to ' + oldVal + ' ⊕ ' + nimSum + ' = ' + newVal + ' (< ' + oldVal + ').'
+    })
+    frames.push({
+      view,
+      phase: 'done',
+      activeBit: -1,
+      checkedBits: [3, 2, 1, 0],
+      piles: afterPiles.slice(),
+      xorSum: 0,
+      vars: { move: 'pile #' + chosenIdx + ': ' + oldVal + ' → ' + newVal, newPiles: afterPiles.slice(), newNimSum: 0, winner: 'First player' },
+      explain: 'After reducing pile #' + chosenIdx + ' from ' + oldVal + ' to ' + newVal + ', every bit column has EVEN parity (XOR = 0): First player forces a win!'
+    })
+  } else {
+    frames.push({
+      view,
+      phase: 'done',
+      activeBit: -1,
+      checkedBits: [3, 2, 1, 0],
+      piles: piles.slice(),
+      xorSum: 0,
+      vars: { nimSum: 0, parity: 'all columns even', winner: 'Second player' },
+      explain: 'Every bit column has EVEN parity (nimSum = 0): any legal move creates an odd column, so Second player wins with optimal play!'
+    })
+  }
+
+  return {
+    frames: frames.list,
+    summary: winning ? 'First wins · P' + chosenIdx + ': ' + oldVal + '→' + newVal + ' (XOR=0)' : 'Second wins (XOR = 0)',
+    piles: piles.slice(),
+    nimSum,
+    winning,
+    move: winning ? { pileIndex: chosenIdx, from: oldVal, to: newVal } : null,
+    afterPiles: afterPiles.slice()
+  }
+}
+
+export function renderNimLesson(g, frame) {
+  const { nimSum, winning, msb, chosenIdx, oldVal, newVal } = frame.view
+  const piles = frame.piles
+  const totalW = 504
+  const checkedSet = new Set(frame.checkedBits ?? [])
+  const curXor = piles.reduce((a, b) => a ^ b, 0)
+
+  label(g, totalW / 2, 14, 'Nim Game: Binary Bit-Plane XOR & Winning Move', 'is-muted')
+
+  // Column headers
+  const colX = [86, 134, 182, 230] // bits 3, 2, 1, 0 -> weights 8, 4, 2, 1
+  const weights = [8, 4, 2, 1]
+  label(g, 46, 36, 'Pile', 'is-muted')
+  for (let c = 0; c < 4; c++) {
+    const bit = 3 - c
+    const isActCol = frame.activeBit === bit
+    label(g, colX[c] + 21, 36, weights[c] + ' (2^' + bit + ')', isActCol ? 'is-bright' : 'is-muted')
+  }
+  label(g, 309, 36, 'Dec', 'is-muted')
+
+  // Pile rows
+  const startY = 44
+  const rowH = 28
+  piles.forEach((val, idx) => {
+    const ry = startY + idx * rowH
+    const isTargetPile = winning && idx === chosenIdx && (frame.phase === 'find_move' || frame.phase === 'done')
+    cell(g, 16, ry, 62, 22, 'Pile ' + idx, isTargetPile ? 'is-active' : 'is-alt')
+    for (let c = 0; c < 4; c++) {
+      const bit = 3 - c
+      const bVal = (val >> bit) & 1
+      const isActCol = frame.activeBit === bit
+      let cls = bVal ? 'is-one' : 'is-zero'
+      if (isTargetPile && frame.phase === 'find_move' && bit === msb) cls = 'is-active'
+      else if (isTargetPile && frame.phase === 'done' && bVal) cls = 'is-good'
+      else if (isActCol && bVal) cls = 'is-active'
+      else if (isActCol) cls = 'is-alt'
+      cell(g, colX[c], ry, 42, 22, bVal, cls)
+    }
+    const decTxt = isTargetPile && frame.phase === 'done' ? oldVal + '→' + newVal : String(val)
+    cell(g, 282, ry, 54, 22, decTxt, isTargetPile ? (frame.phase === 'done' ? 'is-good' : 'is-active') : 'is-alt')
+  })
+
+  // Separator & XOR parity row
+  const sepY = startY + piles.length * rowH + 4
+  g.append(svg('line', { x1: 16, y1: sepY, x2: 336, y2: sepY, stroke: '#52525b', 'stroke-width': 1.2 }))
+  const xorY = sepY + 8
+  cell(g, 16, xorY, 62, 24, 'XOR', curXor === 0 && frame.phase === 'done' ? 'is-good' : 'is-alt')
+  for (let c = 0; c < 4; c++) {
+    const bit = 3 - c
+    const show = checkedSet.has(bit)
+    const bVal = (curXor >> bit) & 1
+    let cls = 'is-dim'
+    if (show) {
+      if (frame.phase === 'find_move' && bit === msb) cls = 'is-bad'
+      else cls = bVal ? 'is-bad' : 'is-good'
+    }
+    cell(g, colX[c], xorY, 42, 24, show ? bVal : '?', cls)
+  }
+  const xorDecShow = frame.xorSum !== null
+  cell(g, 282, xorY, 54, 24, xorDecShow ? curXor : '?', !xorDecShow ? 'is-dim' : curXor === 0 ? 'is-good' : 'is-bad')
+
+  // Right status panel
+  const panelEndY = xorY + 28
+  g.append(svg('line', { x1: 348, y1: 26, x2: 348, y2: panelEndY, stroke: '#2f2f2f', 'stroke-width': 1 }))
+  const rx = 360
+  const rw = 128
+  label(g, rx + rw / 2, 36, 'Nim-Sum Verdict', 'is-bright')
+  const showAll = frame.phase === 'find_move' || frame.phase === 'done'
+  cell(g, rx, 46, rw, 24, 'XOR = ' + (xorDecShow ? curXor : '?'), !xorDecShow ? 'is-dim' : curXor === 0 ? 'is-good' : 'is-bad')
+  cell(g, rx, 78, rw, 24, showAll ? (winning ? 'MSB = ' + (1 << msb) + ' (2^' + msb + ')' : 'all cols even') : 'scanning bits...', showAll ? (winning ? 'is-window' : 'is-good') : 'is-dim')
+  const moveTxt = !showAll
+    ? 'move: pending'
+    : winning
+      ? 'P' + chosenIdx + ': ' + oldVal + ' → ' + newVal
+      : 'no winning move'
+  cell(g, rx, 110, rw, 24, moveTxt, !showAll ? 'is-dim' : winning ? 'is-active' : 'is-bad')
+
+  const footY = Math.max(panelEndY, 146) + 18
+  const foot = frame.phase === 'done'
+    ? (winning
+      ? 'reduce pile #' + chosenIdx + ' to ' + oldVal + ' ⊕ ' + nimSum + ' = ' + newVal + ' → all columns balanced (XOR = 0)'
+      : 'starting XOR = 0 (P-position): Second player wins against any move')
+    : 'red XOR bit = odd parity column · green = balanced even parity column'
+  label(g, totalW / 2, footY, foot, frame.phase === 'done' ? (winning ? 'is-good' : 'is-bad') : 'is-muted')
+  return { width: totalW, height: footY + 14 }
+}
+
 // ---- registry: module id → visualizer ----
 // `extra` may return extra renderers; every entry shares the same control contract.
 export const VISUALIZERS = {
@@ -12341,6 +14364,106 @@ export const LESSON_VISUALIZERS = {
     parse: parseBellmanFord,
     inputLabel: 'n: u->v:w edges (e.g. 4: 0->1:5 0->2:4 2->1:-3 1->3:2)',
     render: renderBellmanFord
+  },
+  tree_basics_and_euler_tour: {
+    title: 'DFS Euler tour: tin / tout subtree flattening',
+    summary: 'Record DFS entry time tin[u] and exit time tout[u] into tour[] so every subtree becomes one contiguous array range.',
+    presets: PRESETS.tree_basics_and_euler_tour,
+    labels: presetLabels.tree_basics_and_euler_tour,
+    build: buildEulerTourLesson,
+    parse: parseEulerTourLesson,
+    inputLabel: 'parent[] | query node (e.g. -1 0 0 1 1 2 2 | 1)',
+    render: renderEulerTourLesson
+  },
+  gcd_extended_euclidean: {
+    title: 'Extended Euclidean algorithm: ax + by = gcd(a, b)',
+    summary: 'Run forward division steps down to (gcd, 0), then back-substitute Bezout coefficients (x, y) upward verifying a·x + b·y = gcd.',
+    presets: PRESETS.gcd_extended_euclidean,
+    labels: presetLabels.gcd_extended_euclidean,
+    build: buildExtGcd,
+    parse: parseExtGcd,
+    inputLabel: 'two integers a b in 1..250 (e.g. 30 18)',
+    render: renderExtGcd
+  },
+  primes_and_sieve: {
+    title: 'Sieve of Eratosthenes: crossing multiples from p²',
+    summary: 'Select each unmarked prime p up to √N and strike out multiples starting at p² since smaller multiples already have smaller prime factors.',
+    presets: PRESETS.primes_and_sieve,
+    labels: presetLabels.primes_and_sieve,
+    build: buildSieveLesson,
+    parse: parseSieveLesson,
+    inputLabel: 'limit N in 10..36 (e.g. 25)',
+    render: renderSieveLesson
+  },
+  modular_arithmetic_and_combinatorics: {
+    title: 'Binary exponentiation: fast a^b mod m in O(log b)',
+    summary: 'Scan exponent bits from LSB to MSB, multiplying res by base on each 1-bit and squaring base modulo m at every step.',
+    presets: PRESETS.modular_arithmetic_and_combinatorics,
+    labels: presetLabels.modular_arithmetic_and_combinatorics,
+    build: buildBinPow,
+    parse: parseBinPow,
+    inputLabel: 'a b m (e.g. 3 13 100 or 7^11 mod 13)',
+    render: renderBinPow
+  },
+  bitwise_operations: {
+    title: 'Submask enumeration: sub = (sub − 1) & mask',
+    summary: 'Subtract 1 and mask with & mask to visit all 2^popcount submasks strictly inside mask without ever touching a zero bit.',
+    presets: PRESETS.bitwise_operations,
+    labels: presetLabels.bitwise_operations,
+    build: buildBitwiseSubmasks,
+    parse: parseBitwiseSubmasks,
+    inputLabel: 'mask in 1..63 or binary (e.g. 21 or 0b10101)',
+    render: renderBitwiseSubmasks
+  },
+  chinese_remainder_and_lucas: {
+    title: 'Chinese Remainder Theorem: lifting congruences mod lcm',
+    summary: 'Step along candidates r1 + k·m1 checking mod m2 to lift two congruences onto lcm(m1, m2) or prove gcd incompatibility.',
+    presets: PRESETS.chinese_remainder_and_lucas,
+    labels: presetLabels.chinese_remainder_and_lucas,
+    build: buildCrt,
+    parse: parseCrt,
+    inputLabel: 'r1 m1 | r2 m2 with lcm ≤ 36 (e.g. 2 3 | 3 5)',
+    render: renderCrt
+  },
+  floating_point_and_randomness: {
+    title: 'Freivalds randomized matrix check: A(Br) ?= Cr in O(N²)',
+    summary: 'Pick a random binary vector r and compare A(Br) against Cr to detect corrupted entries of C in O(N²) time with error ≤ 1/2 per trial.',
+    presets: PRESETS.floating_point_and_randomness,
+    labels: presetLabels.floating_point_and_randomness,
+    build: buildFreivalds,
+    parse: parseFreivalds,
+    inputLabel: 'r0 r1 r2 [| row col delta] (e.g. 1 1 0 | 1 1 -1)',
+    render: renderFreivalds
+  },
+  polynomial_rolling_hash: {
+    title: 'Polynomial rolling hash: O(1) substring comparison',
+    summary: 'Precompute prefix hashes H[0..n] and powers P[i], then compare any two equal-length substrings in O(1) via (H[r+1] − H[l]·P[len]) mod M.',
+    presets: PRESETS.polynomial_rolling_hash,
+    labels: presetLabels.polynomial_rolling_hash,
+    build: buildRollingHash,
+    parse: parseRollingHash,
+    inputLabel: 'text | l1 r1 | l2 r2 (e.g. abracadabra | 0 3 | 7 10)',
+    render: renderRollingHash
+  },
+  constructive_algorithms: {
+    title: 'Constructive permutation: parity zigzag with |Δ| ≥ 2',
+    summary: 'Place all even numbers then all odd numbers so every adjacent pair differs by at least 2, and prove why n = 2 and n = 3 have no solution.',
+    presets: PRESETS.constructive_algorithms,
+    labels: presetLabels.constructive_algorithms,
+    build: buildConstructive,
+    parse: parseConstructive,
+    inputLabel: 'integer n in 1..10 (e.g. 6 or 3)',
+    render: renderConstructive
+  },
+  game_theory_nim: {
+    title: 'Nim game: binary bit-plane XOR & winning move',
+    summary: 'Inspect binary bit-column parities to compute nimSum = XOR(piles), then reduce a pile with the MSB set to pile ⊕ nimSum for XOR = 0.',
+    presets: PRESETS.game_theory_nim,
+    labels: presetLabels.game_theory_nim,
+    build: buildNimLesson,
+    parse: parseNimLesson,
+    inputLabel: '2–5 pile sizes in 1..15 (e.g. 3 4 5)',
+    render: renderNimLesson
   }
 }
 

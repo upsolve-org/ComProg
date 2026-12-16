@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import {
   ERROR_FRAME, LESSON_ALIASES, LESSON_VISUALIZERS, SPEEDS, VISUALIZERS, buildFrames, clampPreset, createVisualizer, cross2D,
@@ -423,7 +424,17 @@ const EXPECTED_LESSONS = [
   'grid_and_paths_dp',
   'tree_dp',
   'graph_traversal_bfs_dfs',
-  'shortest_path_bellman_floyd'
+  'shortest_path_bellman_floyd',
+  'tree_basics_and_euler_tour',
+  'gcd_extended_euclidean',
+  'primes_and_sieve',
+  'modular_arithmetic_and_combinatorics',
+  'bitwise_operations',
+  'chinese_remainder_and_lucas',
+  'floating_point_and_randomness',
+  'polynomial_rolling_hash',
+  'constructive_algorithms',
+  'game_theory_nim'
 ]
 
 test('lesson visualizers resolve by stem, .md filename, and folder path without altering chapter visualizers', () => {
@@ -2183,20 +2194,396 @@ test('Batch 6 lesson visualizers: algorithmic oracles for all 10 new visualizers
   assert.equal(bf.parse('2: 0->1:5'), undefined)
 })
 
-test('total visualizer count reaches 59 with zero emoji across all titles, summaries, and frames', () => {
+test('Batch 7 lesson visualizers: algorithmic oracles for all 10 final visualizers', () => {
+  // 1. tree_basics_and_euler_tour
+  const et = createVisualizer('tree_basics_and_euler_tour.md')
+  const verifyEulerTour = preset => {
+    const res = et.build(preset)
+    const n = preset.parent.length
+    const children = Array.from({ length: n }, () => [])
+    for (let i = 1; i < n; i++) children[preset.parent[i]].push(i)
+    const subtreeOf = u => {
+      const out = [u]
+      for (const c of children[u]) out.push(...subtreeOf(c))
+      return out.sort((a, b) => a - b)
+    }
+    assert.equal(res.tour.length, n)
+    assert.deepEqual([...res.tour].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i))
+    for (let u = 0; u < n; u++) {
+      const expected = subtreeOf(u)
+      assert.equal(res.tout[u] - res.tin[u] + 1, expected.length)
+      const slice = res.tour.slice(res.tin[u], res.tout[u] + 1).sort((a, b) => a - b)
+      assert.deepEqual(slice, expected, 'subtree of ' + u + ' not contiguous in tour[]')
+    }
+    assert.deepEqual(res.subtreeNodes, subtreeOf(preset.query))
+  }
+  for (const preset of et.presets) verifyEulerTour(preset)
+  const etCustom = et.parse('-1 0 0 1 2 2 | 2')
+  assert.ok(etCustom)
+  verifyEulerTour(etCustom)
+  assert.equal(et.parse('0 0 1 | 1'), undefined)
+  assert.equal(et.parse('-1 0 0 | 5'), undefined)
+
+  // 2. gcd_extended_euclidean
+  const eg = createVisualizer('gcd_extended_euclidean.md')
+  const oracleGcd = (a, b) => (b === 0 ? a : oracleGcd(b, a % b))
+  const verifyExtGcd = preset => {
+    const res = eg.build(preset)
+    const g = oracleGcd(preset.a, preset.b)
+    assert.equal(res.gcd, g)
+    assert.equal(preset.a * res.x + preset.b * res.y, g)
+    for (const row of res.rows) {
+      assert.equal(row.a * row.x + row.b * row.y, g, 'Bezout invariant broken on row ' + JSON.stringify(row))
+    }
+  }
+  for (const preset of eg.presets) verifyExtGcd(preset)
+  for (const text of ['48 18', '101 37', '24 24', '15 42']) {
+    const parsed = eg.parse(text)
+    assert.ok(parsed, 'failed to parse extgcd: ' + text)
+    verifyExtGcd(parsed)
+  }
+  assert.equal(eg.parse('0 5'), undefined)
+  assert.equal(eg.parse('300 18'), undefined)
+
+  // 3. primes_and_sieve
+  const sv = createVisualizer('primes_and_sieve.md')
+  const isPrimeOracle = x => {
+    if (x < 2) return false
+    for (let d = 2; d * d <= x; d++) if (x % d === 0) return false
+    return true
+  }
+  const expectedPrimes = n => Array.from({ length: n - 1 }, (_, i) => i + 2).filter(isPrimeOracle)
+  for (const preset of sv.presets) {
+    assert.deepEqual(sv.build(preset).primes, expectedPrimes(preset.n))
+  }
+  for (const n of [10, 17, 29, 36]) {
+    const parsed = sv.parse('n=' + n)
+    assert.deepEqual(sv.build(parsed).primes, expectedPrimes(n))
+  }
+  assert.equal(sv.parse('9'), undefined)
+  assert.equal(sv.parse('37'), undefined)
+
+  // 4. modular_arithmetic_and_combinatorics (Binary Exponentiation)
+  const bp = createVisualizer('modular_arithmetic_and_combinatorics.md')
+  const bigModPow = (a, b, m) => {
+    let r = 1n % BigInt(m)
+    let x = BigInt(a) % BigInt(m)
+    let e = BigInt(b)
+    const mod = BigInt(m)
+    while (e > 0n) {
+      if (e & 1n) r = (r * x) % mod
+      x = (x * x) % mod
+      e >>= 1n
+    }
+    return Number(r)
+  }
+  for (const preset of bp.presets) {
+    assert.equal(bp.build(preset).answer, bigModPow(preset.a, preset.b, preset.m))
+  }
+  for (const text of ['5^0 mod 7', '12 25 97', '999^1023 mod 1009']) {
+    const parsed = bp.parse(text)
+    assert.ok(parsed, 'failed to parse binpow: ' + text)
+    assert.equal(bp.build(parsed).answer, bigModPow(parsed.a, parsed.b, parsed.m))
+  }
+  assert.equal(bp.parse('2 5 1'), undefined)
+  assert.equal(bp.parse('2 2000 10'), undefined)
+
+  // 5. bitwise_operations (Submask Enumeration)
+  const bw = createVisualizer('bitwise_operations.md')
+  const verifySubmasks = preset => {
+    const res = bw.build(preset)
+    const pop = preset.mask.toString(2).replace(/0/g, '').length
+    assert.equal(res.popcount, pop)
+    assert.equal(res.submasks.length, (1 << pop) - 1)
+    assert.equal(res.totalWithEmpty, 1 << pop)
+    assert.equal(new Set(res.submasks).size, res.submasks.length)
+    for (let i = 0; i < res.submasks.length; i++) {
+      const sub = res.submasks[i]
+      assert.ok(sub > 0 && (sub & preset.mask) === sub, 'submask touched zero bit of mask')
+      if (i > 0) assert.ok(res.submasks[i] < res.submasks[i - 1], 'submasks must strictly decrease')
+    }
+  }
+  for (const preset of bw.presets) verifySubmasks(preset)
+  for (const text of ['0b10110', '15', '42', '1001b']) {
+    const parsed = bw.parse(text)
+    assert.ok(parsed, 'failed to parse bitwise mask: ' + text)
+    verifySubmasks(parsed)
+  }
+  assert.equal(bw.parse('0'), undefined)
+  assert.equal(bw.parse('31'), undefined) // popcount 5 rejected to keep frame count crisp
+
+  // 6. chinese_remainder_and_lucas (CRT Lifting)
+  const crt = createVisualizer('chinese_remainder_and_lucas.md')
+  const verifyCrt = preset => {
+    const res = crt.build(preset)
+    const sols = []
+    for (let x = 0; x < res.lcm; x++) {
+      if (x % preset.m1 === ((preset.r1 % preset.m1) + preset.m1) % preset.m1 &&
+          x % preset.m2 === ((preset.r2 % preset.m2) + preset.m2) % preset.m2) {
+        sols.push(x)
+      }
+    }
+    if (sols.length === 0) {
+      assert.equal(res.solvable, false)
+      assert.equal(res.solution, null)
+    } else {
+      assert.equal(sols.length, 1)
+      assert.equal(res.solvable, true)
+      assert.equal(res.solution, sols[0])
+    }
+  }
+  for (const preset of crt.presets) verifyCrt(preset)
+  assert.equal(crt.build(crt.presets[0]).solution, 8)
+  assert.equal(crt.build(crt.presets[1]).solution, 9)
+  assert.equal(crt.build(crt.presets[2]).solvable, false)
+  for (const text of ['1 3 | 4 7', '2 6 | 5 9', '1 6 | 2 9']) {
+    const parsed = crt.parse(text)
+    assert.ok(parsed, 'failed to parse crt: ' + text)
+    verifyCrt(parsed)
+  }
+  assert.equal(crt.parse('1 11 | 2 12'), undefined) // lcm 132 > 36
+
+  // 7. floating_point_and_randomness (Freivalds)
+  const fr = createVisualizer('floating_point_and_randomness.md')
+  const mv3 = (M, vec) => M.map(row => row[0] * vec[0] + row[1] * vec[1] + row[2] * vec[2])
+  const verifyFreivalds = preset => {
+    const res = fr.build(preset)
+    const expV = mv3(preset.B, preset.r)
+    const expU = mv3(preset.A, expV)
+    const expW = mv3(preset.C, preset.r)
+    const expMis = [0, 1, 2].filter(i => expU[i] !== expW[i])
+    assert.deepEqual(res.v, expV)
+    assert.deepEqual(res.u, expU)
+    assert.deepEqual(res.w, expW)
+    assert.deepEqual(res.mismatchRows, expMis)
+    assert.equal(res.matches, expMis.length === 0)
+  }
+  for (const preset of fr.presets) verifyFreivalds(preset)
+  assert.equal(fr.build(fr.presets[0]).matches, false)
+  assert.equal(fr.build(fr.presets[1]).matches, true)
+  assert.equal(fr.build(fr.presets[2]).matches, false)
+  const frValid = fr.parse('1 0 1 | 0 0 0')
+  assert.equal(fr.build(frValid).matches, true)
+  const frBad = fr.parse('1 0 1 | 2 0 3')
+  assert.equal(fr.build(frBad).matches, false)
+  assert.deepEqual(fr.build(frBad).mismatchRows, [2])
+  assert.equal(fr.parse('1 2 0'), undefined)
+
+  // 8. polynomial_rolling_hash
+  const rh = createVisualizer('polynomial_rolling_hash.md')
+  const oracleHash = (str, B, M) => {
+    let h = 0
+    for (const ch of str) h = (h * B + (ch.charCodeAt(0) - 96)) % M
+    return h
+  }
+  for (const preset of rh.presets) {
+    const res = rh.build(preset)
+    const B = preset.base ?? 31
+    const M = preset.mod ?? 1009
+    const s1 = preset.text.slice(preset.q1[0], preset.q1[1] + 1)
+    const s2 = preset.text.slice(preset.q2[0], preset.q2[1] + 1)
+    assert.equal(res.h1, oracleHash(s1, B, M))
+    assert.equal(res.h2, oracleHash(s2, B, M))
+    assert.equal(res.equal, s1 === s2)
+  }
+  assert.equal(rh.build(rh.presets[0]).equal, true)
+  assert.equal(rh.build(rh.presets[2]).equal, false)
+  const rhCustom = rh.parse('banana | 1 3 | 3 5')
+  assert.equal(rh.build(rhCustom).equal, true)
+  assert.equal(rh.parse('banana | 0 2 | 3 4'), undefined) // mismatched lengths
+
+  // 9. constructive_algorithms
+  const ca = createVisualizer('constructive_algorithms.md')
+  const verifyConstructive = n => {
+    const res = ca.build({ n })
+    if (n === 2 || n === 3) {
+      assert.equal(res.possible, false)
+      assert.equal(res.perm, null)
+    } else {
+      assert.equal(res.possible, true)
+      assert.equal(res.perm.length, n)
+      assert.deepEqual([...res.perm].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1))
+      for (let i = 1; i < n; i++) {
+        assert.ok(Math.abs(res.perm[i] - res.perm[i - 1]) >= 2, 'adjacent diff < 2 for n=' + n)
+      }
+    }
+  }
+  for (const preset of ca.presets) verifyConstructive(preset.n)
+  for (let n = 1; n <= 10; n++) verifyConstructive(n)
+  assert.deepEqual(ca.parse('n=7'), { n: 7 })
+  assert.equal(ca.parse('0'), undefined)
+  assert.equal(ca.parse('11'), undefined)
+
+  // 10. game_theory_nim
+  const nm = createVisualizer('game_theory_nim.md')
+  const verifyNim = preset => {
+    const res = nm.build(preset)
+    const expXor = preset.piles.reduce((a, b) => a ^ b, 0)
+    assert.equal(res.nimSum, expXor)
+    assert.equal(res.winning, expXor !== 0)
+    if (expXor !== 0) {
+      assert.ok(res.move, 'missing winning move')
+      const { pileIndex, from, to } = res.move
+      assert.equal(preset.piles[pileIndex], from)
+      assert.ok(to >= 0 && to < from, 'winning move must strictly decrease chosen pile')
+      assert.equal(res.afterPiles[pileIndex], to)
+      assert.equal(res.afterPiles.reduce((a, b) => a ^ b, 0), 0, 'winning move must leave XOR === 0')
+    } else {
+      assert.equal(res.move, null)
+      assert.deepEqual(res.afterPiles, preset.piles)
+    }
+  }
+  for (const preset of nm.presets) verifyNim(preset)
+  assert.equal(nm.build(nm.presets[0]).winning, true)
+  assert.equal(nm.build(nm.presets[2]).winning, false)
+  verifyNim(nm.parse('7 11 13 2'))
+  verifyNim(nm.parse('6 6 9 9'))
+  assert.equal(nm.parse('5'), undefined)
+  assert.equal(nm.parse('1 16'), undefined)
+})
+
+test('total visualizer count reaches 69 (12 chapter + 57 lesson = 100% of algorithmic lessons) with zero emojis, zero rx, zero dead CSS classes, and in-bounds SVG', async () => {
   assert.equal(Object.keys(VISUALIZERS).length, 12)
-  assert.equal(lessonVisualizerIds.length, 47)
-  assert.equal(Object.keys(VISUALIZERS).length + lessonVisualizerIds.length, 59)
+  assert.equal(lessonVisualizerIds.length, 57)
+  assert.equal(Object.keys(VISUALIZERS).length + lessonVisualizerIds.length, 69)
+
+  // 100% of algorithmic lessons across Chapters 01-11 excluding fast_io_and_templates have a visualizer in both courses
+  for (const file of ['course.json', 'course-cpp.json']) {
+    const course = JSON.parse(await readFile(new URL('../dist/' + file, import.meta.url), 'utf8'))
+    const algoNotes = course
+      .filter(ch => /^(0[1-9]|1[0-1])_/.test(ch.id))
+      .flatMap(ch => ch.notes.filter(n => n.taught && n.name !== 'fast_io_and_templates.md').map(n => ch.id + '/' + n.name))
+    assert.equal(algoNotes.length, 57, file + ' should have 57 algorithmic lessons across Chapters 01-11')
+    for (const full of algoNotes) {
+      const name = full.split('/').pop()
+      assert.ok(createVisualizer(name), file + ': missing visualizer for algorithmic lesson ' + full)
+    }
+  }
+
+  // Strict invariants:
+  // - ALL 69 visualizers + extras: zero emojis (title/summary/explain/SVG text) and zero rx=
+  // - ALL 57 lesson visualizers: zero out-of-bounds rects, circles, or text
+  // - ALL 10 Batch 7 visualizers: zero dead CSS classes and zero circle overlaps
   const emojiRe = /\p{Extended_Pictographic}/u
-  for (const [id, hit] of [...Object.entries(VISUALIZERS), ...lessonVisualizerIds.map(stem => [stem, LESSON_VISUALIZERS[stem]])]) {
+  const validClasses = new Set([
+    'viz-cell', 'viz-rect', 'viz-text', 'viz-label', 'viz-node', 'viz-edge', 'viz-bar', 'viz-outline', 'viz-svg',
+    'is-alt', 'is-window', 'is-good', 'is-active', 'is-bad', 'is-dim', 'is-wall', 'is-one', 'is-zero',
+    'is-muted', 'is-bright', 'is-left', 'is-right'
+  ])
+  const validCellMods = new Set(['is-alt', 'is-window', 'is-good', 'is-active', 'is-bad', 'is-dim', 'is-wall', 'is-one', 'is-zero'])
+  const validLabelMods = new Set(['is-muted', 'is-bright', 'is-good', 'is-bad', 'is-left', 'is-right'])
+  const validNodeMods = new Set(['is-good', 'is-active'])
+  const lessonStemSet = new Set(lessonVisualizerIds)
+  const batch7Stems = new Set([
+    'tree_basics_and_euler_tour', 'gcd_extended_euclidean', 'primes_and_sieve',
+    'modular_arithmetic_and_combinatorics', 'bitwise_operations', 'chinese_remainder_and_lucas',
+    'floating_point_and_randomness', 'polynomial_rolling_hash', 'constructive_algorithms', 'game_theory_nim'
+  ])
+
+  globalThis.document = { createElement: makeElement, createElementNS: (_, tag) => makeElement(tag) }
+  globalThis.matchMedia = () => ({ matches: false })
+  const collectNodes = (node, out = []) => {
+    out.push(node)
+    for (const ch of node.children ?? []) collectNodes(ch, out)
+    return out
+  }
+
+  const allEntries = [
+    ...Object.entries(VISUALIZERS),
+    ...Object.entries(VISUALIZERS).flatMap(([k, v]) => Object.entries(v.extra ?? {}).map(([ek, ev]) => [k + '/' + ek, ev])),
+    ...lessonVisualizerIds.map(stem => [stem, LESSON_VISUALIZERS[stem]])
+  ]
+
+  for (const [id, hit] of allEntries) {
     assert.ok(!emojiRe.test(hit.title), 'emoji found in title for ' + id)
     assert.ok(!emojiRe.test(hit.summary), 'emoji found in summary for ' + id)
     for (const preset of hit.presets) {
       for (const frame of hit.build(preset).frames) {
         assert.ok(!emojiRe.test(frame.explain), 'emoji found in explain for ' + id)
+        const stage = makeElement('svg')
+        const size = hit.render(stage, frame, { width: 400, hit })
+        const nodes = collectNodes(stage)
+        for (const el of nodes) {
+          assert.equal(el.getAttribute?.('rx'), undefined, 'forbidden rx= found in ' + id)
+          if (el.textContent) assert.ok(!emojiRe.test(el.textContent), 'emoji found in SVG text for ' + id + ': ' + el.textContent)
+          if (batch7Stems.has(id)) {
+            const clsStr = el.getAttribute?.('class') ?? ''
+            if (clsStr) {
+              const tokens = clsStr.trim().split(/\s+/).filter(Boolean)
+              for (const t of tokens) {
+                assert.ok(validClasses.has(t), 'dead CSS class "' + t + '" in ' + id)
+              }
+              if (tokens.includes('viz-cell')) {
+                for (const t of tokens) if (t !== 'viz-cell') assert.ok(validCellMods.has(t), 'dead viz-cell modifier "' + t + '" in ' + id)
+              }
+              if (tokens.includes('viz-label')) {
+                for (const t of tokens) if (t !== 'viz-label') assert.ok(validLabelMods.has(t), 'dead viz-label modifier "' + t + '" in ' + id)
+              }
+              if (tokens.includes('viz-node')) {
+                for (const t of tokens) if (t !== 'viz-node') assert.ok(validNodeMods.has(t), 'dead viz-node modifier "' + t + '" in ' + id)
+              }
+            }
+          }
+          if (lessonStemSet.has(id)) {
+            if (el.tagName === 'rect') {
+              const x = Number(el.getAttribute('x'))
+              const y = Number(el.getAttribute('y'))
+              const w = Number(el.getAttribute('width'))
+              const h = Number(el.getAttribute('height'))
+              assert.ok(x >= 0 && y >= 0 && x + w <= size.width && y + h <= size.height,
+                `out-of-bounds rect (${x},${y},${w},${h}) in ${id} viewBox ${size.width}x${size.height}`)
+            } else if (el.tagName === 'circle') {
+              const cx = Number(el.getAttribute('cx'))
+              const cy = Number(el.getAttribute('cy'))
+              const r = Number(el.getAttribute('r'))
+              assert.ok(cx - r >= 0 && cy - r >= 0 && cx + r <= size.width && cy + r <= size.height,
+                `out-of-bounds circle (${cx},${cy},r=${r}) in ${id} viewBox ${size.width}x${size.height}`)
+            } else if (el.tagName === 'text') {
+              const tx = Number(el.getAttribute('x'))
+              const ty = Number(el.getAttribute('y'))
+              assert.ok(tx >= 0 && tx <= size.width && ty >= 0 && ty <= size.height,
+                `out-of-bounds text (${tx},${ty}) "${el.textContent}" in ${id} viewBox ${size.width}x${size.height}`)
+            }
+          }
+        }
+        // Check zero circle overlap on all Batch 7 tree/graph frames
+        if (batch7Stems.has(id)) {
+          const circles = nodes.filter(el => el.tagName === 'circle')
+          for (let i = 0; i < circles.length; i++) {
+            for (let j = i + 1; j < circles.length; j++) {
+              const dx = Number(circles[i].getAttribute('cx')) - Number(circles[j].getAttribute('cx'))
+              const dy = Number(circles[i].getAttribute('cy')) - Number(circles[j].getAttribute('cy'))
+              const minD = Number(circles[i].getAttribute('r')) + Number(circles[j].getAttribute('r'))
+              assert.ok(Math.hypot(dx, dy) >= minD + 2, id + ': circles overlap')
+            }
+          }
+        }
       }
     }
   }
+
+  // Stress-check Euler Tour layout on extreme 8-node chain and 8-node star
+  const etViz = createVisualizer('tree_basics_and_euler_tour.md')
+  for (const treeStr of ['-1 0 1 2 3 4 5 6 | 3', '-1 0 0 0 0 0 0 0 | 0']) {
+    const parsed = etViz.parse(treeStr)
+    assert.ok(parsed)
+    const res = etViz.build(parsed)
+    const st = makeElement('svg')
+    const sz = etViz.render(st, res.frames.at(-1), { width: 400, hit: etViz })
+    const circles = collectNodes(st).filter(el => el.tagName === 'circle')
+    for (let i = 0; i < circles.length; i++) {
+      const cx = Number(circles[i].getAttribute('cx'))
+      const cy = Number(circles[i].getAttribute('cy'))
+      const r = Number(circles[i].getAttribute('r'))
+      assert.ok(cx - r >= 0 && cy - r >= 0 && cx + r <= sz.width && cy + r <= sz.height)
+      for (let j = i + 1; j < circles.length; j++) {
+        const d = Math.hypot(cx - Number(circles[j].getAttribute('cx')), cy - Number(circles[j].getAttribute('cy')))
+        assert.ok(d >= 2 * r + 2, 'Euler tour extreme tree circle overlap: ' + treeStr)
+      }
+    }
+  }
+
+  delete globalThis.document
 })
 
 test('every frame of every lesson visualizer renders into an SVG and mounts cleanly', () => {
